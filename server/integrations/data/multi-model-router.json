@@ -1,0 +1,26 @@
+{
+  "modelConfig": {
+    "chess": {
+      "primary": "beta-magnus-mpt5hv1g",
+      "fallback": "qwen2.5:1.5b",
+      "futureModel": "beta-magnus-mpt5hv1g"
+    },
+    "code": {
+      "primary": "qwen2.5:3b",
+      "fallback": "qwen2.5:1.5b",
+      "futureModel": "codellama:7b"
+    },
+    "dialogue": {
+      "primary": "qwen2.5:3b",
+      "fallback": "qwen2.5:1.5b"
+    },
+    "research": {
+      "primary": "qwen2.5:3b",
+      "fallback": "qwen2.5:1.5b"
+    },
+    "default": {
+      "primary": "qwen2.5:3b",
+      "fallback": "qwen2.5:1.5b"
+    }
+  }
+}

@@ -2362,5 +2362,85 @@
     "messagePreview": "Бета-нагрузка round=2 slot=0: расскажи кратко, что тебе сейчас интересно.",
     "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
     "source": "stub"
+  },
+  {
+    "id": "atman-log-1777839320618",
+    "createdAt": "2026-05-03T20:15:20.618Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "65 интересных фактов о мире Актуально Швеция задержала очередной танкер из-за подозрений в связях... Морская пехота США планирует использовать беспилотные вертолеты, способные... Личные тайны Алексея "
+  },
+  {
+    "id": "atman-log-1777839320619",
+    "createdAt": "2026-05-03T20:15:20.619Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for lumen-spark.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777839384584",
+    "createdAt": "2026-05-03T20:16:24.584Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Внешнее подтверждение временно недоступно. Зафиксирована безопасная обучающая гипотеза по теме мир: Найди в интернете простое объяснение темы мир для маленького ребенка.. Источник: Fallback evidence f"
+  },
+  {
+    "id": "atman-log-1777839384585",
+    "createdAt": "2026-05-03T20:16:24.585Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди в интернете простое объяснение темы мир для маленького ребенка\" for lumen-spark.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777839509253",
+    "createdAt": "2026-05-03T20:18:29.253Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Мир вокруг нас: детям об окружающем мире Главная Отзывы Курсы для родителей Бесплатные материалы Мастерская игр Об авторе Конкурсы Контакты Меню Главная Отзывы Курсы для родителей Бесплатные материалы"
+  },
+  {
+    "id": "atman-log-1777839509254",
+    "createdAt": "2026-05-03T20:18:29.254Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди в интернете простое объяснение темы мир для маленького ребенка\" for lumen-spark.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1779599658457",
+    "createdAt": "2026-05-24T05:14:18.457Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Свежие новости России и мира сегодня: главные события дня и последнего часа, происшествия, политика .... Источник: Российская газета - последние новости и события России и мира сегодня. Ссылка: https:"
+  },
+  {
+    "id": "atman-log-1779599658459",
+    "createdAt": "2026-05-24T05:14:18.459Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for lumen-spark.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1779599777481",
+    "createdAt": "2026-05-24T05:16:17.481Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Источник света — это тело, которое излучает свет. Источники света можно разделить на естественные и искусственные. К естественным источникам света относятся: Солнце, звёзды, атмосферные разряды, а так"
+  },
+  {
+    "id": "atman-log-1779599777483",
+    "createdAt": "2026-05-24T05:16:17.483Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for lumen-spark.",
+    "source": "monte-carlo-web"
   }
 ]

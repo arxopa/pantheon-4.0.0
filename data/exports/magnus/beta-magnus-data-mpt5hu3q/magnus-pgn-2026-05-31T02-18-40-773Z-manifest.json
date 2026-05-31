@@ -1,0 +1,18 @@
+{
+  "format": "fen-uci-supervised-v1",
+  "personalityId": "beta-magnus-data-mpt5hu3q",
+  "datasetVersion": "magnus-pgn-2026-05-31T02-18-40-773Z",
+  "exportedAt": "2026-05-31T02:18:45.173Z",
+  "trainingExamples": 16,
+  "fields": [
+    "fen",
+    "move",
+    "category",
+    "difficulty",
+    "opening"
+  ],
+  "files": {
+    "datasetFilePath": "data/exports/magnus/beta-magnus-data-mpt5hu3q/magnus-pgn-2026-05-31T02-18-40-773Z.jsonl",
+    "evaluationDatasetPath": "data/datasets/magnus/beta-magnus-data-mpt5hu3q/magnus-pgn-2026-05-31T02-18-40-773Z-evaluation.json"
+  }
+}

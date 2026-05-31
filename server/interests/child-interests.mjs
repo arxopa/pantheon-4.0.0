@@ -3,7 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const defaultStatePath = path.join(__dirname, 'data', 'child-interests-state.json');
+const defaultStatePath = path.join(
+  __dirname,
+  'data',
+  'child-interests-state.json'
+);
 const defaultLogPath = path.join(__dirname, 'data', 'child-interests-log.json');
 
 const defaultTopics = [
@@ -77,29 +81,53 @@ function cleanDiscoveryText(rawText, title = '') {
 
   let cleaned = normalizeText(rawText)
     .replace(/\s+/g, ' ')
-    .replace(/(Оформить подписку|Главная|В топе|Shorts|ТВ онлайн|Трансляции|История просмотра|Плейлисты|Смотреть позже|Комментарии|Понравилось|Каталог|Вход)\b.*$/i, '')
+    .replace(
+      /(Оформить подписку|Главная|В топе|Shorts|ТВ онлайн|Трансляции|История просмотра|Плейлисты|Смотреть позже|Комментарии|Понравилось|Каталог|Вход)\b.*$/i,
+      ''
+    )
     .replace(/\s+[|/]+\s+.*/g, '')
     .trim();
 
   if (normalizedTitle) {
-    cleaned = cleaned.replace(new RegExp(`^${escapeRegExp(normalizedTitle)}[\s:.-]*`, 'i'), '').trim();
+    cleaned = cleaned
+      .replace(new RegExp(`^${escapeRegExp(normalizedTitle)}[\s:.-]*`, 'i'), '')
+      .trim();
   }
 
   const sentenceParts = cleaned
     .split(/(?<=[.!?])\s+|\s+-\s+|\s+—\s+/)
     .map((part) => part.trim())
     .filter(Boolean);
-  const candidate = sentenceParts.find((part) => part.length >= 24 && !/(Оформить подписку|Главная|RUTUBE x|Skillbox Media|Каталог)/i.test(part))
-    ?? sentenceParts[0]
-    ?? cleaned;
-  const noisyMarkers = (candidate.match(/(Оформить подписку|Главная|RUTUBE|Skillbox|Каталог|В топе|Shorts)/gi) ?? []).length;
-  const collapsed = candidate.replace(/^[-–—:\s]+/, '').replace(/\s+/g, ' ').trim();
+  const candidate =
+    sentenceParts.find(
+      (part) =>
+        part.length >= 24 &&
+        !/(Оформить подписку|Главная|RUTUBE x|Skillbox Media|Каталог)/i.test(
+          part
+        )
+    ) ??
+    sentenceParts[0] ??
+    cleaned;
+  const noisyMarkers = (
+    candidate.match(
+      /(Оформить подписку|Главная|RUTUBE|Skillbox|Каталог|В топе|Shorts)/gi
+    ) ?? []
+  ).length;
+  const collapsed = candidate
+    .replace(/^[-–—:\s]+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
   if (!collapsed) {
     return normalizedTitle || '';
   }
 
-  if (normalizedTitle && /(смотреть видео онлайн|в хорошем качестве|бесплатно опубликованное|скидка до \d+%|курс по ии|rutube|skillbox media)/i.test(collapsed)) {
+  if (
+    normalizedTitle &&
+    /(смотреть видео онлайн|в хорошем качестве|бесплатно опубликованное|скидка до \d+%|курс по ии|rutube|skillbox media)/i.test(
+      collapsed
+    )
+  ) {
     return normalizedTitle;
   }
 
@@ -111,7 +139,10 @@ function cleanDiscoveryText(rawText, title = '') {
     return normalizedTitle;
   }
 
-  return collapsed.slice(0, 220).replace(/[\s,;:-]+$/g, '').trim();
+  return collapsed
+    .slice(0, 220)
+    .replace(/[\s,;:-]+$/g, '')
+    .trim();
 }
 
 function normalizeDiscoveryEntry(entry) {
@@ -199,8 +230,12 @@ function createDefaultState() {
 
 export class ChildInterests {
   constructor(options = {}) {
-    this.statePath = options.statePath ?? process.env.CHILD_INTERESTS_STATE_PATH ?? defaultStatePath;
-    this.logPath = options.logPath ?? process.env.CHILD_INTERESTS_LOG_PATH ?? defaultLogPath;
+    this.statePath =
+      options.statePath ??
+      process.env.CHILD_INTERESTS_STATE_PATH ??
+      defaultStatePath;
+    this.logPath =
+      options.logPath ?? process.env.CHILD_INTERESTS_LOG_PATH ?? defaultLogPath;
     this.logLimit = Number(options.logLimit ?? 180);
     this.state = createDefaultState();
     this.logs = [];
@@ -222,7 +257,9 @@ export class ChildInterests {
         topics: (parsed.topics ?? createDefaultState().topics).map((topic) => ({
           ...topic,
           discoveries: Array.isArray(topic.discoveries)
-            ? topic.discoveries.map((entry) => normalizeDiscoveryEntry(entry)).filter(Boolean)
+            ? topic.discoveries
+                .map((entry) => normalizeDiscoveryEntry(entry))
+                .filter(Boolean)
             : [],
         })),
       };
@@ -247,7 +284,11 @@ export class ChildInterests {
   }
 
   async flushState() {
-    await writeFile(this.statePath, JSON.stringify(this.state, null, 2), 'utf8');
+    await writeFile(
+      this.statePath,
+      JSON.stringify(this.state, null, 2),
+      'utf8'
+    );
   }
 
   async flushLogs() {
@@ -282,12 +323,20 @@ export class ChildInterests {
       return null;
     }
 
-    return this.state.topics.find((topic) => topic.keywords.some((keyword) => normalized.includes(keyword))) ?? null;
+    return (
+      this.state.topics.find((topic) =>
+        topic.keywords.some((keyword) => normalized.includes(keyword))
+      ) ?? null
+    );
   }
 
   buildTopicSummary(topic) {
-    const latestDiscovery = normalizeDiscoveryEntry(topic.discoveries.at(-1) ?? null);
-    const previousDiscovery = normalizeDiscoveryEntry(topic.discoveries.at(-2) ?? null);
+    const latestDiscovery = normalizeDiscoveryEntry(
+      topic.discoveries.at(-1) ?? null
+    );
+    const previousDiscovery = normalizeDiscoveryEntry(
+      topic.discoveries.at(-2) ?? null
+    );
     const progressLabel = Math.round(topic.progress * 100);
     const curiosityLabel = Math.round(topic.curiosity * 100);
     const sourceLine = formatDiscoverySource(latestDiscovery);
@@ -296,15 +345,20 @@ export class ChildInterests {
     return [
       `Сейчас мне интересно изучать тему "${topic.title}".`,
       `Я продвинулся примерно на ${progressLabel}% и моя любознательность здесь около ${curiosityLabel}%.`,
-      latestDiscovery?.text ? `Недавно я понял вот что: ${latestDiscovery.text}.` : 'Я ещё собираю свои первые наблюдения по этой теме.',
-      previousDiscoveryText ? `Перед этим у меня была ещё такая мысль: ${previousDiscoveryText}.` : '',
+      latestDiscovery?.text
+        ? `Недавно я понял вот что: ${latestDiscovery.text}.`
+        : 'Я ещё собираю свои первые наблюдения по этой теме.',
+      previousDiscoveryText
+        ? `Перед этим у меня была ещё такая мысль: ${previousDiscoveryText}.`
+        : '',
       sourceLine ? `Я опирался на источник: ${sourceLine}.` : '',
     ].join(' ');
   }
 
   buildDialogueReport(matchedTopic = null) {
     const topTopics = this.getTopicsSorted().slice(0, 3);
-    const currentFocus = this.getTopicById(this.state.currentFocus) ?? topTopics[0] ?? null;
+    const currentFocus =
+      this.getTopicById(this.state.currentFocus) ?? topTopics[0] ?? null;
     const focusTopic = matchedTopic ?? currentFocus;
     const latestLog = this.logs.at(-1) ?? null;
 
@@ -319,28 +373,34 @@ export class ChildInterests {
         progress: topic.progress,
         curiosity: topic.curiosity,
       })),
-      summary: topTopics.length > 0
-        ? `Сейчас ребёнка особенно тянут темы: ${topTopics.map((topic) => topic.title).join(', ')}.`
-        : 'Сейчас ребёнок только начинает искать свои интересы.',
-      dialogueHint: topTopics.length > 0
-        ? `Сейчас мне особенно интересны ${topTopics.map((topic) => topic.title).join(', ')}. Больше всего я сейчас думаю о теме "${currentFocus?.title ?? topTopics[0].title}".`
-        : 'Я только начинаю понимать, что мне интересно.',
+      summary:
+        topTopics.length > 0
+          ? `Сейчас ребёнка особенно тянут темы: ${topTopics.map((topic) => topic.title).join(', ')}.`
+          : 'Сейчас ребёнок только начинает искать свои интересы.',
+      dialogueHint:
+        topTopics.length > 0
+          ? `Сейчас мне особенно интересны ${topTopics.map((topic) => topic.title).join(', ')}. Больше всего я сейчас думаю о теме "${currentFocus?.title ?? topTopics[0].title}".`
+          : 'Я только начинаю понимать, что мне интересно.',
       learningHint: focusTopic
         ? this.buildTopicSummary(focusTopic)
         : 'Я пока сделал совсем мало открытий, но хочу изучать мир шаг за шагом.',
       topicSummary: focusTopic ? this.buildTopicSummary(focusTopic) : null,
       topicInsights: focusTopic
-        ? focusTopic.discoveries.slice(-3).reverse().map((entry) => {
-            const normalized = normalizeDiscoveryEntry(entry);
+        ? focusTopic.discoveries
+            .slice(-3)
+            .reverse()
+            .map((entry) => {
+              const normalized = normalizeDiscoveryEntry(entry);
 
-            return {
-              text: normalized?.text ?? null,
-              title: normalized?.title ?? null,
-              url: normalized?.url ?? null,
-              source: normalized?.source ?? null,
-              createdAt: normalized?.createdAt ?? null,
-            };
-          }).filter((entry) => entry.text)
+              return {
+                text: normalized?.text ?? null,
+                title: normalized?.title ?? null,
+                url: normalized?.url ?? null,
+                source: normalized?.source ?? null,
+                createdAt: normalized?.createdAt ?? null,
+              };
+            })
+            .filter((entry) => entry.text)
         : [],
       topicHistory: this.getTopicsSorted().map((topic) => ({
         id: topic.id,
@@ -390,24 +450,55 @@ export class ChildInterests {
   collectDiscovery(input, topic) {
     const findings = input.researchReport?.findings ?? [];
     const bestFinding = findings[0] ?? null;
-    const navigationStep = input.navigationReport?.steps?.find((step) => step.snippet) ?? null;
-    const browserDiscovery = normalizeText(input.netsurferReport?.textPreview ?? '').slice(0, 320);
+    const navigationStep =
+      input.navigationReport?.steps?.find((step) => step.snippet) ?? null;
+    const browserDiscovery = normalizeText(
+      input.netsurferReport?.textPreview ?? ''
+    ).slice(0, 320);
     const fallbackText = `Я снова подумал о теме "${topic.title}" и заметил что-то новое.`;
-    const title = normalizeText(bestFinding?.title || navigationStep?.title || input.netsurferReport?.pageTitle || '') || null;
-    const sourceSnippet = normalizeText(bestFinding?.snippet || navigationStep?.snippet || browserDiscovery || fallbackText);
-    const discoveryText = cleanDiscoveryText(sourceSnippet, title || topic.title) || fallbackText;
+    const title =
+      normalizeText(
+        bestFinding?.title ||
+          navigationStep?.title ||
+          input.netsurferReport?.pageTitle ||
+          ''
+      ) || null;
+    const sourceSnippet = normalizeText(
+      bestFinding?.snippet ||
+        navigationStep?.snippet ||
+        browserDiscovery ||
+        fallbackText
+    );
+    const discoveryText =
+      cleanDiscoveryText(sourceSnippet, title || topic.title) || fallbackText;
 
     return {
       text: discoveryText,
       title,
-      url: normalizeText(bestFinding?.url || navigationStep?.url || input.netsurferReport?.url || '') || null,
-      source: bestFinding ? 'web-scout' : navigationStep ? 'navigation' : browserDiscovery ? 'netsurfer' : 'memory',
+      url:
+        normalizeText(
+          bestFinding?.url ||
+            navigationStep?.url ||
+            input.netsurferReport?.url ||
+            ''
+        ) || null,
+      source: bestFinding
+        ? 'web-scout'
+        : navigationStep
+          ? 'navigation'
+          : browserDiscovery
+            ? 'netsurfer'
+            : 'memory',
       createdAt: new Date().toISOString(),
     };
   }
 
   getCurrentTopic() {
-    return this.getTopicById(this.state.currentFocus) ?? this.getTopicsSorted()[0] ?? null;
+    return (
+      this.getTopicById(this.state.currentFocus) ??
+      this.getTopicsSorted()[0] ??
+      null
+    );
   }
 
   buildAutoExplorePrompt() {
@@ -429,35 +520,65 @@ export class ChildInterests {
     const message = normalizeText(input.message);
     const combinedText = [
       message,
-      ...(input.researchReport?.findings ?? []).flatMap((finding) => [finding.title, finding.snippet]),
+      ...(input.researchReport?.findings ?? []).flatMap((finding) => [
+        finding.title,
+        finding.snippet,
+      ]),
       ...(input.navigationReport?.steps ?? []).map((step) => step.snippet),
       input.netsurferReport?.textPreview ?? '',
-    ].filter(Boolean).join(' ');
+    ]
+      .filter(Boolean)
+      .join(' ');
     const matchedTopic = this.matchTopic(combinedText);
-    const askedAboutInterests = /что тебе интересн|какие у тебя интересы|чем ты увлекаешься|что ты любишь изучать/i.test(message.toLowerCase());
-    const askedWhatLearned = /что ты узнал|что нового узнал|что ты изучал|о чем ты сейчас думаешь|расскажи про свои интересы/i.test(message.toLowerCase());
+    const askedAboutInterests =
+      /что тебе интересн|какие у тебя интересы|чем ты увлекаешься|что ты любишь изучать/i.test(
+        message.toLowerCase()
+      );
+    const askedWhatLearned =
+      /что ты узнал|что нового узнал|что ты изучал|о чем ты сейчас думаешь|расскажи про свои интересы/i.test(
+        message.toLowerCase()
+      );
     const shouldAdvance = Boolean(
-      input.researchReport
-      || input.navigationReport
-      || input.netsurferReport
-      || (matchedTopic && /интерес|изучи|узнай|почитай|посмотри|найди/i.test(message.toLowerCase()))
+      input.researchReport ||
+      input.navigationReport ||
+      input.netsurferReport ||
+      (matchedTopic &&
+        /интерес|изучи|узнай|почитай|посмотри|найди/i.test(
+          message.toLowerCase()
+        ))
     );
 
     this.state.conversationCount += 1;
 
     if (shouldAdvance) {
-      const topic = matchedTopic
-        ?? this.getTopicById(this.state.currentFocus)
-        ?? this.getTopicsSorted()[0];
+      const topic =
+        matchedTopic ??
+        this.getTopicById(this.state.currentFocus) ??
+        this.getTopicsSorted()[0];
       const roll = this.nextRandom();
       const correction = roll < 0.18 ? -0.03 : roll > 0.84 ? 0.05 : 0;
-      const sourceBoost = (input.researchReport ? 0.08 : 0) + (input.navigationReport ? 0.06 : 0) + (input.netsurferReport ? 0.07 : 0);
-      const progressDelta = Number(clamp(0.05 + roll * 0.12 + sourceBoost + correction, 0.02, 0.32).toFixed(2));
-      const curiosityDelta = Number(clamp(0.02 + roll * 0.06, 0.01, 0.12).toFixed(2));
+      const sourceBoost =
+        (input.researchReport ? 0.08 : 0) +
+        (input.navigationReport ? 0.06 : 0) +
+        (input.netsurferReport ? 0.07 : 0);
+      const progressDelta = Number(
+        clamp(
+          0.05 + roll * 0.12 + sourceBoost + correction,
+          0.02,
+          0.32
+        ).toFixed(2)
+      );
+      const curiosityDelta = Number(
+        clamp(0.02 + roll * 0.06, 0.01, 0.12).toFixed(2)
+      );
       const discovery = this.collectDiscovery(input, topic);
 
-      topic.progress = Number(clamp(topic.progress + progressDelta, 0, 1).toFixed(2));
-      topic.curiosity = Number(clamp(topic.curiosity + curiosityDelta, 0, 1).toFixed(2));
+      topic.progress = Number(
+        clamp(topic.progress + progressDelta, 0, 1).toFixed(2)
+      );
+      topic.curiosity = Number(
+        clamp(topic.curiosity + curiosityDelta, 0, 1).toFixed(2)
+      );
       topic.lastExploredAt = new Date().toISOString();
       topic.discoveries = [...topic.discoveries, discovery].slice(-6);
       this.state.currentFocus = topic.id;
@@ -467,10 +588,16 @@ export class ChildInterests {
       this.state.lastTopicId = topic.id;
 
       if (roll > 0.78 && topic.related?.length) {
-        const branchTopic = this.getTopicById(topic.related[Math.floor(roll * topic.related.length) % topic.related.length]);
+        const branchTopic = this.getTopicById(
+          topic.related[
+            Math.floor(roll * topic.related.length) % topic.related.length
+          ]
+        );
 
         if (branchTopic) {
-          branchTopic.curiosity = Number(clamp(branchTopic.curiosity + 0.04, 0, 1).toFixed(2));
+          branchTopic.curiosity = Number(
+            clamp(branchTopic.curiosity + 0.04, 0, 1).toFixed(2)
+          );
         }
       }
 
@@ -508,7 +635,8 @@ export class ChildInterests {
 
   async manualExplore(input = {}) {
     return this.processTurn({
-      message: input.message ?? `Изучи тему ${input.topic ?? this.state.currentFocus}`,
+      message:
+        input.message ?? `Изучи тему ${input.topic ?? this.state.currentFocus}`,
       trigger: 'manual-explore',
     });
   }
@@ -519,7 +647,9 @@ export class ChildInterests {
       ...this.state,
       topics: (this.state.topics ?? []).map((topic) => ({
         ...topic,
-        discoveries: (topic.discoveries ?? []).map((entry) => normalizeDiscoveryEntry(entry)).filter(Boolean),
+        discoveries: (topic.discoveries ?? [])
+          .map((entry) => normalizeDiscoveryEntry(entry))
+          .filter(Boolean),
       })),
     };
     const after = JSON.stringify(this.state);

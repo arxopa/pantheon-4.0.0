@@ -5,7 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { ControlCorePolicyGate } from '../core/control-core.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const defaultProfilesRoot = path.join(__dirname, '..', 'dialog', 'data', 'netsurfer-profiles');
+const defaultProfilesRoot = path.join(
+  __dirname,
+  '..',
+  'dialog',
+  'data',
+  'netsurfer-profiles'
+);
 const safeDefaultAllowlist = [
   'wikipedia.org',
   'en.wikipedia.org',
@@ -73,16 +79,41 @@ function tokenizeSearchText(value) {
 export class PantheonNetSurfer {
   constructor(options = {}) {
     this.policyGate = options.policyGate ?? new ControlCorePolicyGate();
-    this.allowlist = normalizeHostList(options.allowlist ?? process.env.PANTHEON_NETSURFER_ALLOWLIST ?? process.env.PANTHEON_NAVIGATION_ALLOWLIST ?? '');
-    this.headless = options.headless ?? String(process.env.PANTHEON_NETSURFER_HEADLESS ?? 'true') !== 'false';
-    this.timeoutMs = Number(options.timeoutMs ?? process.env.PANTHEON_NETSURFER_TIMEOUT_MS ?? 12000);
-    this.minDelayMs = Number(options.minDelayMs ?? process.env.PANTHEON_NETSURFER_MIN_DELAY_MS ?? 180);
-    this.maxDelayMs = Number(options.maxDelayMs ?? process.env.PANTHEON_NETSURFER_MAX_DELAY_MS ?? 900);
-    this.sessionMaxMs = Number(options.sessionMaxMs ?? process.env.PANTHEON_NETSURFER_SESSION_MAX_MS ?? 300000);
-    this.maxTabs = Number(options.maxTabs ?? process.env.PANTHEON_NETSURFER_MAX_TABS ?? 3);
-    this.searchEngineUrl = options.searchEngineUrl ?? process.env.PANTHEON_NETSURFER_SEARCH_URL ?? 'https://html.duckduckgo.com/html/?q=';
+    this.allowlist = normalizeHostList(
+      options.allowlist ??
+        process.env.PANTHEON_NETSURFER_ALLOWLIST ??
+        process.env.PANTHEON_NAVIGATION_ALLOWLIST ??
+        ''
+    );
+    this.headless =
+      options.headless ??
+      String(process.env.PANTHEON_NETSURFER_HEADLESS ?? 'true') !== 'false';
+    this.timeoutMs = Number(
+      options.timeoutMs ?? process.env.PANTHEON_NETSURFER_TIMEOUT_MS ?? 12000
+    );
+    this.minDelayMs = Number(
+      options.minDelayMs ?? process.env.PANTHEON_NETSURFER_MIN_DELAY_MS ?? 180
+    );
+    this.maxDelayMs = Number(
+      options.maxDelayMs ?? process.env.PANTHEON_NETSURFER_MAX_DELAY_MS ?? 900
+    );
+    this.sessionMaxMs = Number(
+      options.sessionMaxMs ??
+        process.env.PANTHEON_NETSURFER_SESSION_MAX_MS ??
+        300000
+    );
+    this.maxTabs = Number(
+      options.maxTabs ?? process.env.PANTHEON_NETSURFER_MAX_TABS ?? 3
+    );
+    this.searchEngineUrl =
+      options.searchEngineUrl ??
+      process.env.PANTHEON_NETSURFER_SEARCH_URL ??
+      'https://html.duckduckgo.com/html/?q=';
     this.searchProviders = options.searchProviders ?? defaultSearchProviders;
-    this.profilesRoot = options.profilesRoot ?? process.env.PANTHEON_NETSURFER_PROFILES_ROOT ?? defaultProfilesRoot;
+    this.profilesRoot =
+      options.profilesRoot ??
+      process.env.PANTHEON_NETSURFER_PROFILES_ROOT ??
+      defaultProfilesRoot;
     this.playwrightModule = null;
     this.installationError = null;
     this.sessions = new Map();
@@ -114,7 +145,10 @@ export class PantheonNetSurfer {
   }
 
   getProfileDir(personalityId) {
-    return path.join(this.profilesRoot, personalityId.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'default');
+    return path.join(
+      this.profilesRoot,
+      personalityId.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase() || 'default'
+    );
   }
 
   isInstalled() {
@@ -126,7 +160,9 @@ export class PantheonNetSurfer {
       await this.ensurePlaywright();
     } catch (error) {
       this.installationError =
-        error instanceof Error ? error.message : 'Unknown Playwright init error';
+        error instanceof Error
+          ? error.message
+          : 'Unknown Playwright init error';
       return false;
     }
 
@@ -144,8 +180,12 @@ export class PantheonNetSurfer {
       return this.playwrightModule;
     } catch (error) {
       this.installationError =
-        error instanceof Error ? error.message : 'Unknown Playwright import error';
-      throw new Error('Playwright is not installed. Run npm install and then npx playwright install chromium.');
+        error instanceof Error
+          ? error.message
+          : 'Unknown Playwright import error';
+      throw new Error(
+        'Playwright is not installed. Run npm install and then npx playwright install chromium.'
+      );
     }
   }
 
@@ -158,7 +198,9 @@ export class PantheonNetSurfer {
     const allowlist = this.resolveAllowlist();
 
     if (allowlist.length > 0 && !allowlist.includes(url.hostname)) {
-      throw new Error(`NetSurfer blocked host ${url.hostname}. Update PANTHEON_NETSURFER_ALLOWLIST to allow it.`);
+      throw new Error(
+        `NetSurfer blocked host ${url.hostname}. Update PANTHEON_NETSURFER_ALLOWLIST to allow it.`
+      );
     }
 
     return url;
@@ -202,15 +244,19 @@ export class PantheonNetSurfer {
 
     const profileDir = this.getProfileDir(sessionKey);
     await mkdir(profileDir, { recursive: true });
-    const context = await playwright.chromium.launchPersistentContext(profileDir, {
-      headless: this.headless,
-      args: ['--disable-blink-features=AutomationControlled'],
-      viewport: {
-        width: randomBetween(1366, 1600),
-        height: randomBetween(768, 980),
-      },
-      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-    });
+    const context = await playwright.chromium.launchPersistentContext(
+      profileDir,
+      {
+        headless: this.headless,
+        args: ['--disable-blink-features=AutomationControlled'],
+        viewport: {
+          width: randomBetween(1366, 1600),
+          height: randomBetween(768, 980),
+        },
+        userAgent:
+          'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      }
+    );
     let pages = context.pages();
 
     if (pages.length === 0) {
@@ -227,7 +273,11 @@ export class PantheonNetSurfer {
       personalityId: sessionKey,
       profileDir,
     });
-    await this.log({ kind: 'session-start', personalityId: sessionKey, summary: `NetSurfer session started for ${sessionKey}.` });
+    await this.log({
+      kind: 'session-start',
+      personalityId: sessionKey,
+      summary: `NetSurfer session started for ${sessionKey}.`,
+    });
     return page;
   }
 
@@ -240,7 +290,11 @@ export class PantheonNetSurfer {
     }
 
     this.sessions.delete(sessionKey);
-    await this.log({ kind: 'session-stop', personalityId: sessionKey, summary: `NetSurfer session stopped for ${sessionKey}.` });
+    await this.log({
+      kind: 'session-stop',
+      personalityId: sessionKey,
+      summary: `NetSurfer session stopped for ${sessionKey}.`,
+    });
   }
 
   getStatus() {
@@ -282,7 +336,13 @@ export class PantheonNetSurfer {
       .catch(() => null);
     const contentSummary = await page
       .evaluate(() => {
-        const selectors = ['main p', 'article p', '#mw-content-text p', '[role="main"] p', 'p'];
+        const selectors = [
+          'main p',
+          'article p',
+          '#mw-content-text p',
+          '[role="main"] p',
+          'p',
+        ];
         const seen = new Set();
         const paragraphs = [];
 
@@ -290,12 +350,16 @@ export class PantheonNetSurfer {
           const nodes = document.querySelectorAll(selector);
 
           for (const node of nodes) {
-            const text = String(node.textContent ?? '').replace(/\s+/g, ' ').trim();
+            const text = String(node.textContent ?? '')
+              .replace(/\s+/g, ' ')
+              .trim();
 
             if (
               text.length < 80 ||
               seen.has(text) ||
-              /главное меню|пожертвовать|создать уч[её]тную запись|войти|перейти к содержанию/i.test(text)
+              /главное меню|пожертвовать|создать уч[её]тную запись|войти|перейти к содержанию/i.test(
+                text
+              )
             ) {
               continue;
             }
@@ -334,10 +398,23 @@ export class PantheonNetSurfer {
       await this.humanDelay();
       await page.goto(target.toString(), { waitUntil: 'domcontentloaded' });
       await this.humanDelay(350, 1200);
-      await this.log({ kind: 'navigate', personalityId, url: target.toString(), summary: `Visited ${target.hostname}.` });
+      await this.log({
+        kind: 'navigate',
+        personalityId,
+        url: target.toString(),
+        summary: `Visited ${target.hostname}.`,
+      });
       return this.snapshot(input);
     } catch (error) {
-      await this.log({ kind: 'blocked', personalityId, url: input.url ?? null, summary: error instanceof Error ? error.message : 'Unknown navigate block/error' });
+      await this.log({
+        kind: 'blocked',
+        personalityId,
+        url: input.url ?? null,
+        summary:
+          error instanceof Error
+            ? error.message
+            : 'Unknown navigate block/error',
+      });
       throw error;
     }
   }
@@ -350,7 +427,12 @@ export class PantheonNetSurfer {
     await this.humanDelay(120, 480);
     await page.click(input.selector);
     await this.humanDelay(250, 900);
-    await this.log({ kind: 'click', personalityId, selector: input.selector, summary: `Clicked ${input.selector}.` });
+    await this.log({
+      kind: 'click',
+      personalityId,
+      selector: input.selector,
+      summary: `Clicked ${input.selector}.`,
+    });
     return this.snapshot(input);
   }
 
@@ -363,11 +445,18 @@ export class PantheonNetSurfer {
     await page.fill(input.selector, '');
 
     for (const character of toText(input.text)) {
-      await page.type(input.selector, character, { delay: randomBetween(30, 120) });
+      await page.type(input.selector, character, {
+        delay: randomBetween(30, 120),
+      });
     }
 
     await this.humanDelay(120, 520);
-    await this.log({ kind: 'type', personalityId, selector: input.selector, summary: `Typed into ${input.selector}.` });
+    await this.log({
+      kind: 'type',
+      personalityId,
+      selector: input.selector,
+      summary: `Typed into ${input.selector}.`,
+    });
     return this.snapshot(input);
   }
 
@@ -378,7 +467,11 @@ export class PantheonNetSurfer {
     const pixels = Number(input.pixels ?? randomBetween(240, 900));
     await page.evaluate((value) => window.scrollBy(0, value), pixels);
     await this.humanDelay(150, 600);
-    await this.log({ kind: 'scroll', personalityId, summary: `Scrolled ${pixels}px.` });
+    await this.log({
+      kind: 'scroll',
+      personalityId,
+      summary: `Scrolled ${pixels}px.`,
+    });
     return this.snapshot(input);
   }
 
@@ -427,7 +520,9 @@ export class PantheonNetSurfer {
           return snapshot;
         }
 
-        lastError = new Error(`Search provider ${provider.kind} returned an anti-bot or low-signal page.`);
+        lastError = new Error(
+          `Search provider ${provider.kind} returned an anti-bot or low-signal page.`
+        );
         await this.log({
           kind: 'search-provider-fallback',
           personalityId: this.getSessionKey(input),
@@ -435,7 +530,10 @@ export class PantheonNetSurfer {
           summary: lastError.message,
         });
       } catch (error) {
-        lastError = error instanceof Error ? error : new Error('Unknown search provider error');
+        lastError =
+          error instanceof Error
+            ? error
+            : new Error('Unknown search provider error');
         await this.log({
           kind: 'search-provider-error',
           personalityId: this.getSessionKey(input),
@@ -468,7 +566,9 @@ export class PantheonNetSurfer {
 
           for (const anchor of anchors) {
             const href = String(anchor.getAttribute('href') ?? '').trim();
-            const title = String(anchor.textContent ?? '').replace(/\s+/g, ' ').trim();
+            const title = String(anchor.textContent ?? '')
+              .replace(/\s+/g, ' ')
+              .trim();
 
             if (!href || !title) {
               continue;
@@ -549,7 +649,9 @@ export class PantheonNetSurfer {
 
   isSearchResultUsable(snapshot = {}) {
     const title = toText(snapshot.pageTitle).toLowerCase();
-    const textPreview = toText(snapshot.contentSummary ?? snapshot.textPreview).toLowerCase();
+    const textPreview = toText(
+      snapshot.contentSummary ?? snapshot.textPreview
+    ).toLowerCase();
     const combined = `${title}\n${textPreview}`;
 
     if (!combined) {

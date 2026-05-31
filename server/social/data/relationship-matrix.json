@@ -1,0 +1,4005 @@
+{
+  "lastUpdatedAt": "2026-05-31T02:19:21.128Z",
+  "relations": [
+    {
+      "id": "beta-chat-room-a-mpsur3ni::beta-chat-room-b-mpsur3ni",
+      "sourcePersonalityId": "beta-chat-room-a-mpsur3ni",
+      "targetPersonalityId": "beta-chat-room-b-mpsur3ni",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:17:54.418Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsur3ni::beta-chat-room-a-mpsur3ni",
+      "sourcePersonalityId": "beta-chat-room-b-mpsur3ni",
+      "targetPersonalityId": "beta-chat-room-a-mpsur3ni",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:17:54.419Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsur3p4::beta-social-analyst-mpsur3p4",
+      "sourcePersonalityId": "beta-social-critic-mpsur3p4",
+      "targetPersonalityId": "beta-social-analyst-mpsur3p4",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T21:17:54.503Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsur3p4::beta-social-critic-mpsur3p4",
+      "sourcePersonalityId": "beta-social-analyst-mpsur3p4",
+      "targetPersonalityId": "beta-social-critic-mpsur3p4",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T21:17:54.504Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsur3p4::beta-social-rate-target-mpsur3p4",
+      "sourcePersonalityId": "beta-social-rate-source-mpsur3p4",
+      "targetPersonalityId": "beta-social-rate-target-mpsur3p4",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:17:54.635Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsur3p4::beta-social-rate-source-mpsur3p4",
+      "sourcePersonalityId": "beta-social-rate-target-mpsur3p4",
+      "targetPersonalityId": "beta-social-rate-source-mpsur3p4",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:17:54.636Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsur3v9::beta-rel-beta-mpsur3v9",
+      "sourcePersonalityId": "beta-rel-alpha-mpsur3v9",
+      "targetPersonalityId": "beta-rel-beta-mpsur3v9",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T21:17:54.715Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsur3v9::beta-rel-alpha-mpsur3v9",
+      "sourcePersonalityId": "beta-rel-beta-mpsur3v9",
+      "targetPersonalityId": "beta-rel-alpha-mpsur3v9",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T21:17:54.714Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsur3xb::beta-room-phase4-b-mpsur3xb",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsur3xb",
+      "targetPersonalityId": "beta-room-phase4-b-mpsur3xb",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:17:54.798Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsur3xb::beta-room-phase4-a-mpsur3xb",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsur3xb",
+      "targetPersonalityId": "beta-room-phase4-a-mpsur3xb",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:17:54.799Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsurg5p::beta-sandbox-beta-mpsurg5p",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsurg5p",
+      "targetPersonalityId": "beta-sandbox-beta-mpsurg5p",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:18:11.508Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsurg5p::beta-sandbox-alpha-mpsurg5p",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsurg5p",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsurg5p",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:18:11.507Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpsv1u9d::beta-social-b-mpsv1u9d",
+      "sourcePersonalityId": "beta-social-a-mpsv1u9d",
+      "targetPersonalityId": "beta-social-b-mpsv1u9d",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.447Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpsv1u9d::beta-social-a-mpsv1u9d",
+      "sourcePersonalityId": "beta-social-b-mpsv1u9d",
+      "targetPersonalityId": "beta-social-a-mpsv1u9d",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.447Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpsv1uai::beta-room-b-mpsv1uai",
+      "sourcePersonalityId": "beta-room-a-mpsv1uai",
+      "targetPersonalityId": "beta-room-b-mpsv1uai",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.495Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpsv1uai::beta-room-a-mpsv1uai",
+      "sourcePersonalityId": "beta-room-b-mpsv1uai",
+      "targetPersonalityId": "beta-room-a-mpsv1uai",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.495Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpsv1ubv::beta-chat-room-b-mpsv1ubv",
+      "sourcePersonalityId": "beta-chat-room-a-mpsv1ubv",
+      "targetPersonalityId": "beta-chat-room-b-mpsv1ubv",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.543Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsv1ubv::beta-chat-room-a-mpsv1ubv",
+      "sourcePersonalityId": "beta-chat-room-b-mpsv1ubv",
+      "targetPersonalityId": "beta-chat-room-a-mpsv1ubv",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.543Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsv1ud7::beta-social-analyst-mpsv1ud7",
+      "sourcePersonalityId": "beta-social-critic-mpsv1ud7",
+      "targetPersonalityId": "beta-social-analyst-mpsv1ud7",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T21:26:15.618Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsv1ud7::beta-social-critic-mpsv1ud7",
+      "sourcePersonalityId": "beta-social-analyst-mpsv1ud7",
+      "targetPersonalityId": "beta-social-critic-mpsv1ud7",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T21:26:15.618Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsv1ud7::beta-social-rate-target-mpsv1ud7",
+      "sourcePersonalityId": "beta-social-rate-source-mpsv1ud7",
+      "targetPersonalityId": "beta-social-rate-target-mpsv1ud7",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.742Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsv1ud7::beta-social-rate-source-mpsv1ud7",
+      "sourcePersonalityId": "beta-social-rate-target-mpsv1ud7",
+      "targetPersonalityId": "beta-social-rate-source-mpsv1ud7",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.743Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsv1uiv::beta-rel-beta-mpsv1uiv",
+      "sourcePersonalityId": "beta-rel-alpha-mpsv1uiv",
+      "targetPersonalityId": "beta-rel-beta-mpsv1uiv",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T21:26:15.817Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsv1uiv::beta-rel-alpha-mpsv1uiv",
+      "sourcePersonalityId": "beta-rel-beta-mpsv1uiv",
+      "targetPersonalityId": "beta-rel-alpha-mpsv1uiv",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T21:26:15.816Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsv1ukt::beta-room-phase4-b-mpsv1ukt",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsv1ukt",
+      "targetPersonalityId": "beta-room-phase4-b-mpsv1ukt",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.896Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsv1ukt::beta-room-phase4-a-mpsv1ukt",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsv1ukt",
+      "targetPersonalityId": "beta-room-phase4-a-mpsv1ukt",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:15.896Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsv26p0::beta-sandbox-beta-mpsv26p0",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsv26p0",
+      "targetPersonalityId": "beta-sandbox-beta-mpsv26p0",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:32.477Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsv26p0::beta-sandbox-alpha-mpsv26p0",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsv26p0",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsv26p0",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:32.477Z",
+      "notes": null
+    },
+    {
+      "id": "default::beta-admin-room-peer-mpsv2gvz",
+      "sourcePersonalityId": "default",
+      "targetPersonalityId": "beta-admin-room-peer-mpsv2gvz",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:44.913Z",
+      "notes": null
+    },
+    {
+      "id": "beta-admin-room-peer-mpsv2gvz::default",
+      "sourcePersonalityId": "beta-admin-room-peer-mpsv2gvz",
+      "targetPersonalityId": "default",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:26:44.914Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpsve4fh::beta-social-b-mpsve4fh",
+      "sourcePersonalityId": "beta-social-a-mpsve4fh",
+      "targetPersonalityId": "beta-social-b-mpsve4fh",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.501Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpsve4fh::beta-social-a-mpsve4fh",
+      "sourcePersonalityId": "beta-social-b-mpsve4fh",
+      "targetPersonalityId": "beta-social-a-mpsve4fh",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.502Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpsve4gp::beta-room-b-mpsve4gp",
+      "sourcePersonalityId": "beta-room-a-mpsve4gp",
+      "targetPersonalityId": "beta-room-b-mpsve4gp",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.554Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpsve4gp::beta-room-a-mpsve4gp",
+      "sourcePersonalityId": "beta-room-b-mpsve4gp",
+      "targetPersonalityId": "beta-room-a-mpsve4gp",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.554Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpsve4i6::beta-chat-room-b-mpsve4i6",
+      "sourcePersonalityId": "beta-chat-room-a-mpsve4i6",
+      "targetPersonalityId": "beta-chat-room-b-mpsve4i6",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.604Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsve4i6::beta-chat-room-a-mpsve4i6",
+      "sourcePersonalityId": "beta-chat-room-b-mpsve4i6",
+      "targetPersonalityId": "beta-chat-room-a-mpsve4i6",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.605Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsve4jl::beta-social-analyst-mpsve4jl",
+      "sourcePersonalityId": "beta-social-critic-mpsve4jl",
+      "targetPersonalityId": "beta-social-analyst-mpsve4jl",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T21:35:48.687Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsve4jl::beta-social-critic-mpsve4jl",
+      "sourcePersonalityId": "beta-social-analyst-mpsve4jl",
+      "targetPersonalityId": "beta-social-critic-mpsve4jl",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T21:35:48.687Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsve4jl::beta-social-rate-target-mpsve4jl",
+      "sourcePersonalityId": "beta-social-rate-source-mpsve4jl",
+      "targetPersonalityId": "beta-social-rate-target-mpsve4jl",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.810Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsve4jl::beta-social-rate-source-mpsve4jl",
+      "sourcePersonalityId": "beta-social-rate-target-mpsve4jl",
+      "targetPersonalityId": "beta-social-rate-source-mpsve4jl",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.810Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsve4pg::beta-rel-beta-mpsve4pg",
+      "sourcePersonalityId": "beta-rel-alpha-mpsve4pg",
+      "targetPersonalityId": "beta-rel-beta-mpsve4pg",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T21:35:48.891Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsve4pg::beta-rel-alpha-mpsve4pg",
+      "sourcePersonalityId": "beta-rel-beta-mpsve4pg",
+      "targetPersonalityId": "beta-rel-alpha-mpsve4pg",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T21:35:48.890Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsve4rl::beta-room-phase4-b-mpsve4rl",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsve4rl",
+      "targetPersonalityId": "beta-room-phase4-b-mpsve4rl",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.974Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsve4rl::beta-room-phase4-a-mpsve4rl",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsve4rl",
+      "targetPersonalityId": "beta-room-phase4-a-mpsve4rl",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:35:48.974Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsveg1s::beta-sandbox-beta-mpsveg1s",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsveg1s",
+      "targetPersonalityId": "beta-sandbox-beta-mpsveg1s",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:36:04.613Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsveg1s::beta-sandbox-alpha-mpsveg1s",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsveg1s",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsveg1s",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:36:04.608Z",
+      "notes": null
+    },
+    {
+      "id": "default::beta-admin-room-peer-mpsvem6i",
+      "sourcePersonalityId": "default",
+      "targetPersonalityId": "beta-admin-room-peer-mpsvem6i",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:36:11.991Z",
+      "notes": null
+    },
+    {
+      "id": "beta-admin-room-peer-mpsvem6i::default",
+      "sourcePersonalityId": "beta-admin-room-peer-mpsvem6i",
+      "targetPersonalityId": "default",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T21:36:11.992Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpsx0hrx::beta-social-b-mpsx0hrx",
+      "sourcePersonalityId": "beta-social-a-mpsx0hrx",
+      "targetPersonalityId": "beta-social-b-mpsx0hrx",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:11.844Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpsx0hrx::beta-social-a-mpsx0hrx",
+      "sourcePersonalityId": "beta-social-b-mpsx0hrx",
+      "targetPersonalityId": "beta-social-a-mpsx0hrx",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:11.845Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpsx0ht5::beta-room-b-mpsx0ht5",
+      "sourcePersonalityId": "beta-room-a-mpsx0ht5",
+      "targetPersonalityId": "beta-room-b-mpsx0ht5",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:11.906Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpsx0ht5::beta-room-a-mpsx0ht5",
+      "sourcePersonalityId": "beta-room-b-mpsx0ht5",
+      "targetPersonalityId": "beta-room-a-mpsx0ht5",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:11.907Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpsx0huu::beta-chat-room-b-mpsx0huu",
+      "sourcePersonalityId": "beta-chat-room-a-mpsx0huu",
+      "targetPersonalityId": "beta-chat-room-b-mpsx0huu",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:11.965Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsx0huu::beta-chat-room-a-mpsx0huu",
+      "sourcePersonalityId": "beta-chat-room-b-mpsx0huu",
+      "targetPersonalityId": "beta-chat-room-a-mpsx0huu",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:11.965Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsx0hwi::beta-social-analyst-mpsx0hwi",
+      "sourcePersonalityId": "beta-social-critic-mpsx0hwi",
+      "targetPersonalityId": "beta-social-analyst-mpsx0hwi",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T22:21:12.047Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsx0hwi::beta-social-critic-mpsx0hwi",
+      "sourcePersonalityId": "beta-social-analyst-mpsx0hwi",
+      "targetPersonalityId": "beta-social-critic-mpsx0hwi",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T22:21:12.048Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsx0hwi::beta-social-rate-target-mpsx0hwi",
+      "sourcePersonalityId": "beta-social-rate-source-mpsx0hwi",
+      "targetPersonalityId": "beta-social-rate-target-mpsx0hwi",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:12.165Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsx0hwi::beta-social-rate-source-mpsx0hwi",
+      "sourcePersonalityId": "beta-social-rate-target-mpsx0hwi",
+      "targetPersonalityId": "beta-social-rate-source-mpsx0hwi",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:12.166Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsx0i26::beta-rel-beta-mpsx0i26",
+      "sourcePersonalityId": "beta-rel-alpha-mpsx0i26",
+      "targetPersonalityId": "beta-rel-beta-mpsx0i26",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T22:21:12.237Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsx0i26::beta-rel-alpha-mpsx0i26",
+      "sourcePersonalityId": "beta-rel-beta-mpsx0i26",
+      "targetPersonalityId": "beta-rel-alpha-mpsx0i26",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T22:21:12.236Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsx0i43::beta-room-phase4-b-mpsx0i43",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsx0i43",
+      "targetPersonalityId": "beta-room-phase4-b-mpsx0i43",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:12.306Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsx0i43::beta-room-phase4-a-mpsx0i43",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsx0i43",
+      "targetPersonalityId": "beta-room-phase4-a-mpsx0i43",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:12.306Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsx0rhx::beta-sandbox-beta-mpsx0rhx",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsx0rhx",
+      "targetPersonalityId": "beta-sandbox-beta-mpsx0rhx",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:25.379Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsx0rhx::beta-sandbox-alpha-mpsx0rhx",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsx0rhx",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsx0rhx",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:21:25.378Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpsy4ejb::beta-social-b-mpsy4ejb",
+      "sourcePersonalityId": "beta-social-a-mpsy4ejb",
+      "targetPersonalityId": "beta-social-b-mpsy4ejb",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:13.897Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpsy4ejb::beta-social-a-mpsy4ejb",
+      "sourcePersonalityId": "beta-social-b-mpsy4ejb",
+      "targetPersonalityId": "beta-social-a-mpsy4ejb",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:13.897Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpsy4eks::beta-room-b-mpsy4eks",
+      "sourcePersonalityId": "beta-room-a-mpsy4eks",
+      "targetPersonalityId": "beta-room-b-mpsy4eks",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:13.951Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpsy4eks::beta-room-a-mpsy4eks",
+      "sourcePersonalityId": "beta-room-b-mpsy4eks",
+      "targetPersonalityId": "beta-room-a-mpsy4eks",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:13.952Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpsy4emb::beta-chat-room-b-mpsy4emb",
+      "sourcePersonalityId": "beta-chat-room-a-mpsy4emb",
+      "targetPersonalityId": "beta-chat-room-b-mpsy4emb",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:14.005Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsy4emb::beta-chat-room-a-mpsy4emb",
+      "sourcePersonalityId": "beta-chat-room-b-mpsy4emb",
+      "targetPersonalityId": "beta-chat-room-a-mpsy4emb",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:14.006Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsy4enu::beta-social-analyst-mpsy4enu",
+      "sourcePersonalityId": "beta-social-critic-mpsy4enu",
+      "targetPersonalityId": "beta-social-analyst-mpsy4enu",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T22:52:14.092Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsy4enu::beta-social-critic-mpsy4enu",
+      "sourcePersonalityId": "beta-social-analyst-mpsy4enu",
+      "targetPersonalityId": "beta-social-critic-mpsy4enu",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T22:52:14.092Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsy4enu::beta-social-rate-target-mpsy4enu",
+      "sourcePersonalityId": "beta-social-rate-source-mpsy4enu",
+      "targetPersonalityId": "beta-social-rate-target-mpsy4enu",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:14.228Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsy4enu::beta-social-rate-source-mpsy4enu",
+      "sourcePersonalityId": "beta-social-rate-target-mpsy4enu",
+      "targetPersonalityId": "beta-social-rate-source-mpsy4enu",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:14.228Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsy4eu5::beta-rel-beta-mpsy4eu5",
+      "sourcePersonalityId": "beta-rel-alpha-mpsy4eu5",
+      "targetPersonalityId": "beta-rel-beta-mpsy4eu5",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T22:52:14.307Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsy4eu5::beta-rel-alpha-mpsy4eu5",
+      "sourcePersonalityId": "beta-rel-beta-mpsy4eu5",
+      "targetPersonalityId": "beta-rel-alpha-mpsy4eu5",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T22:52:14.306Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsy4ew7::beta-room-phase4-b-mpsy4ew7",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsy4ew7",
+      "targetPersonalityId": "beta-room-phase4-b-mpsy4ew7",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:14.381Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsy4ew7::beta-room-phase4-a-mpsy4ew7",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsy4ew7",
+      "targetPersonalityId": "beta-room-phase4-a-mpsy4ew7",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:14.382Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsy4m2n::beta-sandbox-beta-mpsy4m2n",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsy4m2n",
+      "targetPersonalityId": "beta-sandbox-beta-mpsy4m2n",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:24.609Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsy4m2n::beta-sandbox-alpha-mpsy4m2n",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsy4m2n",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsy4m2n",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T22:52:24.608Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpsyiifp::beta-social-b-mpsyiifp",
+      "sourcePersonalityId": "beta-social-a-mpsyiifp",
+      "targetPersonalityId": "beta-social-b-mpsyiifp",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.132Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpsyiifp::beta-social-a-mpsyiifp",
+      "sourcePersonalityId": "beta-social-b-mpsyiifp",
+      "targetPersonalityId": "beta-social-a-mpsyiifp",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.134Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpsyiihd::beta-room-b-mpsyiihd",
+      "sourcePersonalityId": "beta-room-a-mpsyiihd",
+      "targetPersonalityId": "beta-room-b-mpsyiihd",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.214Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpsyiihd::beta-room-a-mpsyiihd",
+      "sourcePersonalityId": "beta-room-b-mpsyiihd",
+      "targetPersonalityId": "beta-room-a-mpsyiihd",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.215Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpsyiijd::beta-chat-room-b-mpsyiijd",
+      "sourcePersonalityId": "beta-chat-room-a-mpsyiijd",
+      "targetPersonalityId": "beta-chat-room-b-mpsyiijd",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.274Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsyiijd::beta-chat-room-a-mpsyiijd",
+      "sourcePersonalityId": "beta-chat-room-b-mpsyiijd",
+      "targetPersonalityId": "beta-chat-room-a-mpsyiijd",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.274Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsyiil4::beta-social-analyst-mpsyiil4",
+      "sourcePersonalityId": "beta-social-critic-mpsyiil4",
+      "targetPersonalityId": "beta-social-analyst-mpsyiil4",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:03:12.383Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsyiil4::beta-social-critic-mpsyiil4",
+      "sourcePersonalityId": "beta-social-analyst-mpsyiil4",
+      "targetPersonalityId": "beta-social-critic-mpsyiil4",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:03:12.384Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsyiil4::beta-social-rate-target-mpsyiil4",
+      "sourcePersonalityId": "beta-social-rate-source-mpsyiil4",
+      "targetPersonalityId": "beta-social-rate-target-mpsyiil4",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.527Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsyiil4::beta-social-rate-source-mpsyiil4",
+      "sourcePersonalityId": "beta-social-rate-target-mpsyiil4",
+      "targetPersonalityId": "beta-social-rate-source-mpsyiil4",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.527Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsyiis7::beta-rel-beta-mpsyiis7",
+      "sourcePersonalityId": "beta-rel-alpha-mpsyiis7",
+      "targetPersonalityId": "beta-rel-beta-mpsyiis7",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:03:12.612Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsyiis7::beta-rel-alpha-mpsyiis7",
+      "sourcePersonalityId": "beta-rel-beta-mpsyiis7",
+      "targetPersonalityId": "beta-rel-alpha-mpsyiis7",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:03:12.611Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsyiiuf::beta-room-phase4-b-mpsyiiuf",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsyiiuf",
+      "targetPersonalityId": "beta-room-phase4-b-mpsyiiuf",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.719Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsyiiuf::beta-room-phase4-a-mpsyiiuf",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsyiiuf",
+      "targetPersonalityId": "beta-room-phase4-a-mpsyiiuf",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:12.719Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsyiw0z::beta-sandbox-beta-mpsyiw0z",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsyiw0z",
+      "targetPersonalityId": "beta-sandbox-beta-mpsyiw0z",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:30.801Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsyiw0z::beta-sandbox-alpha-mpsyiw0z",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsyiw0z",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsyiw0z",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:03:30.800Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpsysgnl::beta-social-b-mpsysgnl",
+      "sourcePersonalityId": "beta-social-a-mpsysgnl",
+      "targetPersonalityId": "beta-social-b-mpsysgnl",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.383Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpsysgnl::beta-social-a-mpsysgnl",
+      "sourcePersonalityId": "beta-social-b-mpsysgnl",
+      "targetPersonalityId": "beta-social-a-mpsysgnl",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.384Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpsysgoz::beta-room-b-mpsysgoz",
+      "sourcePersonalityId": "beta-room-a-mpsysgoz",
+      "targetPersonalityId": "beta-room-b-mpsysgoz",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.440Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpsysgoz::beta-room-a-mpsysgoz",
+      "sourcePersonalityId": "beta-room-b-mpsysgoz",
+      "targetPersonalityId": "beta-room-a-mpsysgoz",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.441Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpsysgqk::beta-chat-room-b-mpsysgqk",
+      "sourcePersonalityId": "beta-chat-room-a-mpsysgqk",
+      "targetPersonalityId": "beta-chat-room-b-mpsysgqk",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.493Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsysgqk::beta-chat-room-a-mpsysgqk",
+      "sourcePersonalityId": "beta-chat-room-b-mpsysgqk",
+      "targetPersonalityId": "beta-chat-room-a-mpsysgqk",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.493Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsysgs1::beta-social-analyst-mpsysgs1",
+      "sourcePersonalityId": "beta-social-critic-mpsysgs1",
+      "targetPersonalityId": "beta-social-analyst-mpsysgs1",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:10:56.572Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsysgs1::beta-social-critic-mpsysgs1",
+      "sourcePersonalityId": "beta-social-analyst-mpsysgs1",
+      "targetPersonalityId": "beta-social-critic-mpsysgs1",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:10:56.573Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsysgs1::beta-social-rate-target-mpsysgs1",
+      "sourcePersonalityId": "beta-social-rate-source-mpsysgs1",
+      "targetPersonalityId": "beta-social-rate-target-mpsysgs1",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.708Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsysgs1::beta-social-rate-source-mpsysgs1",
+      "sourcePersonalityId": "beta-social-rate-target-mpsysgs1",
+      "targetPersonalityId": "beta-social-rate-source-mpsysgs1",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.708Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsysgy5::beta-rel-beta-mpsysgy5",
+      "sourcePersonalityId": "beta-rel-alpha-mpsysgy5",
+      "targetPersonalityId": "beta-rel-beta-mpsysgy5",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:10:56.789Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsysgy5::beta-rel-alpha-mpsysgy5",
+      "sourcePersonalityId": "beta-rel-beta-mpsysgy5",
+      "targetPersonalityId": "beta-rel-alpha-mpsysgy5",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:10:56.788Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsysh09::beta-room-phase4-b-mpsysh09",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsysh09",
+      "targetPersonalityId": "beta-room-phase4-b-mpsysh09",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.862Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsysh09::beta-room-phase4-a-mpsysh09",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsysh09",
+      "targetPersonalityId": "beta-room-phase4-a-mpsysh09",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:10:56.863Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsyso72::beta-sandbox-beta-mpsyso72",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsyso72",
+      "targetPersonalityId": "beta-sandbox-beta-mpsyso72",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:11:07.063Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsyso72::beta-sandbox-alpha-mpsyso72",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsyso72",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsyso72",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:11:07.062Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpsyugei::beta-social-b-mpsyugei",
+      "sourcePersonalityId": "beta-social-a-mpsyugei",
+      "targetPersonalityId": "beta-social-b-mpsyugei",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.368Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpsyugei::beta-social-a-mpsyugei",
+      "sourcePersonalityId": "beta-social-b-mpsyugei",
+      "targetPersonalityId": "beta-social-a-mpsyugei",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.368Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpsyugfv::beta-room-b-mpsyugfv",
+      "sourcePersonalityId": "beta-room-a-mpsyugfv",
+      "targetPersonalityId": "beta-room-b-mpsyugfv",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.423Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpsyugfv::beta-room-a-mpsyugfv",
+      "sourcePersonalityId": "beta-room-b-mpsyugfv",
+      "targetPersonalityId": "beta-room-a-mpsyugfv",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.424Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpsyughe::beta-chat-room-b-mpsyughe",
+      "sourcePersonalityId": "beta-chat-room-a-mpsyughe",
+      "targetPersonalityId": "beta-chat-room-b-mpsyughe",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.475Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsyughe::beta-chat-room-a-mpsyughe",
+      "sourcePersonalityId": "beta-chat-room-b-mpsyughe",
+      "targetPersonalityId": "beta-chat-room-a-mpsyughe",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.475Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsyugiv::beta-social-analyst-mpsyugiv",
+      "sourcePersonalityId": "beta-social-critic-mpsyugiv",
+      "targetPersonalityId": "beta-social-analyst-mpsyugiv",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:12:29.557Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsyugiv::beta-social-critic-mpsyugiv",
+      "sourcePersonalityId": "beta-social-analyst-mpsyugiv",
+      "targetPersonalityId": "beta-social-critic-mpsyugiv",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:12:29.558Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsyugiv::beta-social-rate-target-mpsyugiv",
+      "sourcePersonalityId": "beta-social-rate-source-mpsyugiv",
+      "targetPersonalityId": "beta-social-rate-target-mpsyugiv",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.694Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsyugiv::beta-social-rate-source-mpsyugiv",
+      "sourcePersonalityId": "beta-social-rate-target-mpsyugiv",
+      "targetPersonalityId": "beta-social-rate-source-mpsyugiv",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.694Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsyugp3::beta-rel-beta-mpsyugp3",
+      "sourcePersonalityId": "beta-rel-alpha-mpsyugp3",
+      "targetPersonalityId": "beta-rel-beta-mpsyugp3",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:12:29.773Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsyugp3::beta-rel-alpha-mpsyugp3",
+      "sourcePersonalityId": "beta-rel-beta-mpsyugp3",
+      "targetPersonalityId": "beta-rel-alpha-mpsyugp3",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:12:29.773Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsyugr6::beta-room-phase4-b-mpsyugr6",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsyugr6",
+      "targetPersonalityId": "beta-room-phase4-b-mpsyugr6",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.851Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsyugr6::beta-room-phase4-a-mpsyugr6",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsyugr6",
+      "targetPersonalityId": "beta-room-phase4-a-mpsyugr6",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:29.851Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsyuoo4::beta-sandbox-beta-mpsyuoo4",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsyuoo4",
+      "targetPersonalityId": "beta-sandbox-beta-mpsyuoo4",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:40.969Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsyuoo4::beta-sandbox-alpha-mpsyuoo4",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsyuoo4",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsyuoo4",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:12:40.968Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpsyyfpt::beta-social-b-mpsyyfpt",
+      "sourcePersonalityId": "beta-social-a-mpsyyfpt",
+      "targetPersonalityId": "beta-social-b-mpsyyfpt",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.102Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpsyyfpt::beta-social-a-mpsyyfpt",
+      "sourcePersonalityId": "beta-social-b-mpsyyfpt",
+      "targetPersonalityId": "beta-social-a-mpsyyfpt",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.102Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpsyyfr6::beta-room-b-mpsyyfr6",
+      "sourcePersonalityId": "beta-room-a-mpsyyfr6",
+      "targetPersonalityId": "beta-room-b-mpsyyfr6",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.158Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpsyyfr6::beta-room-a-mpsyyfr6",
+      "sourcePersonalityId": "beta-room-b-mpsyyfr6",
+      "targetPersonalityId": "beta-room-a-mpsyyfr6",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.159Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpsyyfsu::beta-chat-room-b-mpsyyfsu",
+      "sourcePersonalityId": "beta-chat-room-a-mpsyyfsu",
+      "targetPersonalityId": "beta-chat-room-b-mpsyyfsu",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.214Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsyyfsu::beta-chat-room-a-mpsyyfsu",
+      "sourcePersonalityId": "beta-chat-room-b-mpsyyfsu",
+      "targetPersonalityId": "beta-chat-room-a-mpsyyfsu",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.214Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsyyfua::beta-social-analyst-mpsyyfua",
+      "sourcePersonalityId": "beta-social-critic-mpsyyfua",
+      "targetPersonalityId": "beta-social-analyst-mpsyyfua",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:15:35.294Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsyyfua::beta-social-critic-mpsyyfua",
+      "sourcePersonalityId": "beta-social-analyst-mpsyyfua",
+      "targetPersonalityId": "beta-social-critic-mpsyyfua",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:15:35.295Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsyyfua::beta-social-rate-target-mpsyyfua",
+      "sourcePersonalityId": "beta-social-rate-source-mpsyyfua",
+      "targetPersonalityId": "beta-social-rate-target-mpsyyfua",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.418Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsyyfua::beta-social-rate-source-mpsyyfua",
+      "sourcePersonalityId": "beta-social-rate-target-mpsyyfua",
+      "targetPersonalityId": "beta-social-rate-source-mpsyyfua",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.418Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsyyg02::beta-rel-beta-mpsyyg02",
+      "sourcePersonalityId": "beta-rel-alpha-mpsyyg02",
+      "targetPersonalityId": "beta-rel-beta-mpsyyg02",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:15:35.494Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsyyg02::beta-rel-alpha-mpsyyg02",
+      "sourcePersonalityId": "beta-rel-beta-mpsyyg02",
+      "targetPersonalityId": "beta-rel-alpha-mpsyyg02",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:15:35.494Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsyyg23::beta-room-phase4-b-mpsyyg23",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsyyg23",
+      "targetPersonalityId": "beta-room-phase4-b-mpsyyg23",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.570Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsyyg23::beta-room-phase4-a-mpsyyg23",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsyyg23",
+      "targetPersonalityId": "beta-room-phase4-a-mpsyyg23",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:35.570Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsyyn8a::beta-sandbox-beta-mpsyyn8a",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsyyn8a",
+      "targetPersonalityId": "beta-sandbox-beta-mpsyyn8a",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:45.754Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsyyn8a::beta-sandbox-alpha-mpsyyn8a",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsyyn8a",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsyyn8a",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:15:45.753Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpsz0zmx::beta-social-b-mpsz0zmx",
+      "sourcePersonalityId": "beta-social-a-mpsz0zmx",
+      "targetPersonalityId": "beta-social-b-mpsz0zmx",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.229Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpsz0zmx::beta-social-a-mpsz0zmx",
+      "sourcePersonalityId": "beta-social-b-mpsz0zmx",
+      "targetPersonalityId": "beta-social-a-mpsz0zmx",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.229Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpsz0zo8::beta-room-b-mpsz0zo8",
+      "sourcePersonalityId": "beta-room-a-mpsz0zo8",
+      "targetPersonalityId": "beta-room-b-mpsz0zo8",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.287Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpsz0zo8::beta-room-a-mpsz0zo8",
+      "sourcePersonalityId": "beta-room-b-mpsz0zo8",
+      "targetPersonalityId": "beta-room-a-mpsz0zo8",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.287Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpsz0zpu::beta-chat-room-b-mpsz0zpu",
+      "sourcePersonalityId": "beta-chat-room-a-mpsz0zpu",
+      "targetPersonalityId": "beta-chat-room-b-mpsz0zpu",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.343Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpsz0zpu::beta-chat-room-a-mpsz0zpu",
+      "sourcePersonalityId": "beta-chat-room-b-mpsz0zpu",
+      "targetPersonalityId": "beta-chat-room-a-mpsz0zpu",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.344Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpsz0zrg::beta-social-analyst-mpsz0zrg",
+      "sourcePersonalityId": "beta-social-critic-mpsz0zrg",
+      "targetPersonalityId": "beta-social-analyst-mpsz0zrg",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:17:34.431Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpsz0zrg::beta-social-critic-mpsz0zrg",
+      "sourcePersonalityId": "beta-social-analyst-mpsz0zrg",
+      "targetPersonalityId": "beta-social-critic-mpsz0zrg",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:17:34.431Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpsz0zrg::beta-social-rate-target-mpsz0zrg",
+      "sourcePersonalityId": "beta-social-rate-source-mpsz0zrg",
+      "targetPersonalityId": "beta-social-rate-target-mpsz0zrg",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.550Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpsz0zrg::beta-social-rate-source-mpsz0zrg",
+      "sourcePersonalityId": "beta-social-rate-target-mpsz0zrg",
+      "targetPersonalityId": "beta-social-rate-source-mpsz0zrg",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.550Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpsz0zx9::beta-rel-beta-mpsz0zx9",
+      "sourcePersonalityId": "beta-rel-alpha-mpsz0zx9",
+      "targetPersonalityId": "beta-rel-beta-mpsz0zx9",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:17:34.628Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpsz0zx9::beta-rel-alpha-mpsz0zx9",
+      "sourcePersonalityId": "beta-rel-beta-mpsz0zx9",
+      "targetPersonalityId": "beta-rel-alpha-mpsz0zx9",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:17:34.627Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpsz0zzc::beta-room-phase4-b-mpsz0zzc",
+      "sourcePersonalityId": "beta-room-phase4-a-mpsz0zzc",
+      "targetPersonalityId": "beta-room-phase4-b-mpsz0zzc",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.703Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpsz0zzc::beta-room-phase4-a-mpsz0zzc",
+      "sourcePersonalityId": "beta-room-phase4-b-mpsz0zzc",
+      "targetPersonalityId": "beta-room-phase4-a-mpsz0zzc",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:34.703Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsz19iy::beta-sandbox-beta-mpsz19iy",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsz19iy",
+      "targetPersonalityId": "beta-sandbox-beta-mpsz19iy",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:47.976Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsz19iy::beta-sandbox-alpha-mpsz19iy",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsz19iy",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsz19iy",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:17:47.972Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpszaz4f::beta-social-b-mpszaz4f",
+      "sourcePersonalityId": "beta-social-a-mpszaz4f",
+      "targetPersonalityId": "beta-social-b-mpszaz4f",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.126Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpszaz4f::beta-social-a-mpszaz4f",
+      "sourcePersonalityId": "beta-social-b-mpszaz4f",
+      "targetPersonalityId": "beta-social-a-mpszaz4f",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.126Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpszaz5t::beta-room-b-mpszaz5t",
+      "sourcePersonalityId": "beta-room-a-mpszaz5t",
+      "targetPersonalityId": "beta-room-b-mpszaz5t",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.181Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpszaz5t::beta-room-a-mpszaz5t",
+      "sourcePersonalityId": "beta-room-b-mpszaz5t",
+      "targetPersonalityId": "beta-room-a-mpszaz5t",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.182Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpszaz7d::beta-chat-room-b-mpszaz7d",
+      "sourcePersonalityId": "beta-chat-room-a-mpszaz7d",
+      "targetPersonalityId": "beta-chat-room-b-mpszaz7d",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.233Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpszaz7d::beta-chat-room-a-mpszaz7d",
+      "sourcePersonalityId": "beta-chat-room-b-mpszaz7d",
+      "targetPersonalityId": "beta-chat-room-a-mpszaz7d",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.234Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpszaz8u::beta-social-analyst-mpszaz8u",
+      "sourcePersonalityId": "beta-social-critic-mpszaz8u",
+      "targetPersonalityId": "beta-social-analyst-mpszaz8u",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:25:20.320Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpszaz8u::beta-social-critic-mpszaz8u",
+      "sourcePersonalityId": "beta-social-analyst-mpszaz8u",
+      "targetPersonalityId": "beta-social-critic-mpszaz8u",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:25:20.321Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpszaz8u::beta-social-rate-target-mpszaz8u",
+      "sourcePersonalityId": "beta-social-rate-source-mpszaz8u",
+      "targetPersonalityId": "beta-social-rate-target-mpszaz8u",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.448Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpszaz8u::beta-social-rate-source-mpszaz8u",
+      "sourcePersonalityId": "beta-social-rate-target-mpszaz8u",
+      "targetPersonalityId": "beta-social-rate-source-mpszaz8u",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.448Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpszazew::beta-rel-beta-mpszazew",
+      "sourcePersonalityId": "beta-rel-alpha-mpszazew",
+      "targetPersonalityId": "beta-rel-beta-mpszazew",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:25:20.524Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpszazew::beta-rel-alpha-mpszazew",
+      "sourcePersonalityId": "beta-rel-beta-mpszazew",
+      "targetPersonalityId": "beta-rel-alpha-mpszazew",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:25:20.523Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpszazgw::beta-room-phase4-b-mpszazgw",
+      "sourcePersonalityId": "beta-room-phase4-a-mpszazgw",
+      "targetPersonalityId": "beta-room-phase4-b-mpszazgw",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.607Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpszazgw::beta-room-phase4-a-mpszazgw",
+      "sourcePersonalityId": "beta-room-phase4-b-mpszazgw",
+      "targetPersonalityId": "beta-room-phase4-a-mpszazgw",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:20.607Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpszb8nh::beta-sandbox-beta-mpszb8nh",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpszb8nh",
+      "targetPersonalityId": "beta-sandbox-beta-mpszb8nh",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:33.417Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpszb8nh::beta-sandbox-alpha-mpszb8nh",
+      "sourcePersonalityId": "beta-sandbox-beta-mpszb8nh",
+      "targetPersonalityId": "beta-sandbox-alpha-mpszb8nh",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:25:33.416Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpszdxhs::beta-social-b-mpszdxhs",
+      "sourcePersonalityId": "beta-social-a-mpszdxhs",
+      "targetPersonalityId": "beta-social-b-mpszdxhs",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:37.983Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpszdxhs::beta-social-a-mpszdxhs",
+      "sourcePersonalityId": "beta-social-b-mpszdxhs",
+      "targetPersonalityId": "beta-social-a-mpszdxhs",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:37.983Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpszdxj7::beta-room-b-mpszdxj7",
+      "sourcePersonalityId": "beta-room-a-mpszdxj7",
+      "targetPersonalityId": "beta-room-b-mpszdxj7",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:38.040Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpszdxj7::beta-room-a-mpszdxj7",
+      "sourcePersonalityId": "beta-room-b-mpszdxj7",
+      "targetPersonalityId": "beta-room-a-mpszdxj7",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:38.041Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpszdxks::beta-chat-room-b-mpszdxks",
+      "sourcePersonalityId": "beta-chat-room-a-mpszdxks",
+      "targetPersonalityId": "beta-chat-room-b-mpszdxks",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:38.097Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpszdxks::beta-chat-room-a-mpszdxks",
+      "sourcePersonalityId": "beta-chat-room-b-mpszdxks",
+      "targetPersonalityId": "beta-chat-room-a-mpszdxks",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:38.098Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpszdxme::beta-social-analyst-mpszdxme",
+      "sourcePersonalityId": "beta-social-critic-mpszdxme",
+      "targetPersonalityId": "beta-social-analyst-mpszdxme",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:27:38.187Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpszdxme::beta-social-critic-mpszdxme",
+      "sourcePersonalityId": "beta-social-analyst-mpszdxme",
+      "targetPersonalityId": "beta-social-critic-mpszdxme",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:27:38.187Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpszdxme::beta-social-rate-target-mpszdxme",
+      "sourcePersonalityId": "beta-social-rate-source-mpszdxme",
+      "targetPersonalityId": "beta-social-rate-target-mpszdxme",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:38.311Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpszdxme::beta-social-rate-source-mpszdxme",
+      "sourcePersonalityId": "beta-social-rate-target-mpszdxme",
+      "targetPersonalityId": "beta-social-rate-source-mpszdxme",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:38.312Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpszdxsg::beta-rel-beta-mpszdxsg",
+      "sourcePersonalityId": "beta-rel-alpha-mpszdxsg",
+      "targetPersonalityId": "beta-rel-beta-mpszdxsg",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:27:38.389Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpszdxsg::beta-rel-alpha-mpszdxsg",
+      "sourcePersonalityId": "beta-rel-beta-mpszdxsg",
+      "targetPersonalityId": "beta-rel-alpha-mpszdxsg",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:27:38.389Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpszdxuj::beta-room-phase4-b-mpszdxuj",
+      "sourcePersonalityId": "beta-room-phase4-a-mpszdxuj",
+      "targetPersonalityId": "beta-room-phase4-b-mpszdxuj",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:38.469Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpszdxuj::beta-room-phase4-a-mpszdxuj",
+      "sourcePersonalityId": "beta-room-phase4-b-mpszdxuj",
+      "targetPersonalityId": "beta-room-phase4-a-mpszdxuj",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:38.469Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpsze8nw::beta-sandbox-beta-mpsze8nw",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpsze8nw",
+      "targetPersonalityId": "beta-sandbox-beta-mpsze8nw",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:53.382Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpsze8nw::beta-sandbox-alpha-mpsze8nw",
+      "sourcePersonalityId": "beta-sandbox-beta-mpsze8nw",
+      "targetPersonalityId": "beta-sandbox-alpha-mpsze8nw",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:27:53.381Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpszgso0::beta-social-b-mpszgso0",
+      "sourcePersonalityId": "beta-social-a-mpszgso0",
+      "targetPersonalityId": "beta-social-b-mpszgso0",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:51.696Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpszgso0::beta-social-a-mpszgso0",
+      "sourcePersonalityId": "beta-social-b-mpszgso0",
+      "targetPersonalityId": "beta-social-a-mpszgso0",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:51.696Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpszgspf::beta-room-b-mpszgspf",
+      "sourcePersonalityId": "beta-room-a-mpszgspf",
+      "targetPersonalityId": "beta-room-b-mpszgspf",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:51.751Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpszgspf::beta-room-a-mpszgspf",
+      "sourcePersonalityId": "beta-room-b-mpszgspf",
+      "targetPersonalityId": "beta-room-a-mpszgspf",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:51.752Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpszgsr0::beta-chat-room-b-mpszgsr0",
+      "sourcePersonalityId": "beta-chat-room-a-mpszgsr0",
+      "targetPersonalityId": "beta-chat-room-b-mpszgsr0",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:51.806Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpszgsr0::beta-chat-room-a-mpszgsr0",
+      "sourcePersonalityId": "beta-chat-room-b-mpszgsr0",
+      "targetPersonalityId": "beta-chat-room-a-mpszgsr0",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:51.807Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpszgssj::beta-social-analyst-mpszgssj",
+      "sourcePersonalityId": "beta-social-critic-mpszgssj",
+      "targetPersonalityId": "beta-social-analyst-mpszgssj",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:29:51.892Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpszgssj::beta-social-critic-mpszgssj",
+      "sourcePersonalityId": "beta-social-analyst-mpszgssj",
+      "targetPersonalityId": "beta-social-critic-mpszgssj",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:29:51.893Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpszgssj::beta-social-rate-target-mpszgssj",
+      "sourcePersonalityId": "beta-social-rate-source-mpszgssj",
+      "targetPersonalityId": "beta-social-rate-target-mpszgssj",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:52.013Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpszgssj::beta-social-rate-source-mpszgssj",
+      "sourcePersonalityId": "beta-social-rate-target-mpszgssj",
+      "targetPersonalityId": "beta-social-rate-source-mpszgssj",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:52.013Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpszgsyd::beta-rel-beta-mpszgsyd",
+      "sourcePersonalityId": "beta-rel-alpha-mpszgsyd",
+      "targetPersonalityId": "beta-rel-beta-mpszgsyd",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:29:52.091Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpszgsyd::beta-rel-alpha-mpszgsyd",
+      "sourcePersonalityId": "beta-rel-beta-mpszgsyd",
+      "targetPersonalityId": "beta-rel-alpha-mpszgsyd",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:29:52.090Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpszgt0f::beta-room-phase4-b-mpszgt0f",
+      "sourcePersonalityId": "beta-room-phase4-a-mpszgt0f",
+      "targetPersonalityId": "beta-room-phase4-b-mpszgt0f",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:52.171Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpszgt0f::beta-room-phase4-a-mpszgt0f",
+      "sourcePersonalityId": "beta-room-phase4-b-mpszgt0f",
+      "targetPersonalityId": "beta-room-phase4-a-mpszgt0f",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:29:52.172Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpszh32f::beta-sandbox-beta-mpszh32f",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpszh32f",
+      "targetPersonalityId": "beta-sandbox-beta-mpszh32f",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:30:06.098Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpszh32f::beta-sandbox-alpha-mpszh32f",
+      "sourcePersonalityId": "beta-sandbox-beta-mpszh32f",
+      "targetPersonalityId": "beta-sandbox-alpha-mpszh32f",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:30:06.098Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt07bnq::beta-social-b-mpt07bnq",
+      "sourcePersonalityId": "beta-social-a-mpt07bnq",
+      "targetPersonalityId": "beta-social-b-mpt07bnq",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.361Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt07bnq::beta-social-a-mpt07bnq",
+      "sourcePersonalityId": "beta-social-b-mpt07bnq",
+      "targetPersonalityId": "beta-social-a-mpt07bnq",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.362Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt07bp2::beta-room-b-mpt07bp2",
+      "sourcePersonalityId": "beta-room-a-mpt07bp2",
+      "targetPersonalityId": "beta-room-b-mpt07bp2",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.419Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt07bp2::beta-room-a-mpt07bp2",
+      "sourcePersonalityId": "beta-room-b-mpt07bp2",
+      "targetPersonalityId": "beta-room-a-mpt07bp2",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.420Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt07bqn::beta-chat-room-b-mpt07bqn",
+      "sourcePersonalityId": "beta-chat-room-a-mpt07bqn",
+      "targetPersonalityId": "beta-chat-room-b-mpt07bqn",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.474Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt07bqn::beta-chat-room-a-mpt07bqn",
+      "sourcePersonalityId": "beta-chat-room-b-mpt07bqn",
+      "targetPersonalityId": "beta-chat-room-a-mpt07bqn",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.474Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt07bs6::beta-social-analyst-mpt07bs6",
+      "sourcePersonalityId": "beta-social-critic-mpt07bs6",
+      "targetPersonalityId": "beta-social-analyst-mpt07bs6",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:50:29.560Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt07bs6::beta-social-critic-mpt07bs6",
+      "sourcePersonalityId": "beta-social-analyst-mpt07bs6",
+      "targetPersonalityId": "beta-social-critic-mpt07bs6",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:50:29.561Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt07bs6::beta-social-rate-target-mpt07bs6",
+      "sourcePersonalityId": "beta-social-rate-source-mpt07bs6",
+      "targetPersonalityId": "beta-social-rate-target-mpt07bs6",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.688Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt07bs6::beta-social-rate-source-mpt07bs6",
+      "sourcePersonalityId": "beta-social-rate-target-mpt07bs6",
+      "targetPersonalityId": "beta-social-rate-source-mpt07bs6",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.688Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt07by9::beta-rel-beta-mpt07by9",
+      "sourcePersonalityId": "beta-rel-alpha-mpt07by9",
+      "targetPersonalityId": "beta-rel-beta-mpt07by9",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:50:29.765Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt07by9::beta-rel-alpha-mpt07by9",
+      "sourcePersonalityId": "beta-rel-beta-mpt07by9",
+      "targetPersonalityId": "beta-rel-alpha-mpt07by9",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:50:29.765Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt07c09::beta-room-phase4-b-mpt07c09",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt07c09",
+      "targetPersonalityId": "beta-room-phase4-b-mpt07c09",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.841Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt07c09::beta-room-phase4-a-mpt07c09",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt07c09",
+      "targetPersonalityId": "beta-room-phase4-a-mpt07c09",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:29.841Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt07klt::beta-sandbox-beta-mpt07klt",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt07klt",
+      "targetPersonalityId": "beta-sandbox-beta-mpt07klt",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:41.892Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt07klt::beta-sandbox-alpha-mpt07klt",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt07klt",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt07klt",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:50:41.891Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt0bz1p::beta-social-b-mpt0bz1p",
+      "sourcePersonalityId": "beta-social-a-mpt0bz1p",
+      "targetPersonalityId": "beta-social-b-mpt0bz1p",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.296Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt0bz1p::beta-social-a-mpt0bz1p",
+      "sourcePersonalityId": "beta-social-b-mpt0bz1p",
+      "targetPersonalityId": "beta-social-a-mpt0bz1p",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.297Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt0bz30::beta-room-b-mpt0bz30",
+      "sourcePersonalityId": "beta-room-a-mpt0bz30",
+      "targetPersonalityId": "beta-room-b-mpt0bz30",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.354Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt0bz30::beta-room-a-mpt0bz30",
+      "sourcePersonalityId": "beta-room-b-mpt0bz30",
+      "targetPersonalityId": "beta-room-a-mpt0bz30",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.354Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt0bz4m::beta-chat-room-b-mpt0bz4m",
+      "sourcePersonalityId": "beta-chat-room-a-mpt0bz4m",
+      "targetPersonalityId": "beta-chat-room-b-mpt0bz4m",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.406Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt0bz4m::beta-chat-room-a-mpt0bz4m",
+      "sourcePersonalityId": "beta-chat-room-b-mpt0bz4m",
+      "targetPersonalityId": "beta-chat-room-a-mpt0bz4m",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.406Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt0bz66::beta-social-analyst-mpt0bz66",
+      "sourcePersonalityId": "beta-social-critic-mpt0bz66",
+      "targetPersonalityId": "beta-social-analyst-mpt0bz66",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:54:06.494Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt0bz66::beta-social-critic-mpt0bz66",
+      "sourcePersonalityId": "beta-social-analyst-mpt0bz66",
+      "targetPersonalityId": "beta-social-critic-mpt0bz66",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:54:06.495Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt0bz66::beta-social-rate-target-mpt0bz66",
+      "sourcePersonalityId": "beta-social-rate-source-mpt0bz66",
+      "targetPersonalityId": "beta-social-rate-target-mpt0bz66",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.619Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt0bz66::beta-social-rate-source-mpt0bz66",
+      "sourcePersonalityId": "beta-social-rate-target-mpt0bz66",
+      "targetPersonalityId": "beta-social-rate-source-mpt0bz66",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.619Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt0bzc2::beta-rel-beta-mpt0bzc2",
+      "sourcePersonalityId": "beta-rel-alpha-mpt0bzc2",
+      "targetPersonalityId": "beta-rel-beta-mpt0bzc2",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-30T23:54:06.694Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt0bzc2::beta-rel-alpha-mpt0bzc2",
+      "sourcePersonalityId": "beta-rel-beta-mpt0bzc2",
+      "targetPersonalityId": "beta-rel-alpha-mpt0bzc2",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-30T23:54:06.694Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt0bze3::beta-room-phase4-b-mpt0bze3",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt0bze3",
+      "targetPersonalityId": "beta-room-phase4-b-mpt0bze3",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.773Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt0bze3::beta-room-phase4-a-mpt0bze3",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt0bze3",
+      "targetPersonalityId": "beta-room-phase4-a-mpt0bze3",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:06.773Z",
+      "notes": null
+    },
+    {
+      "id": "game-solver::architect",
+      "sourcePersonalityId": "game-solver",
+      "targetPersonalityId": "architect",
+      "trust": 0.9,
+      "affection": 0.4,
+      "dominance": 0.4,
+      "lastUpdatedAt": "2026-05-31T02:18:48.451Z",
+      "notes": "beta ultra high trust"
+    },
+    {
+      "id": "architect::game-solver",
+      "sourcePersonalityId": "architect",
+      "targetPersonalityId": "game-solver",
+      "trust": 0.9,
+      "affection": 0.4,
+      "dominance": 0.4,
+      "lastUpdatedAt": "2026-05-31T02:18:48.452Z",
+      "notes": "beta ultra high trust"
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt0c8t4::beta-sandbox-beta-mpt0c8t4",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt0c8t4",
+      "targetPersonalityId": "beta-sandbox-beta-mpt0c8t4",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:19.885Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt0c8t4::beta-sandbox-alpha-mpt0c8t4",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt0c8t4",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt0c8t4",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-30T23:54:19.884Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt15clz::beta-social-b-mpt15clz",
+      "sourcePersonalityId": "beta-social-a-mpt15clz",
+      "targetPersonalityId": "beta-social-b-mpt15clz",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:56.898Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt15clz::beta-social-a-mpt15clz",
+      "sourcePersonalityId": "beta-social-b-mpt15clz",
+      "targetPersonalityId": "beta-social-a-mpt15clz",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:56.898Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt15cn9::beta-room-b-mpt15cn9",
+      "sourcePersonalityId": "beta-room-a-mpt15cn9",
+      "targetPersonalityId": "beta-room-b-mpt15cn9",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:56.953Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt15cn9::beta-room-a-mpt15cn9",
+      "sourcePersonalityId": "beta-room-b-mpt15cn9",
+      "targetPersonalityId": "beta-room-a-mpt15cn9",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:56.953Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt15cos::beta-chat-room-b-mpt15cos",
+      "sourcePersonalityId": "beta-chat-room-a-mpt15cos",
+      "targetPersonalityId": "beta-chat-room-b-mpt15cos",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:57.004Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt15cos::beta-chat-room-a-mpt15cos",
+      "sourcePersonalityId": "beta-chat-room-b-mpt15cos",
+      "targetPersonalityId": "beta-chat-room-a-mpt15cos",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:57.005Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt15cqc::beta-social-analyst-mpt15cqc",
+      "sourcePersonalityId": "beta-social-critic-mpt15cqc",
+      "targetPersonalityId": "beta-social-analyst-mpt15cqc",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T00:16:57.090Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt15cqc::beta-social-critic-mpt15cqc",
+      "sourcePersonalityId": "beta-social-analyst-mpt15cqc",
+      "targetPersonalityId": "beta-social-critic-mpt15cqc",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T00:16:57.091Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt15cqc::beta-social-rate-target-mpt15cqc",
+      "sourcePersonalityId": "beta-social-rate-source-mpt15cqc",
+      "targetPersonalityId": "beta-social-rate-target-mpt15cqc",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:57.214Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt15cqc::beta-social-rate-source-mpt15cqc",
+      "sourcePersonalityId": "beta-social-rate-target-mpt15cqc",
+      "targetPersonalityId": "beta-social-rate-source-mpt15cqc",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:57.215Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt15cw6::beta-rel-beta-mpt15cw6",
+      "sourcePersonalityId": "beta-rel-alpha-mpt15cw6",
+      "targetPersonalityId": "beta-rel-beta-mpt15cw6",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T00:16:57.292Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt15cw6::beta-rel-alpha-mpt15cw6",
+      "sourcePersonalityId": "beta-rel-beta-mpt15cw6",
+      "targetPersonalityId": "beta-rel-alpha-mpt15cw6",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T00:16:57.291Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt15cy8::beta-room-phase4-b-mpt15cy8",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt15cy8",
+      "targetPersonalityId": "beta-room-phase4-b-mpt15cy8",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:57.371Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt15cy8::beta-room-phase4-a-mpt15cy8",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt15cy8",
+      "targetPersonalityId": "beta-room-phase4-a-mpt15cy8",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:16:57.372Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt15myl::beta-sandbox-beta-mpt15myl",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt15myl",
+      "targetPersonalityId": "beta-sandbox-beta-mpt15myl",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:17:11.230Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt15myl::beta-sandbox-alpha-mpt15myl",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt15myl",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt15myl",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T00:17:11.230Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt448qj::beta-social-b-mpt448qj",
+      "sourcePersonalityId": "beta-social-a-mpt448qj",
+      "targetPersonalityId": "beta-social-b-mpt448qj",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.076Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt448qj::beta-social-a-mpt448qj",
+      "sourcePersonalityId": "beta-social-b-mpt448qj",
+      "targetPersonalityId": "beta-social-a-mpt448qj",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.077Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt448s0::beta-room-b-mpt448s0",
+      "sourcePersonalityId": "beta-room-a-mpt448s0",
+      "targetPersonalityId": "beta-room-b-mpt448s0",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.132Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt448s0::beta-room-a-mpt448s0",
+      "sourcePersonalityId": "beta-room-b-mpt448s0",
+      "targetPersonalityId": "beta-room-a-mpt448s0",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.132Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt448tj::beta-chat-room-b-mpt448tj",
+      "sourcePersonalityId": "beta-chat-room-a-mpt448tj",
+      "targetPersonalityId": "beta-chat-room-b-mpt448tj",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.183Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt448tj::beta-chat-room-a-mpt448tj",
+      "sourcePersonalityId": "beta-chat-room-b-mpt448tj",
+      "targetPersonalityId": "beta-chat-room-a-mpt448tj",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.183Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt448uz::beta-social-analyst-mpt448uz",
+      "sourcePersonalityId": "beta-social-critic-mpt448uz",
+      "targetPersonalityId": "beta-social-analyst-mpt448uz",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:40:04.266Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt448uz::beta-social-critic-mpt448uz",
+      "sourcePersonalityId": "beta-social-analyst-mpt448uz",
+      "targetPersonalityId": "beta-social-critic-mpt448uz",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:40:04.267Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt448uz::beta-social-rate-target-mpt448uz",
+      "sourcePersonalityId": "beta-social-rate-source-mpt448uz",
+      "targetPersonalityId": "beta-social-rate-target-mpt448uz",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.390Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt448uz::beta-social-rate-source-mpt448uz",
+      "sourcePersonalityId": "beta-social-rate-target-mpt448uz",
+      "targetPersonalityId": "beta-social-rate-source-mpt448uz",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.391Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt4490v::beta-rel-beta-mpt4490v",
+      "sourcePersonalityId": "beta-rel-alpha-mpt4490v",
+      "targetPersonalityId": "beta-rel-beta-mpt4490v",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:40:04.469Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt4490v::beta-rel-alpha-mpt4490v",
+      "sourcePersonalityId": "beta-rel-beta-mpt4490v",
+      "targetPersonalityId": "beta-rel-alpha-mpt4490v",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:40:04.469Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt4492x::beta-room-phase4-b-mpt4492x",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt4492x",
+      "targetPersonalityId": "beta-room-phase4-b-mpt4492x",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.547Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt4492x::beta-room-phase4-a-mpt4492x",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt4492x",
+      "targetPersonalityId": "beta-room-phase4-a-mpt4492x",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:04.547Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt44gye::beta-sandbox-beta-mpt44gye",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt44gye",
+      "targetPersonalityId": "beta-sandbox-beta-mpt44gye",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:15.660Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt44gye::beta-sandbox-alpha-mpt44gye",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt44gye",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt44gye",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:40:15.660Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt47anu::beta-social-b-mpt47anu",
+      "sourcePersonalityId": "beta-social-a-mpt47anu",
+      "targetPersonalityId": "beta-social-b-mpt47anu",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:26.543Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt47anu::beta-social-a-mpt47anu",
+      "sourcePersonalityId": "beta-social-b-mpt47anu",
+      "targetPersonalityId": "beta-social-a-mpt47anu",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:26.544Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt47apf::beta-room-b-mpt47apf",
+      "sourcePersonalityId": "beta-room-a-mpt47apf",
+      "targetPersonalityId": "beta-room-b-mpt47apf",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:26.598Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt47apf::beta-room-a-mpt47apf",
+      "sourcePersonalityId": "beta-room-b-mpt47apf",
+      "targetPersonalityId": "beta-room-a-mpt47apf",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:26.599Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt47aqy::beta-chat-room-b-mpt47aqy",
+      "sourcePersonalityId": "beta-chat-room-a-mpt47aqy",
+      "targetPersonalityId": "beta-chat-room-b-mpt47aqy",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:26.650Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt47aqy::beta-chat-room-a-mpt47aqy",
+      "sourcePersonalityId": "beta-chat-room-b-mpt47aqy",
+      "targetPersonalityId": "beta-chat-room-a-mpt47aqy",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:26.650Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt47asd::beta-social-analyst-mpt47asd",
+      "sourcePersonalityId": "beta-social-critic-mpt47asd",
+      "targetPersonalityId": "beta-social-analyst-mpt47asd",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:42:26.733Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt47asd::beta-social-critic-mpt47asd",
+      "sourcePersonalityId": "beta-social-analyst-mpt47asd",
+      "targetPersonalityId": "beta-social-critic-mpt47asd",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:42:26.734Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt47ase::beta-social-rate-target-mpt47ase",
+      "sourcePersonalityId": "beta-social-rate-source-mpt47ase",
+      "targetPersonalityId": "beta-social-rate-target-mpt47ase",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:26.850Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt47ase::beta-social-rate-source-mpt47ase",
+      "sourcePersonalityId": "beta-social-rate-target-mpt47ase",
+      "targetPersonalityId": "beta-social-rate-source-mpt47ase",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:26.851Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt47ay1::beta-rel-beta-mpt47ay1",
+      "sourcePersonalityId": "beta-rel-alpha-mpt47ay1",
+      "targetPersonalityId": "beta-rel-beta-mpt47ay1",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:42:26.925Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt47ay1::beta-rel-alpha-mpt47ay1",
+      "sourcePersonalityId": "beta-rel-beta-mpt47ay1",
+      "targetPersonalityId": "beta-rel-alpha-mpt47ay1",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:42:26.925Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt47b01::beta-room-phase4-b-mpt47b01",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt47b01",
+      "targetPersonalityId": "beta-room-phase4-b-mpt47b01",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:27.001Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt47b01::beta-room-phase4-a-mpt47b01",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt47b01",
+      "targetPersonalityId": "beta-room-phase4-a-mpt47b01",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:27.002Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt47l3p::beta-sandbox-beta-mpt47l3p",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt47l3p",
+      "targetPersonalityId": "beta-sandbox-beta-mpt47l3p",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:40.971Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt47l3p::beta-sandbox-alpha-mpt47l3p",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt47l3p",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt47l3p",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:42:40.971Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt4aav6::beta-social-b-mpt4aav6",
+      "sourcePersonalityId": "beta-social-a-mpt4aav6",
+      "targetPersonalityId": "beta-social-b-mpt4aav6",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:46.768Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt4aav6::beta-social-a-mpt4aav6",
+      "sourcePersonalityId": "beta-social-b-mpt4aav6",
+      "targetPersonalityId": "beta-social-a-mpt4aav6",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:46.769Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt4aawk::beta-room-b-mpt4aawk",
+      "sourcePersonalityId": "beta-room-a-mpt4aawk",
+      "targetPersonalityId": "beta-room-b-mpt4aawk",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:46.825Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt4aawk::beta-room-a-mpt4aawk",
+      "sourcePersonalityId": "beta-room-b-mpt4aawk",
+      "targetPersonalityId": "beta-room-a-mpt4aawk",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:46.826Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt4aay5::beta-chat-room-b-mpt4aay5",
+      "sourcePersonalityId": "beta-chat-room-a-mpt4aay5",
+      "targetPersonalityId": "beta-chat-room-b-mpt4aay5",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:46.878Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt4aay5::beta-chat-room-a-mpt4aay5",
+      "sourcePersonalityId": "beta-chat-room-b-mpt4aay5",
+      "targetPersonalityId": "beta-chat-room-a-mpt4aay5",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:46.879Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt4aazn::beta-social-analyst-mpt4aazn",
+      "sourcePersonalityId": "beta-social-critic-mpt4aazn",
+      "targetPersonalityId": "beta-social-analyst-mpt4aazn",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:44:46.965Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt4aazn::beta-social-critic-mpt4aazn",
+      "sourcePersonalityId": "beta-social-analyst-mpt4aazn",
+      "targetPersonalityId": "beta-social-critic-mpt4aazn",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:44:46.965Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt4aazn::beta-social-rate-target-mpt4aazn",
+      "sourcePersonalityId": "beta-social-rate-source-mpt4aazn",
+      "targetPersonalityId": "beta-social-rate-target-mpt4aazn",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:47.086Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt4aazn::beta-social-rate-source-mpt4aazn",
+      "sourcePersonalityId": "beta-social-rate-target-mpt4aazn",
+      "targetPersonalityId": "beta-social-rate-source-mpt4aazn",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:47.087Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt4ab5i::beta-rel-beta-mpt4ab5i",
+      "sourcePersonalityId": "beta-rel-alpha-mpt4ab5i",
+      "targetPersonalityId": "beta-rel-beta-mpt4ab5i",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:44:47.163Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt4ab5i::beta-rel-alpha-mpt4ab5i",
+      "sourcePersonalityId": "beta-rel-beta-mpt4ab5i",
+      "targetPersonalityId": "beta-rel-alpha-mpt4ab5i",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:44:47.163Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt4ab7k::beta-room-phase4-b-mpt4ab7k",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt4ab7k",
+      "targetPersonalityId": "beta-room-phase4-b-mpt4ab7k",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:47.240Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt4ab7k::beta-room-phase4-a-mpt4ab7k",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt4ab7k",
+      "targetPersonalityId": "beta-room-phase4-a-mpt4ab7k",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:44:47.241Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt4akgd::beta-sandbox-beta-mpt4akgd",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt4akgd",
+      "targetPersonalityId": "beta-sandbox-beta-mpt4akgd",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:45:00.119Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt4akgd::beta-sandbox-alpha-mpt4akgd",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt4akgd",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt4akgd",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:45:00.118Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt4cm5c::beta-social-b-mpt4cm5c",
+      "sourcePersonalityId": "beta-social-a-mpt4cm5c",
+      "targetPersonalityId": "beta-social-b-mpt4cm5c",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:34.697Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt4cm5c::beta-social-a-mpt4cm5c",
+      "sourcePersonalityId": "beta-social-b-mpt4cm5c",
+      "targetPersonalityId": "beta-social-a-mpt4cm5c",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:34.698Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt4cm6k::beta-room-b-mpt4cm6k",
+      "sourcePersonalityId": "beta-room-a-mpt4cm6k",
+      "targetPersonalityId": "beta-room-b-mpt4cm6k",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:34.753Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt4cm6k::beta-room-a-mpt4cm6k",
+      "sourcePersonalityId": "beta-room-b-mpt4cm6k",
+      "targetPersonalityId": "beta-room-a-mpt4cm6k",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:34.753Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt4cm84::beta-chat-room-b-mpt4cm84",
+      "sourcePersonalityId": "beta-chat-room-a-mpt4cm84",
+      "targetPersonalityId": "beta-chat-room-b-mpt4cm84",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:34.806Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt4cm84::beta-chat-room-a-mpt4cm84",
+      "sourcePersonalityId": "beta-chat-room-b-mpt4cm84",
+      "targetPersonalityId": "beta-chat-room-a-mpt4cm84",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:34.807Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt4cm9n::beta-social-analyst-mpt4cm9n",
+      "sourcePersonalityId": "beta-social-critic-mpt4cm9n",
+      "targetPersonalityId": "beta-social-analyst-mpt4cm9n",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:46:34.891Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt4cm9n::beta-social-critic-mpt4cm9n",
+      "sourcePersonalityId": "beta-social-analyst-mpt4cm9n",
+      "targetPersonalityId": "beta-social-critic-mpt4cm9n",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:46:34.891Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt4cm9n::beta-social-rate-target-mpt4cm9n",
+      "sourcePersonalityId": "beta-social-rate-source-mpt4cm9n",
+      "targetPersonalityId": "beta-social-rate-target-mpt4cm9n",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:35.021Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt4cm9n::beta-social-rate-source-mpt4cm9n",
+      "sourcePersonalityId": "beta-social-rate-target-mpt4cm9n",
+      "targetPersonalityId": "beta-social-rate-source-mpt4cm9n",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:35.022Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt4cmfq::beta-rel-beta-mpt4cmfq",
+      "sourcePersonalityId": "beta-rel-alpha-mpt4cmfq",
+      "targetPersonalityId": "beta-rel-beta-mpt4cmfq",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:46:35.105Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt4cmfq::beta-rel-alpha-mpt4cmfq",
+      "sourcePersonalityId": "beta-rel-beta-mpt4cmfq",
+      "targetPersonalityId": "beta-rel-alpha-mpt4cmfq",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:46:35.105Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt4cmhy::beta-room-phase4-b-mpt4cmhy",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt4cmhy",
+      "targetPersonalityId": "beta-room-phase4-b-mpt4cmhy",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:35.198Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt4cmhy::beta-room-phase4-a-mpt4cmhy",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt4cmhy",
+      "targetPersonalityId": "beta-room-phase4-a-mpt4cmhy",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:35.198Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt4ctrb::beta-sandbox-beta-mpt4ctrb",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt4ctrb",
+      "targetPersonalityId": "beta-sandbox-beta-mpt4ctrb",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:45.476Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt4ctrb::beta-sandbox-alpha-mpt4ctrb",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt4ctrb",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt4ctrb",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:46:45.475Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt4egr8::beta-social-b-mpt4egr8",
+      "sourcePersonalityId": "beta-social-a-mpt4egr8",
+      "targetPersonalityId": "beta-social-b-mpt4egr8",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.028Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt4egr8::beta-social-a-mpt4egr8",
+      "sourcePersonalityId": "beta-social-b-mpt4egr8",
+      "targetPersonalityId": "beta-social-a-mpt4egr8",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.029Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt4egso::beta-room-b-mpt4egso",
+      "sourcePersonalityId": "beta-room-a-mpt4egso",
+      "targetPersonalityId": "beta-room-b-mpt4egso",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.088Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt4egso::beta-room-a-mpt4egso",
+      "sourcePersonalityId": "beta-room-b-mpt4egso",
+      "targetPersonalityId": "beta-room-a-mpt4egso",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.088Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt4egub::beta-chat-room-b-mpt4egub",
+      "sourcePersonalityId": "beta-chat-room-a-mpt4egub",
+      "targetPersonalityId": "beta-chat-room-b-mpt4egub",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.179Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt4egub::beta-chat-room-a-mpt4egub",
+      "sourcePersonalityId": "beta-chat-room-b-mpt4egub",
+      "targetPersonalityId": "beta-chat-room-a-mpt4egub",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.181Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt4egwx::beta-social-analyst-mpt4egwx",
+      "sourcePersonalityId": "beta-social-critic-mpt4egwx",
+      "targetPersonalityId": "beta-social-analyst-mpt4egwx",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:48:01.341Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt4egwx::beta-social-critic-mpt4egwx",
+      "sourcePersonalityId": "beta-social-analyst-mpt4egwx",
+      "targetPersonalityId": "beta-social-critic-mpt4egwx",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:48:01.341Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt4egwx::beta-social-rate-target-mpt4egwx",
+      "sourcePersonalityId": "beta-social-rate-source-mpt4egwx",
+      "targetPersonalityId": "beta-social-rate-target-mpt4egwx",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.478Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt4egwx::beta-social-rate-source-mpt4egwx",
+      "sourcePersonalityId": "beta-social-rate-target-mpt4egwx",
+      "targetPersonalityId": "beta-social-rate-source-mpt4egwx",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.479Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt4eh5b::beta-rel-beta-mpt4eh5b",
+      "sourcePersonalityId": "beta-rel-alpha-mpt4eh5b",
+      "targetPersonalityId": "beta-rel-beta-mpt4eh5b",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T01:48:01.558Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt4eh5b::beta-rel-alpha-mpt4eh5b",
+      "sourcePersonalityId": "beta-rel-beta-mpt4eh5b",
+      "targetPersonalityId": "beta-rel-alpha-mpt4eh5b",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T01:48:01.558Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt4eh7f::beta-room-phase4-b-mpt4eh7f",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt4eh7f",
+      "targetPersonalityId": "beta-room-phase4-b-mpt4eh7f",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.637Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt4eh7f::beta-room-phase4-a-mpt4eh7f",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt4eh7f",
+      "targetPersonalityId": "beta-room-phase4-a-mpt4eh7f",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:01.638Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt4eqn8::beta-sandbox-beta-mpt4eqn8",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt4eqn8",
+      "targetPersonalityId": "beta-sandbox-beta-mpt4eqn8",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:14.738Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt4eqn8::beta-sandbox-alpha-mpt4eqn8",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt4eqn8",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt4eqn8",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T01:48:14.737Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt585xn::beta-social-b-mpt585xn",
+      "sourcePersonalityId": "beta-social-a-mpt585xn",
+      "targetPersonalityId": "beta-social-b-mpt585xn",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:06.681Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt585xn::beta-social-a-mpt585xn",
+      "sourcePersonalityId": "beta-social-b-mpt585xn",
+      "targetPersonalityId": "beta-social-a-mpt585xn",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:06.682Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt585z1::beta-room-b-mpt585z1",
+      "sourcePersonalityId": "beta-room-a-mpt585z1",
+      "targetPersonalityId": "beta-room-b-mpt585z1",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:06.737Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt585z1::beta-room-a-mpt585z1",
+      "sourcePersonalityId": "beta-room-b-mpt585z1",
+      "targetPersonalityId": "beta-room-a-mpt585z1",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:06.738Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt5860l::beta-chat-room-b-mpt5860l",
+      "sourcePersonalityId": "beta-chat-room-a-mpt5860l",
+      "targetPersonalityId": "beta-chat-room-b-mpt5860l",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:06.790Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt5860l::beta-chat-room-a-mpt5860l",
+      "sourcePersonalityId": "beta-chat-room-b-mpt5860l",
+      "targetPersonalityId": "beta-chat-room-a-mpt5860l",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:06.791Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt58624::beta-social-analyst-mpt58624",
+      "sourcePersonalityId": "beta-social-critic-mpt58624",
+      "targetPersonalityId": "beta-social-analyst-mpt58624",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T02:11:06.877Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt58624::beta-social-critic-mpt58624",
+      "sourcePersonalityId": "beta-social-analyst-mpt58624",
+      "targetPersonalityId": "beta-social-critic-mpt58624",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T02:11:06.877Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt58624::beta-social-rate-target-mpt58624",
+      "sourcePersonalityId": "beta-social-rate-source-mpt58624",
+      "targetPersonalityId": "beta-social-rate-target-mpt58624",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:07.004Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt58624::beta-social-rate-source-mpt58624",
+      "sourcePersonalityId": "beta-social-rate-target-mpt58624",
+      "targetPersonalityId": "beta-social-rate-source-mpt58624",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:07.005Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt58684::beta-rel-beta-mpt58684",
+      "sourcePersonalityId": "beta-rel-alpha-mpt58684",
+      "targetPersonalityId": "beta-rel-beta-mpt58684",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T02:11:07.083Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt58684::beta-rel-alpha-mpt58684",
+      "sourcePersonalityId": "beta-rel-beta-mpt58684",
+      "targetPersonalityId": "beta-rel-alpha-mpt58684",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T02:11:07.082Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt586a7::beta-room-phase4-b-mpt586a7",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt586a7",
+      "targetPersonalityId": "beta-room-phase4-b-mpt586a7",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:07.161Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt586a7::beta-room-phase4-a-mpt586a7",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt586a7",
+      "targetPersonalityId": "beta-room-phase4-a-mpt586a7",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:07.161Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt58gcw::beta-sandbox-beta-mpt58gcw",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt58gcw",
+      "targetPersonalityId": "beta-sandbox-beta-mpt58gcw",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:21.103Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt58gcw::beta-sandbox-alpha-mpt58gcw",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt58gcw",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt58gcw",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:11:21.103Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt5a4yi::beta-social-b-mpt5a4yi",
+      "sourcePersonalityId": "beta-social-a-mpt5a4yi",
+      "targetPersonalityId": "beta-social-b-mpt5a4yi",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:38.723Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt5a4yi::beta-social-a-mpt5a4yi",
+      "sourcePersonalityId": "beta-social-b-mpt5a4yi",
+      "targetPersonalityId": "beta-social-a-mpt5a4yi",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:38.723Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt5a4zq::beta-room-b-mpt5a4zq",
+      "sourcePersonalityId": "beta-room-a-mpt5a4zq",
+      "targetPersonalityId": "beta-room-b-mpt5a4zq",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:38.777Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt5a4zq::beta-room-a-mpt5a4zq",
+      "sourcePersonalityId": "beta-room-b-mpt5a4zq",
+      "targetPersonalityId": "beta-room-a-mpt5a4zq",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:38.778Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt5a519::beta-chat-room-b-mpt5a519",
+      "sourcePersonalityId": "beta-chat-room-a-mpt5a519",
+      "targetPersonalityId": "beta-chat-room-b-mpt5a519",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:38.830Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt5a519::beta-chat-room-a-mpt5a519",
+      "sourcePersonalityId": "beta-chat-room-b-mpt5a519",
+      "targetPersonalityId": "beta-chat-room-a-mpt5a519",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:38.830Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt5a52t::beta-social-analyst-mpt5a52t",
+      "sourcePersonalityId": "beta-social-critic-mpt5a52t",
+      "targetPersonalityId": "beta-social-analyst-mpt5a52t",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T02:12:38.917Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt5a52t::beta-social-critic-mpt5a52t",
+      "sourcePersonalityId": "beta-social-analyst-mpt5a52t",
+      "targetPersonalityId": "beta-social-critic-mpt5a52t",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T02:12:38.917Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt5a52t::beta-social-rate-target-mpt5a52t",
+      "sourcePersonalityId": "beta-social-rate-source-mpt5a52t",
+      "targetPersonalityId": "beta-social-rate-target-mpt5a52t",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:39.042Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt5a52t::beta-social-rate-source-mpt5a52t",
+      "sourcePersonalityId": "beta-social-rate-target-mpt5a52t",
+      "targetPersonalityId": "beta-social-rate-source-mpt5a52t",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:39.043Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt5a58q::beta-rel-beta-mpt5a58q",
+      "sourcePersonalityId": "beta-rel-alpha-mpt5a58q",
+      "targetPersonalityId": "beta-rel-beta-mpt5a58q",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T02:12:39.120Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt5a58q::beta-rel-alpha-mpt5a58q",
+      "sourcePersonalityId": "beta-rel-beta-mpt5a58q",
+      "targetPersonalityId": "beta-rel-alpha-mpt5a58q",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T02:12:39.120Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt5a5at::beta-room-phase4-b-mpt5a5at",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt5a5at",
+      "targetPersonalityId": "beta-room-phase4-b-mpt5a5at",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:39.201Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt5a5at::beta-room-phase4-a-mpt5a5at",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt5a5at",
+      "targetPersonalityId": "beta-room-phase4-a-mpt5a5at",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:39.202Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt5acft::beta-sandbox-beta-mpt5acft",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt5acft",
+      "targetPersonalityId": "beta-sandbox-beta-mpt5acft",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:49.346Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt5acft::beta-sandbox-alpha-mpt5acft",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt5acft",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt5acft",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:12:49.346Z",
+      "notes": null
+    },
+    {
+      "id": "default::beta-admin-room-peer-mpt5aqx3",
+      "sourcePersonalityId": "default",
+      "targetPersonalityId": "beta-admin-room-peer-mpt5aqx3",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:13:07.292Z",
+      "notes": null
+    },
+    {
+      "id": "beta-admin-room-peer-mpt5aqx3::default",
+      "sourcePersonalityId": "beta-admin-room-peer-mpt5aqx3",
+      "targetPersonalityId": "default",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:13:07.294Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-a-mpt5i1u7::beta-social-b-mpt5i1u7",
+      "sourcePersonalityId": "beta-social-a-mpt5i1u7",
+      "targetPersonalityId": "beta-social-b-mpt5i1u7",
+      "trust": 0.53,
+      "affection": 0.045,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:47.931Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-b-mpt5i1u7::beta-social-a-mpt5i1u7",
+      "sourcePersonalityId": "beta-social-b-mpt5i1u7",
+      "targetPersonalityId": "beta-social-a-mpt5i1u7",
+      "trust": 0.512,
+      "affection": 0.016,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:47.932Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-a-mpt5i1vk::beta-room-b-mpt5i1vk",
+      "sourcePersonalityId": "beta-room-a-mpt5i1vk",
+      "targetPersonalityId": "beta-room-b-mpt5i1vk",
+      "trust": 0.529,
+      "affection": 0.044,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:47.989Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-b-mpt5i1vk::beta-room-a-mpt5i1vk",
+      "sourcePersonalityId": "beta-room-b-mpt5i1vk",
+      "targetPersonalityId": "beta-room-a-mpt5i1vk",
+      "trust": 0.512,
+      "affection": 0.015,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:47.989Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-a-mpt5i1x5::beta-chat-room-b-mpt5i1x5",
+      "sourcePersonalityId": "beta-chat-room-a-mpt5i1x5",
+      "targetPersonalityId": "beta-chat-room-b-mpt5i1x5",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:48.045Z",
+      "notes": null
+    },
+    {
+      "id": "beta-chat-room-b-mpt5i1x5::beta-chat-room-a-mpt5i1x5",
+      "sourcePersonalityId": "beta-chat-room-b-mpt5i1x5",
+      "targetPersonalityId": "beta-chat-room-a-mpt5i1x5",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:48.046Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-critic-mpt5i1yr::beta-social-analyst-mpt5i1yr",
+      "sourcePersonalityId": "beta-social-critic-mpt5i1yr",
+      "targetPersonalityId": "beta-social-analyst-mpt5i1yr",
+      "trust": 0.397,
+      "affection": -0.154,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T02:18:48.131Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-analyst-mpt5i1yr::beta-social-critic-mpt5i1yr",
+      "sourcePersonalityId": "beta-social-analyst-mpt5i1yr",
+      "targetPersonalityId": "beta-social-critic-mpt5i1yr",
+      "trust": 0.459,
+      "affection": -0.054,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T02:18:48.132Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-source-mpt5i1yr::beta-social-rate-target-mpt5i1yr",
+      "sourcePersonalityId": "beta-social-rate-source-mpt5i1yr",
+      "targetPersonalityId": "beta-social-rate-target-mpt5i1yr",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:48.258Z",
+      "notes": null
+    },
+    {
+      "id": "beta-social-rate-target-mpt5i1yr::beta-social-rate-source-mpt5i1yr",
+      "sourcePersonalityId": "beta-social-rate-target-mpt5i1yr",
+      "targetPersonalityId": "beta-social-rate-source-mpt5i1yr",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:48.258Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-alpha-mpt5i24r::beta-rel-beta-mpt5i24r",
+      "sourcePersonalityId": "beta-rel-alpha-mpt5i24r",
+      "targetPersonalityId": "beta-rel-beta-mpt5i24r",
+      "trust": 0.5469999999999999,
+      "affection": 0.07800000000000001,
+      "dominance": 0.46599999999999997,
+      "lastUpdatedAt": "2026-05-31T02:18:48.339Z",
+      "notes": null
+    },
+    {
+      "id": "beta-rel-beta-mpt5i24r::beta-rel-alpha-mpt5i24r",
+      "sourcePersonalityId": "beta-rel-beta-mpt5i24r",
+      "targetPersonalityId": "beta-rel-alpha-mpt5i24r",
+      "trust": 0.43100000000000005,
+      "affection": -0.11,
+      "dominance": 0.636,
+      "lastUpdatedAt": "2026-05-31T02:18:48.339Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-a-mpt5i26v::beta-room-phase4-b-mpt5i26v",
+      "sourcePersonalityId": "beta-room-phase4-a-mpt5i26v",
+      "targetPersonalityId": "beta-room-phase4-b-mpt5i26v",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:48.418Z",
+      "notes": null
+    },
+    {
+      "id": "beta-room-phase4-b-mpt5i26v::beta-room-phase4-a-mpt5i26v",
+      "sourcePersonalityId": "beta-room-phase4-b-mpt5i26v",
+      "targetPersonalityId": "beta-room-phase4-a-mpt5i26v",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:48.419Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-alpha-mpt5iaed::beta-sandbox-beta-mpt5iaed",
+      "sourcePersonalityId": "beta-sandbox-alpha-mpt5iaed",
+      "targetPersonalityId": "beta-sandbox-beta-mpt5iaed",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:59.974Z",
+      "notes": null
+    },
+    {
+      "id": "beta-sandbox-beta-mpt5iaed::beta-sandbox-alpha-mpt5iaed",
+      "sourcePersonalityId": "beta-sandbox-beta-mpt5iaed",
+      "targetPersonalityId": "beta-sandbox-alpha-mpt5iaed",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:18:59.973Z",
+      "notes": null
+    },
+    {
+      "id": "default::beta-admin-room-peer-mpt5igrw",
+      "sourcePersonalityId": "default",
+      "targetPersonalityId": "beta-admin-room-peer-mpt5igrw",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:07.495Z",
+      "notes": null
+    },
+    {
+      "id": "beta-admin-room-peer-mpt5igrw::default",
+      "sourcePersonalityId": "beta-admin-room-peer-mpt5igrw",
+      "targetPersonalityId": "default",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:07.497Z",
+      "notes": null
+    },
+    {
+      "id": "beta-governance-social-0::beta-governance-social-1",
+      "sourcePersonalityId": "beta-governance-social-0",
+      "targetPersonalityId": "beta-governance-social-1",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:20.279Z",
+      "notes": null
+    },
+    {
+      "id": "beta-governance-social-1::beta-governance-social-0",
+      "sourcePersonalityId": "beta-governance-social-1",
+      "targetPersonalityId": "beta-governance-social-0",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:20.279Z",
+      "notes": null
+    },
+    {
+      "id": "beta-governance-social-2::beta-governance-social-3",
+      "sourcePersonalityId": "beta-governance-social-2",
+      "targetPersonalityId": "beta-governance-social-3",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:20.287Z",
+      "notes": null
+    },
+    {
+      "id": "beta-governance-social-3::beta-governance-social-2",
+      "sourcePersonalityId": "beta-governance-social-3",
+      "targetPersonalityId": "beta-governance-social-2",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:20.287Z",
+      "notes": null
+    },
+    {
+      "id": "beta-load-social-5::beta-load-social-1",
+      "sourcePersonalityId": "beta-load-social-5",
+      "targetPersonalityId": "beta-load-social-1",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:21.128Z",
+      "notes": null
+    },
+    {
+      "id": "beta-load-social-1::beta-load-social-5",
+      "sourcePersonalityId": "beta-load-social-1",
+      "targetPersonalityId": "beta-load-social-5",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:21.128Z",
+      "notes": null
+    },
+    {
+      "id": "beta-load-social-0::beta-load-social-4",
+      "sourcePersonalityId": "beta-load-social-0",
+      "targetPersonalityId": "beta-load-social-4",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:21.110Z",
+      "notes": null
+    },
+    {
+      "id": "beta-load-social-4::beta-load-social-0",
+      "sourcePersonalityId": "beta-load-social-4",
+      "targetPersonalityId": "beta-load-social-0",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:21.110Z",
+      "notes": null
+    },
+    {
+      "id": "beta-load-social-10::beta-load-social-2",
+      "sourcePersonalityId": "beta-load-social-10",
+      "targetPersonalityId": "beta-load-social-2",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:21.121Z",
+      "notes": null
+    },
+    {
+      "id": "beta-load-social-2::beta-load-social-10",
+      "sourcePersonalityId": "beta-load-social-2",
+      "targetPersonalityId": "beta-load-social-10",
+      "trust": 0.5,
+      "affection": 0,
+      "dominance": 0.5,
+      "lastUpdatedAt": "2026-05-31T02:19:21.121Z",
+      "notes": null
+    }
+  ]
+}

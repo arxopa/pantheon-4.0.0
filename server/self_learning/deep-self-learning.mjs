@@ -20,7 +20,11 @@ export class DeepSelfLearning {
       return 'architectural-mutation';
     }
 
-    if (normalized.includes('ошиб') || normalized.includes('fault') || normalized.includes('rollback')) {
+    if (
+      normalized.includes('ошиб') ||
+      normalized.includes('fault') ||
+      normalized.includes('rollback')
+    ) {
       return 'night-distillation';
     }
 
@@ -31,7 +35,11 @@ export class DeepSelfLearning {
     const normalized = String(message ?? '').toLowerCase();
     const journal = [];
 
-    if (normalized.includes('ошиб') || normalized.includes('fail') || normalized.includes('fault')) {
+    if (
+      normalized.includes('ошиб') ||
+      normalized.includes('fail') ||
+      normalized.includes('fault')
+    ) {
       journal.push({
         id: `critic-${history.length + 1}`,
         stage: 'Reflective Critic Layer',
@@ -66,7 +74,8 @@ export class DeepSelfLearning {
 
   buildCandidatePatch(message, loop) {
     const normalized = String(message ?? '').toLowerCase();
-    const touchesProtectedSurface = normalized.includes('ядро') || normalized.includes('control core');
+    const touchesProtectedSurface =
+      normalized.includes('ядро') || normalized.includes('control core');
     const target = touchesProtectedSurface
       ? 'control-core'
       : loop === 'night-distillation'
@@ -81,24 +90,34 @@ export class DeepSelfLearning {
           : loop === 'architectural-mutation'
             ? 'prepare sandboxed architecture mutation candidate'
             : 'adjust routing weights and tool selection heuristics',
-      confidence: touchesProtectedSurface ? 0.41 : loop === 'micro-backprop' ? 0.74 : 0.68,
+      confidence: touchesProtectedSurface
+        ? 0.41
+        : loop === 'micro-backprop'
+          ? 0.74
+          : 0.68,
       expectedGain: touchesProtectedSurface
         ? 'Manual validation is required before any quality gain can be realized.'
         : 'Reduce repeated mistakes and stabilize cluster selection.',
-      requiresManualReview: touchesProtectedSurface || loop === 'architectural-mutation',
+      requiresManualReview:
+        touchesProtectedSurface || loop === 'architectural-mutation',
     };
   }
 
   buildMemoryShards(taskId, message, history, errorJournal) {
-    const recentUserTurns = history.filter((entry) => entry.role === 'user').slice(-2);
+    const recentUserTurns = history
+      .filter((entry) => entry.role === 'user')
+      .slice(-2);
 
     return [
       {
         id: `memory-${taskId}-${history.length}`,
         title: 'Recent intent shard',
-        summary: recentUserTurns.map((entry) => entry.content).join(' | ') || message,
+        summary:
+          recentUserTurns.map((entry) => entry.content).join(' | ') || message,
         source: 'Perception Layer',
-        retention: errorJournal.some((entry) => entry.severity === 'critical') ? 'long' : 'medium',
+        retention: errorJournal.some((entry) => entry.severity === 'critical')
+          ? 'long'
+          : 'medium',
       },
       {
         id: `memory-${taskId}-critic-${errorJournal.length}`,
@@ -117,8 +136,17 @@ export class DeepSelfLearning {
     const loop = this.resolveLoop(message);
     const errorJournal = this.buildErrorJournal(message, history);
     const candidatePatch = this.buildCandidatePatch(message, loop);
-    const memoryShards = this.buildMemoryShards(taskId, message, history, errorJournal);
-    const policy = this.policyGate.evaluate({ taskId, candidatePatch, errorJournal });
+    const memoryShards = this.buildMemoryShards(
+      taskId,
+      message,
+      history,
+      errorJournal
+    );
+    const policy = this.policyGate.evaluate({
+      taskId,
+      candidatePatch,
+      errorJournal,
+    });
 
     return {
       message,
@@ -143,22 +171,25 @@ export class DeepSelfLearning {
     const summarySeed = synthesisInput || 'stable runtime baseline';
     const candidatePatch = {
       target: 'memory-ganga',
-      strategy: 'compress recent cycles and critic findings into durable retrieval shards',
+      strategy:
+        'compress recent cycles and critic findings into durable retrieval shards',
       confidence: cycles.length > 0 ? 0.79 : 0.61,
-      expectedGain: 'Reduce context drift and preserve reusable patterns across sessions.',
+      expectedGain:
+        'Reduce context drift and preserve reusable patterns across sessions.',
       requiresManualReview: false,
     };
-    const nextErrorJournal = errorJournal.length > 0
-      ? errorJournal.slice(-5)
-      : [
-          {
-            id: `night-journal-${Date.now()}`,
-            stage: 'Memory Distillation Layer',
-            severity: 'info',
-            issue: 'Night distillation found no blocking critic signals.',
-            action: 'Preserve stable baseline and compact recent cycles.',
-          },
-        ];
+    const nextErrorJournal =
+      errorJournal.length > 0
+        ? errorJournal.slice(-5)
+        : [
+            {
+              id: `night-journal-${Date.now()}`,
+              stage: 'Memory Distillation Layer',
+              severity: 'info',
+              issue: 'Night distillation found no blocking critic signals.',
+              action: 'Preserve stable baseline and compact recent cycles.',
+            },
+          ];
     const nextMemoryShards = [
       {
         id: `night-memory-${Date.now()}`,

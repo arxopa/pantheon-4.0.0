@@ -10,9 +10,18 @@
 
 ## Validation
 
+- [ ] `npm run format:check`
 - [ ] `npm run typecheck`
+- [ ] `npm run check:deps`
+- [ ] `npm run audit:ci`
+- [ ] `npm run quality:test`
 - [ ] `npm run build`
 - [ ] runtime or UI path checked manually
+
+## Commit And Governance
+
+- [ ] commit title follows Conventional Commits
+- [ ] hooks installed locally (`git config core.hooksPath .githooks`)
 
 ## Risk
 

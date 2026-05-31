@@ -1,0 +1,90 @@
+{
+  "version": "magnus-pgn-2026-05-30T21-06-05-073Z",
+  "title": "Magnus Pipeline Evaluation Dataset magnus-pgn-2026-05-30T21-06-05-073Z",
+  "positions": [
+    {
+      "id": "fixture-opera-miniature-ply-1",
+      "category": "opening",
+      "difficulty": 1,
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "bestMove": "e2e4"
+    },
+    {
+      "id": "fixture-opera-miniature-ply-6",
+      "category": "opening",
+      "difficulty": 1,
+      "fen": "rnbqkbnr/ppp2ppp/3p4/4p3/3PP3/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 3",
+      "bestMove": "c8g4"
+    },
+    {
+      "id": "fixture-opera-miniature-ply-10",
+      "category": "opening",
+      "difficulty": 1,
+      "fen": "rn1qkbnr/ppp2ppp/3p4/4P3/4P3/5Q2/PPP2PPP/RNB1KB1R b KQkq - 0 5",
+      "bestMove": "d6e5"
+    },
+    {
+      "id": "fixture-opera-miniature-ply-15",
+      "category": "middlegame",
+      "difficulty": 2,
+      "fen": "rn2kb1r/ppp1qppp/5n2/4p3/2B1P3/1Q6/PPP2PPP/RNB1K2R w KQkq - 4 8",
+      "bestMove": "b1c3"
+    },
+    {
+      "id": "fixture-opera-miniature-ply-19",
+      "category": "middlegame",
+      "difficulty": 2,
+      "fen": "rn2kb1r/p3qppp/2p2n2/1p2p1B1/2B1P3/1QN5/PPP2PPP/R3K2R w KQkq - 0 10",
+      "bestMove": "c3b5"
+    },
+    {
+      "id": "fixture-opera-miniature-ply-24",
+      "category": "endgame",
+      "difficulty": 3,
+      "fen": "r3kb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R b kq - 2 12",
+      "bestMove": "a8d8"
+    },
+    {
+      "id": "fixture-opera-miniature-ply-28",
+      "category": "endgame",
+      "difficulty": 3,
+      "fen": "4kb1r/p2rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4 b k - 1 14",
+      "bestMove": "e7e6"
+    },
+    {
+      "id": "fixture-opera-miniature-ply-33",
+      "category": "endgame",
+      "difficulty": 3,
+      "fen": "1n2kb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2KR4 w k - 0 17",
+      "bestMove": "d1d8"
+    },
+    {
+      "id": "fixture-caro-structure-ply-1",
+      "category": "opening",
+      "difficulty": 1,
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "bestMove": "e2e4"
+    },
+    {
+      "id": "fixture-caro-structure-ply-4",
+      "category": "opening",
+      "difficulty": 1,
+      "fen": "rnbqkbnr/pp1ppppp/2p5/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq - 0 2",
+      "bestMove": "d7d5"
+    },
+    {
+      "id": "fixture-caro-structure-ply-8",
+      "category": "opening",
+      "difficulty": 1,
+      "fen": "rnbqkbnr/pp2pppp/2p5/8/3PN3/8/PPP2PPP/R1BQKBNR b KQkq - 0 4",
+      "bestMove": "c8f5"
+    },
+    {
+      "id": "fixture-caro-structure-ply-11",
+      "category": "opening",
+      "difficulty": 1,
+      "fen": "rn1qkbnr/pp2pppp/2p3b1/8/3P4/6N1/PPP2PPP/R1BQKBNR w KQkq - 3 6",
+      "bestMove": "g1f3"
+    }
+  ]
+}

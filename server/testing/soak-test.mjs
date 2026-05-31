@@ -19,6 +19,10 @@ const scriptedTurns = Math.max(
   1,
   Number(process.env.BETA_SOAK_SCRIPTED_TURNS ?? 4)
 );
+const requestTimeoutMs = Math.max(
+  1000,
+  Number(process.env.BETA_SOAK_REQUEST_TIMEOUT_MS ?? 15000)
+);
 
 function buildMessages(cycle) {
   return [
@@ -63,6 +67,40 @@ function buildMessages(cycle) {
   ].slice(0, scriptedTurns);
 }
 
+function resultFromList(items, personalityId) {
+  return Array.isArray(items)
+    ? (items.find((entry) => entry.id === personalityId) ?? null)
+    : null;
+}
+
+async function ensurePersonality(runtime, personalityId, options = {}) {
+  const personalities = await expectJson(
+    runtime.baseUrl,
+    '/api/atman/personalities'
+  );
+  const existing = resultFromList(
+    personalities.json.personalities,
+    personalityId
+  );
+
+  if (existing) {
+    return existing;
+  }
+
+  const created = await expectJson(runtime.baseUrl, '/api/atman/clone', {
+    method: 'POST',
+    body: {
+      sourceId: options.sourceId ?? 'default',
+      personalityId,
+      displayName: options.displayName ?? personalityId,
+      templateId: options.templateId,
+      selfLearning: options.selfLearning,
+    },
+  });
+
+  return created.json.personality;
+}
+
 async function main() {
   const runtime = await startManagedRuntime({
     baseUrl: process.env.BETA_API_URL,
@@ -91,6 +129,13 @@ async function main() {
   let cycle = 0;
 
   try {
+    await ensurePersonality(runtime, 'lumen-spark', {
+      displayName: 'Lumen Spark',
+    });
+    await ensurePersonality(runtime, 'ember-jester', {
+      displayName: 'Ember Jester',
+    });
+
     while (Date.now() < deadline) {
       cycle += 1;
       const startedAt = Date.now();
@@ -98,16 +143,30 @@ async function main() {
       const messages = buildMessages(cycle);
 
       for (const entry of messages) {
-        const result = await expectJson(runtime.baseUrl, entry.endpoint, {
-          method: 'POST',
-          body: entry.body,
-        });
-        operations.push({
-          kind: entry.kind,
-          endpoint: entry.endpoint,
-          durationMs: result.durationMs,
-          status: result.status,
-        });
+        const remainingMs = Math.max(1000, deadline - Date.now());
+
+        try {
+          const result = await expectJson(runtime.baseUrl, entry.endpoint, {
+            method: 'POST',
+            body: entry.body,
+            timeoutMs: Math.min(requestTimeoutMs, remainingMs),
+          });
+          operations.push({
+            kind: entry.kind,
+            endpoint: entry.endpoint,
+            durationMs: result.durationMs,
+            status: result.status,
+          });
+        } catch (error) {
+          operations.push({
+            kind: entry.kind,
+            endpoint: entry.endpoint,
+            durationMs: Math.min(requestTimeoutMs, remainingMs),
+            status: null,
+            error:
+              error instanceof Error ? error.message : 'Unknown soak error',
+          });
+        }
       }
 
       const snapshot = await collectRuntimeSnapshot(
@@ -159,6 +218,8 @@ async function main() {
           sum + Number(entry.runtimeStatus.supervisor?.criticalFailures ?? 0),
         0
       ),
+      failedOperations: allOperations.filter((entry) => entry.status !== 200)
+        .length,
     };
 
     const reportFile = await writeJsonReport(
@@ -169,7 +230,10 @@ async function main() {
       JSON.stringify({ summary: report.summary, reportFile }, null, 2)
     );
 
-    if (report.summary.unhealthySnapshots > 0) {
+    if (
+      report.summary.unhealthySnapshots > 0 ||
+      report.summary.failedOperations > 0
+    ) {
       process.exitCode = 1;
     }
   } finally {

@@ -2,7 +2,44 @@
 
 Архитектурная модель Пантеона, или "Ребенка богов": универсального ИИ-агента с кластерной нейросетью, защищенным управляющим контуром, самостоятельным нет-серфингом, truth-check валидацией и интерактивной симуляцией жизненного цикла кластера.
 
-Релизные заметки для публичной версии: `docs/release-notes-pantheon-1.0.md`.
+Релизные заметки для публичных версий: `docs/release-notes-pantheon-1.0.md`, `docs/release-notes-pantheon-1.1.0.md`, `docs/release-notes-pantheon-1.2.0.md`, `docs/release-notes-pantheon-1.3.0.md`, `docs/release-notes-pantheon-1.4.0.md`, `docs/release-notes-pantheon-1.5.0.md`.
+
+## Pantheon 1.5.0
+
+Текущий релизный срез `1.5.0` закрывает предыдущий E-H пакет и формализует финальную release-ready сборку: мульти-модельный инференс, `Vishva Phase 2`, внешний Magnus training handoff, публичный API и полное закрытие quality-governance чеклиста `12/12`.
+
+Ключевой результат релиза:
+
+- `beta:test`: `54/54`;
+- стандартный quality contract теперь включает `npm run typecheck`, `npm run lint:imports`, `npm test`, `npm run verify:quality` и CI-step'ы для каждого из них;
+- runtime coverage baseline: `73.88%` lines/statements, `89.75%` functions, `59.7%` branches;
+- `npm audit --audit-level=high`: `0` vulnerabilities.
+
+Обзор релиза: `docs/pantheon-1.5.0-overview.md`.
+
+## Агенты Pantheon
+
+В `Pantheon 1.5.0` стабилизирован текущий агентный состав:
+
+- `Vishva` — bounded architect/systems specialist для proposal-generation, runtime analysis, infrastructure analysis, safe apply/rollback и planning primitives;
+- `Magnus` / `Carlos Magnusen` — chess-specialist personality с curriculum, evaluation, engine comparison, autonomous cycles, external training handoff и auto-upgrade path;
+- `Web Researcher` — bounded web research through the existing `PantheonWebScout` seam;
+- `Code Reviewer` — deterministic code-review specialist for structured findings;
+- `Sudoku`, `Go`, `Shogi` — additive bounded game-learning specialists through the `game-solver` track.
+
+Практически это означает, что Pantheon уже умеет объединять dialogue, research, code-review и chess workflows внутри одного bounded runtime, не расширяя protected server surface.
+
+## Текущее состояние specialist-agent слоя
+
+- async specialist jobs с queue status, cancellation и admin visibility;
+- sandboxed FEM execution для `mathanalysis.feaSolve` через общий `SandboxManager`;
+- heuristic plus planner-based specialist auto-routing с `!agent routing planner on|off|status`;
+- multi-model inference теперь маршрутизирует Ollama-модели по типу задачи (`chess`, `code`, `dialogue`, `research`) через `server/integrations/multi-model-router.mjs` и ритуалы `model-status`, `model-switch`, `pull-model`, `compare-chess-models`;
+- новые specialist modules `ethics-validator` и `scheduler-optimizer`;
+- bounded chess specialist `magnus` и отдельная personality `Carlos Magnusen` с local Ollama dialogue path, Lichess Coach metadata linkage, Lichess replay rituals, автономным auto-train циклом и dataset/export pipeline для chess-training артефактов в `docs/magnus-training-curriculum.md`;
+- `game-solver` теперь умеет bounded Sudoku, Go и Shogi drills plus `game-progress` cross-domain summary с Vishva proposals;
+- specialist registry теперь также включает `webresearcher` и `codereviewer`, а generic self-learn seam умеет вызывать их через topic-driven ритуалы `web-research <query-or-url>` и `code-review <code-snippet>`;
+- load coverage для параллельных async agent bursts через `BETA_LOAD_MODE=agent-burst`.
 
 ## Блоки системы
 
@@ -10,6 +47,51 @@
 - Compute Core: расчетное ядро нейросети. Управляет всеми блоками, кроме Control Core, перестраивает кластеры под тип задачи и может только предлагать ручную реструктуризацию контрольного блока.
 - Trace Sentinel: блок трассировки и логов. Имеет приоритет по триггерам, нужен для раннего обнаружения багов, деградации и конфликтов архитектуры.
 - Linguistic Mesh: языковой слой нейросети. Разбирает пользовательскую речь, строит intent graph, удерживает диалоговую память и решает, какой агентный runtime и какой кластер нужен для задачи.
+
+## Мульти-модельный инференс
+
+Pantheon 1.5.0 умеет маршрутизировать локальные Ollama-модели по профилю задачи без изменения protected runtime surface.
+
+- `dialogue`: основной диалоговый путь Atman;
+- `chess`: Magnus analysis и evaluation;
+- `code`: bounded code-review specialists;
+- `research`: bounded web-research specialists.
+
+Роутинг хранит task-type mapping в `server/integrations/data/multi-model-router.json`, проверяет доступность моделей через `GET /api/tags` Ollama и поддерживает существующие fallback-модели.
+
+Операторские ритуалы:
+
+- `model-status` — показать доступные модели и текущий mapping;
+- `model-switch <taskType> <model>` — переключить primary-модель для типа задач;
+- `pull-model <model>` — скачать новую модель через `ollama pull` и зарегистрировать её;
+- `compare-chess-models` — сравнить две шахматные модели на bounded Magnus evaluation slice.
+
+## Публичный API
+
+Релиз `1.5.0` также включает отдельный публичный API-слой, вынесенный из protected runtime wiring в самостоятельный entry point `server/public-api-server.mjs`.
+
+Что доступно:
+
+- `X-API-Key` authentication и tier-aware rate limiting;
+- public endpoints для status, agent catalog, chat и bounded specialist invocation;
+- Swagger UI в `static/api-docs.html`;
+- lightweight browser client в `static/app.html`;
+- операторское руководство в `docs/public-api-guide.md`.
+
+Этот слой остаётся bounded proxy над существующим runtime, а не второй независимой реализацией агентной логики.
+
+## Стандарты качества
+
+На релизе `1.5.0` репозиторий закрывает `12/12` требуемых стандартов качества.
+
+Финальный набор включает:
+
+- strict no-emit `typecheck`;
+- repository-wide import-order linting;
+- standard `npm test` entrypoint;
+- Prettier, `.editorconfig`, git hooks, `commitlint`, dependency boundaries, CI quality gates, runtime coverage и audit automation.
+
+Итог: governance gap закрыт, и следующий шаг уже не tooling remediation, а только релизная публикация.
 
 ## Ключевые правила
 
@@ -163,6 +245,70 @@ Stub-режимы сейчас делают следующее:
 - image/video recognition возвращают краткое personality-aware описание.
 
 Операторские controls для этих endpoint'ов добавлены в `static/admin.html`, а детальное техническое задание на дальнейшее развитие зафиксировано в `docs/copilot-multimodal-personality-task.md`.
+
+### Multimodal Generation Phase 1
+
+Поверх endpoint'ов теперь добавлен первый диалоговый слой генерации, чтобы Atman мог запускать мультимодальные артефакты прямо из chat/control path.
+
+Новые команды:
+
+- `!generate image <prompt>`
+- `!generate audio <text>`
+- `!generate video <prompt>`
+- `!generate video confirm <prompt>`
+
+Что делает Phase 1:
+
+- использует существующий `PersonalityMultimodal` backend через новый orchestration-слой в `server/multimodal/`;
+- пропускает каждый generate-запрос через Shiva-safe ethical filter перед запуском;
+- требует явное подтверждение для video generation как для более дорогого действия;
+- исполняет generation через bounded in-memory queue, чтобы диалоговый путь не расползался в несвязанные вызовы;
+- добавляет `suggested_actions` в observation report, чтобы Atman мог предлагать подходящую image/audio/video генерацию по текущему контексту наблюдения.
+
+Для практического использования см. `docs/multimodal-guide.md`.
+
+### Multimodal Phase 2 runtime progress
+
+Текущая реализация уже закрывает весь первый срез и часть второго:
+
+- personality-aware multimodal settings с выбором `audioProvider`, `imageProvider`, `videoProvider` и style-параметрами;
+- очередь генерации с `!generate status`, `!generate cancel <jobId>` и queue API;
+- усиленную moderation path с regex fallback и optional Ollama review перед генерацией;
+- result caching с TTL/LRU-подобным bounded in-memory индексом и командами/endpoint'ами для очистки кэша;
+- OpenAPI-описание для multimodal queue и cache endpoints.
+
+Дополнительные multimodal команды:
+
+- `!generate status`
+- `!generate status <jobId>`
+- `!generate cancel <jobId>`
+- `!generate cache clear`
+
+Дополнительные multimodal endpoints:
+
+- `POST /api/multimodal/generate`
+- `GET /api/multimodal/queue/status`
+- `POST /api/multimodal/queue/cancel`
+- `GET /api/multimodal/cache/status`
+- `POST /api/multimodal/cache/clear`
+
+### Social Phase 3 foundation
+
+Поверх уже существующей Atman social map/simulation логики теперь добавлен первый рабочий слой социального взаимодействия между личностями.
+
+Что уже реализовано:
+
+- `POST /api/personality/talk` для внутреннего обмена сообщениями между личностями;
+- `GET/POST /api/personality/shared-context` для общей темы, фактов и недавнего transcript канала;
+- `GET /api/personality/rooms` и `POST /api/personality/rooms/*` для room lifecycle и room-scoped messaging;
+- прямые команды `!room create`, `!room list`, `!room send`, `!room leave` в Atman chat path;
+- live room monitoring через `GET /ws/social/room/{roomId}` и операторский блок `Социальные комнаты` в `static/admin.html`;
+- явное состояние `emotion` в профиле личности с полями `type`, `intensity`, `volatility`, `updatedAt`;
+- запись social exchange и shared context событий в learning ledger;
+- фильтрация operator audit trail через `GET /api/admin/audit-log?type=social`.
+
+Этот срез теперь закрывает практический Phase 3 room layer. Следующим уровнем остаются relationship matrix, коалиции и conflict-aware social dynamics.
+Практическое описание находится в `docs/social-guide.md`.
 
 ## Точный План Интеграции
 

@@ -1,0 +1,12 @@
+{
+  "proposalId": "beta-vishva-apply-mpsyrq12",
+  "createdAt": "2026-05-30T23:10:21.830Z",
+  "restoreDir": "data/exports/vishva/restore-points/beta-vishva-apply-mpsyrq12-mpsyrq12",
+  "files": [
+    {
+      "path": "data/exports/vishva/beta-safe-apply-mpsyrq12.md",
+      "existed": false,
+      "backupPath": null
+    }
+  ]
+}

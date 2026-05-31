@@ -13,7 +13,8 @@ import type {
   TestSuiteState,
 } from '../types/agent';
 
-const agentApiUrl = import.meta.env.VITE_AGENT_API_URL ?? 'http://localhost:8787/api/agent/run';
+const agentApiUrl =
+  import.meta.env.VITE_AGENT_API_URL ?? 'http://localhost:8787/api/agent/run';
 const baseServerUrl = agentApiUrl.replace(/\/api\/agent\/run$/, '');
 
 export async function fetchLearningState(): Promise<LearningLedgerSnapshot> {
@@ -79,7 +80,14 @@ export async function submitAgentFeedback(input: {
   assistantMessage?: string;
   autoCreateTest?: boolean;
   testThreshold?: number;
-}): Promise<{ autoApply: { appliedCount: number; rejectedCount: number; pendingAfter: number } | null; generatedTestCase?: { id: string } | null }> {
+}): Promise<{
+  autoApply: {
+    appliedCount: number;
+    rejectedCount: number;
+    pendingAfter: number;
+  } | null;
+  generatedTestCase?: { id: string } | null;
+}> {
   const response = await fetch(`${baseServerUrl}/api/feedback`, {
     method: 'POST',
     headers: {
@@ -93,7 +101,11 @@ export async function submitAgentFeedback(input: {
   }
 
   const payload = (await response.json()) as {
-    autoApply: { appliedCount: number; rejectedCount: number; pendingAfter: number } | null;
+    autoApply: {
+      appliedCount: number;
+      rejectedCount: number;
+      pendingAfter: number;
+    } | null;
     generatedTestCase?: { id: string } | null;
   };
 
@@ -103,7 +115,10 @@ export async function submitAgentFeedback(input: {
   };
 }
 
-export async function processFeedbackLoop(): Promise<{ processedCount: number; pendingAfter: number }> {
+export async function processFeedbackLoop(): Promise<{
+  processedCount: number;
+  pendingAfter: number;
+}> {
   const response = await fetch(`${baseServerUrl}/api/feedback/process`, {
     method: 'POST',
   });
@@ -112,11 +127,17 @@ export async function processFeedbackLoop(): Promise<{ processedCount: number; p
     throw new Error(`Feedback processing endpoint returned ${response.status}`);
   }
 
-  const payload = (await response.json()) as { result: { processedCount: number; pendingAfter: number } };
+  const payload = (await response.json()) as {
+    result: { processedCount: number; pendingAfter: number };
+  };
   return payload.result;
 }
 
-export async function applyFeedbackLoop(): Promise<{ appliedCount: number; rejectedCount: number; pendingAfter: number }> {
+export async function applyFeedbackLoop(): Promise<{
+  appliedCount: number;
+  rejectedCount: number;
+  pendingAfter: number;
+}> {
   const response = await fetch(`${baseServerUrl}/api/feedback/apply`, {
     method: 'POST',
   });
@@ -126,7 +147,11 @@ export async function applyFeedbackLoop(): Promise<{ appliedCount: number; rejec
   }
 
   const payload = (await response.json()) as {
-    result: { appliedCount: number; rejectedCount: number; pendingAfter: number };
+    result: {
+      appliedCount: number;
+      rejectedCount: number;
+      pendingAfter: number;
+    };
   };
   return payload.result;
 }
@@ -228,14 +253,18 @@ export async function createInspectorCheckpoint(): Promise<{ id: string }> {
   });
 
   if (!response.ok) {
-    throw new Error(`Inspector checkpoint endpoint returned ${response.status}`);
+    throw new Error(
+      `Inspector checkpoint endpoint returned ${response.status}`
+    );
   }
 
   const payload = (await response.json()) as { checkpoint: { id: string } };
   return payload.checkpoint;
 }
 
-export async function rollbackInspectorCheckpoint(checkpointId: string): Promise<void> {
+export async function rollbackInspectorCheckpoint(
+  checkpointId: string
+): Promise<void> {
   const response = await fetch(`${baseServerUrl}/api/inspector/rollback`, {
     method: 'POST',
     headers: {
@@ -249,19 +278,32 @@ export async function rollbackInspectorCheckpoint(checkpointId: string): Promise
   }
 }
 
-export async function clearPendingInspectorGradients(): Promise<{ removedCount: number; pendingAfter: number }> {
-  const response = await fetch(`${baseServerUrl}/api/inspector/gradients/clear`, {
-    method: 'POST',
-  });
+export async function clearPendingInspectorGradients(): Promise<{
+  removedCount: number;
+  pendingAfter: number;
+}> {
+  const response = await fetch(
+    `${baseServerUrl}/api/inspector/gradients/clear`,
+    {
+      method: 'POST',
+    }
+  );
 
   if (!response.ok) {
-    throw new Error(`Inspector gradient clear endpoint returned ${response.status}`);
+    throw new Error(
+      `Inspector gradient clear endpoint returned ${response.status}`
+    );
   }
 
-  return (await response.json()) as { removedCount: number; pendingAfter: number };
+  return (await response.json()) as {
+    removedCount: number;
+    pendingAfter: number;
+  };
 }
 
-export async function toggleInspectorLearning(enabled: boolean): Promise<{ enabled: boolean }> {
+export async function toggleInspectorLearning(
+  enabled: boolean
+): Promise<{ enabled: boolean }> {
   const response = await fetch(`${baseServerUrl}/api/inspector/learning`, {
     method: 'POST',
     headers: {
@@ -271,39 +313,56 @@ export async function toggleInspectorLearning(enabled: boolean): Promise<{ enabl
   });
 
   if (!response.ok) {
-    throw new Error(`Inspector learning toggle endpoint returned ${response.status}`);
+    throw new Error(
+      `Inspector learning toggle endpoint returned ${response.status}`
+    );
   }
 
   return (await response.json()) as { enabled: boolean };
 }
 
-export async function updateInspectorResonanceThresholds(input: { low: number; recovery: number }): Promise<{ low: number; recovery: number }> {
-  const response = await fetch(`${baseServerUrl}/api/inspector/resonance/config`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(input),
-  });
+export async function updateInspectorResonanceThresholds(input: {
+  low: number;
+  recovery: number;
+}): Promise<{ low: number; recovery: number }> {
+  const response = await fetch(
+    `${baseServerUrl}/api/inspector/resonance/config`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(input),
+    }
+  );
 
   if (!response.ok) {
-    throw new Error(`Inspector resonance config endpoint returned ${response.status}`);
+    throw new Error(
+      `Inspector resonance config endpoint returned ${response.status}`
+    );
   }
 
   return (await response.json()) as { low: number; recovery: number };
 }
 
-export async function updateInspectorTestSuiteThreshold(threshold: number): Promise<{ threshold: number }> {
-  const response = await fetch(`${baseServerUrl}/api/inspector/test-suite/config`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ threshold }),
-  });
+export async function updateInspectorTestSuiteThreshold(
+  threshold: number
+): Promise<{ threshold: number }> {
+  const response = await fetch(
+    `${baseServerUrl}/api/inspector/test-suite/config`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ threshold }),
+    }
+  );
 
   if (!response.ok) {
-    throw new Error(`Inspector test suite config endpoint returned ${response.status}`);
+    throw new Error(
+      `Inspector test suite config endpoint returned ${response.status}`
+    );
   }
 
   return (await response.json()) as { threshold: number };

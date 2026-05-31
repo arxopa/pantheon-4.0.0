@@ -3,9 +3,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { curateTrainingRecords } from './data-curate.mjs';
-import { exportTrainingDataset } from './dataset-export.mjs';
 import { ingestTrainingPayload } from './data-ingest.mjs';
 import { redactTrainingRecords } from './data-redact.mjs';
+import { exportTrainingDataset } from './dataset-export.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const serverRoot = path.dirname(__dirname);
@@ -563,10 +563,34 @@ export class TrainingRegistry {
       throw new Error('Training job has no adapter artifact to activate.');
     }
 
+    const activatedAt = new Date().toISOString();
+
+    this.registry.jobs = this.registry.jobs.map((entry) => {
+      if (
+        entry.personalityId !== current.personalityId ||
+        entry.id === current.id ||
+        entry.status !== 'active'
+      ) {
+        return entry;
+      }
+
+      return {
+        ...entry,
+        status: 'trained',
+        updatedAt: activatedAt,
+        activation: {
+          ...(entry.activation ?? {}),
+          status: 'inactive',
+          deactivatedAt: activatedAt,
+          deactivatedBy: activator,
+        },
+      };
+    });
+
     this.registry.activeArtifacts[current.personalityId] = {
       jobId: current.id,
       adapterArtifactPath: current.model.adapterArtifactPath,
-      activatedAt: new Date().toISOString(),
+      activatedAt,
       activatedBy: activator,
       datasetVersion: current.datasetVersion,
     };
@@ -576,8 +600,10 @@ export class TrainingRegistry {
       status: 'active',
       activation: {
         status: 'active',
-        activatedAt: new Date().toISOString(),
+        activatedAt,
         activatedBy: activator,
+        deactivatedAt: null,
+        deactivatedBy: null,
       },
     }));
 

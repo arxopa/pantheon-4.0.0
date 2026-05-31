@@ -21,21 +21,33 @@ export class ResonanceMonitor {
   getFeedbackStats(snapshot, sinceMs) {
     const recentGradients = snapshot.feedbackGradients.filter((gradient) => {
       const timestamp = toTimestamp(gradient.appliedAt ?? gradient.createdAt);
-      return gradient.applicationStatus === 'applied' && timestamp >= sinceMs && gradient.source === 'feedback';
+      return (
+        gradient.applicationStatus === 'applied' &&
+        timestamp >= sinceMs &&
+        gradient.source === 'feedback'
+      );
     });
 
     return {
-      likes: recentGradients.filter((gradient) => gradient.sentiment === 'positive').length,
-      dislikes: recentGradients.filter((gradient) => gradient.sentiment === 'negative').length,
+      likes: recentGradients.filter(
+        (gradient) => gradient.sentiment === 'positive'
+      ).length,
+      dislikes: recentGradients.filter(
+        (gradient) => gradient.sentiment === 'negative'
+      ).length,
     };
   }
 
   getValidationErrorCount(snapshot, sinceMs) {
-    return snapshot.validationIncidents.filter((incident) => toTimestamp(incident.createdAt) >= sinceMs).length;
+    return snapshot.validationIncidents.filter(
+      (incident) => toTimestamp(incident.createdAt) >= sinceMs
+    ).length;
   }
 
   getValidationPressure(snapshot, sinceMs) {
-    const recentIncidents = snapshot.validationIncidents.filter((incident) => toTimestamp(incident.createdAt) >= sinceMs);
+    const recentIncidents = snapshot.validationIncidents.filter(
+      (incident) => toTimestamp(incident.createdAt) >= sinceMs
+    );
 
     if (recentIncidents.length === 0) {
       return 0;
@@ -53,20 +65,30 @@ export class ResonanceMonitor {
   }
 
   getEngagementScore(snapshot, sinceMs) {
-    const recentDialogs = snapshot.dialogRuns.filter((dialog) => toTimestamp(dialog.createdAt) >= sinceMs);
+    const recentDialogs = snapshot.dialogRuns.filter(
+      (dialog) => toTimestamp(dialog.createdAt) >= sinceMs
+    );
 
     if (recentDialogs.length === 0) {
       return 1;
     }
 
-    const averageHistoryLength = recentDialogs.reduce((sum, dialog) => sum + dialog.historyLength, 0) / recentDialogs.length;
-    const averageReplyLength = recentDialogs.reduce((sum, dialog) => sum + dialog.replyLength, 0) / recentDialogs.length;
-    const abruptRatio = recentDialogs.filter((dialog) => dialog.replyLength < 100).length / recentDialogs.length;
+    const averageHistoryLength =
+      recentDialogs.reduce((sum, dialog) => sum + dialog.historyLength, 0) /
+      recentDialogs.length;
+    const averageReplyLength =
+      recentDialogs.reduce((sum, dialog) => sum + dialog.replyLength, 0) /
+      recentDialogs.length;
+    const abruptRatio =
+      recentDialogs.filter((dialog) => dialog.replyLength < 100).length /
+      recentDialogs.length;
 
     const historyScore = Math.min(1, averageHistoryLength / 4);
     const replyScore = Math.min(1, averageReplyLength / 220);
 
-    return clampScore(historyScore * 0.45 + replyScore * 0.45 + (1 - abruptRatio) * 0.1);
+    return clampScore(
+      historyScore * 0.45 + replyScore * 0.45 + (1 - abruptRatio) * 0.1
+    );
   }
 
   async computeResonance() {
@@ -92,9 +114,14 @@ export class ResonanceMonitor {
     }
 
     const feedbackScore = totalFeedback > 0 ? likes / totalFeedback : 0.5;
-    const validationPenalty = Math.min(0.55, validationPressure * 0.55 + validationErrors * 0.012);
+    const validationPenalty = Math.min(
+      0.55,
+      validationPressure * 0.55 + validationErrors * 0.012
+    );
     const validationScore = 1 - validationPenalty;
-    const score = clampScore(feedbackScore * 0.6 + validationScore * 0.3 + engagementScore * 0.1);
+    const score = clampScore(
+      feedbackScore * 0.6 + validationScore * 0.3 + engagementScore * 0.1
+    );
 
     return {
       score,
@@ -114,9 +141,15 @@ export class ResonanceMonitor {
       return null;
     }
 
-    const lastGoodCheckpoint = this.learningLedger.getLastGoodCheckpoint(this.recoveryThreshold);
+    const lastGoodCheckpoint = this.learningLedger.getLastGoodCheckpoint(
+      this.recoveryThreshold
+    );
 
-    if (lastGoodCheckpoint && (Date.now() - toTimestamp(lastGoodCheckpoint.createdAt)) < this.checkIntervalMs) {
+    if (
+      lastGoodCheckpoint &&
+      Date.now() - toTimestamp(lastGoodCheckpoint.createdAt) <
+        this.checkIntervalMs
+    ) {
       return lastGoodCheckpoint;
     }
 
@@ -181,10 +214,22 @@ export class ResonanceMonitor {
 
     await this.createGoodCheckpointIfNeeded(resonance, trigger);
 
-    if (resonance.score <= this.lowThreshold && control.resonanceState !== 'low') {
-      const checkpoint = this.learningLedger.getLastGoodCheckpoint(this.recoveryThreshold);
-      const rollback = checkpoint ? await this.rishi.rollbackToCheckpoint(this.learningLedger, checkpoint.id) : false;
-      const pausedUntil = await this.pauseLearning(`Низкий резонанс ${resonance.score}`);
+    if (
+      resonance.score <= this.lowThreshold &&
+      control.resonanceState !== 'low'
+    ) {
+      const checkpoint = this.learningLedger.getLastGoodCheckpoint(
+        this.recoveryThreshold
+      );
+      const rollback = checkpoint
+        ? await this.rishi.rollbackToCheckpoint(
+            this.learningLedger,
+            checkpoint.id
+          )
+        : false;
+      const pausedUntil = await this.pauseLearning(
+        `Низкий резонанс ${resonance.score}`
+      );
 
       await this.learningLedger.recordResonanceEvent({
         kind: 'low-resonance',
@@ -215,7 +260,11 @@ export class ResonanceMonitor {
 
     if (control.resonanceState !== 'low') {
       await this.learningLedger.updateLearningControl({
-        resonanceState: resumed ? 'normal' : control.pausedUntil ? 'recovering' : 'normal',
+        resonanceState: resumed
+          ? 'normal'
+          : control.pausedUntil
+            ? 'recovering'
+            : 'normal',
       });
     }
 
@@ -237,7 +286,9 @@ export class ResonanceMonitor {
     const snapshot = this.learningLedger.getSnapshot();
     const resonance = await this.computeResonance();
     const latestEvent = snapshot.resonanceEvents.at(-1) ?? null;
-    const lastGoodCheckpoint = this.learningLedger.getLastGoodCheckpoint(this.recoveryThreshold);
+    const lastGoodCheckpoint = this.learningLedger.getLastGoodCheckpoint(
+      this.recoveryThreshold
+    );
 
     return {
       currentResonance: resonance.score,
@@ -252,7 +303,8 @@ export class ResonanceMonitor {
       pauseReason: snapshot.learningControl.pauseReason,
       lastResonanceCheckAt: snapshot.learningControl.lastResonanceCheckAt,
       lastRollbackAt: snapshot.learningControl.lastRollbackAt,
-      lastRollbackCheckpointId: snapshot.learningControl.lastRollbackCheckpointId,
+      lastRollbackCheckpointId:
+        snapshot.learningControl.lastRollbackCheckpointId,
       latestEvent,
       lastGoodCheckpoint,
       thresholds: {
@@ -275,7 +327,9 @@ export class ResonanceMonitor {
     }
 
     if (nextLow >= nextRecovery) {
-      throw new Error('Resonance low threshold must be smaller than recovery threshold.');
+      throw new Error(
+        'Resonance low threshold must be smaller than recovery threshold.'
+      );
     }
 
     this.lowThreshold = nextLow;

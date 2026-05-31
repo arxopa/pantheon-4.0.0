@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pantheon Public App</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #071019;
+        --panel: rgba(14, 24, 35, 0.92);
+        --panel-soft: rgba(19, 35, 49, 0.8);
+        --line: rgba(148, 163, 184, 0.2);
+        --text: #edf4fb;
+        --muted: #91a5b8;
+        --accent: #64d4ac;
+        --accent-2: #f5a65b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: 'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
+        color: var(--text);
+        background:
+          radial-gradient(
+            circle at top left,
+            rgba(100, 212, 172, 0.14),
+            transparent 26%
+          ),
+          radial-gradient(
+            circle at bottom right,
+            rgba(245, 166, 91, 0.15),
+            transparent 30%
+          ),
+          linear-gradient(180deg, #071019, #0a1420 55%, #0d1724);
+        padding: 24px;
+      }
+
+      .shell {
+        width: min(1120px, 100%);
+        margin: 0 auto;
+        display: grid;
+        gap: 18px;
+      }
+
+      .hero,
+      .panel,
+      .message {
+        border: 1px solid var(--line);
+        background: var(--panel);
+        border-radius: 24px;
+      }
+
+      .hero {
+        padding: 24px;
+      }
+
+      .hero h1 {
+        margin: 8px 0 10px;
+        font-size: clamp(1.8rem, 4vw, 3rem);
+      }
+
+      .hero p,
+      .status,
+      .meta,
+      label {
+        color: var(--muted);
+      }
+
+      .grid {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: 320px 1fr;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .panel h2 {
+        margin-top: 0;
+        font-size: 1rem;
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      input,
+      select,
+      textarea,
+      button {
+        font: inherit;
+      }
+
+      input,
+      select,
+      textarea {
+        width: 100%;
+        background: var(--panel-soft);
+        color: var(--text);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 14px;
+      }
+
+      textarea {
+        min-height: 120px;
+        resize: vertical;
+      }
+
+      button {
+        border: none;
+        border-radius: 16px;
+        padding: 12px 16px;
+        cursor: pointer;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--accent), #7fe7c0);
+        color: #081018;
+      }
+
+      button.secondary {
+        background: linear-gradient(135deg, var(--accent-2), #f8bf84);
+      }
+
+      .history {
+        display: grid;
+        gap: 12px;
+      }
+
+      .message {
+        padding: 16px 18px;
+      }
+
+      .message.user {
+        background: rgba(100, 212, 172, 0.12);
+      }
+
+      .message.assistant {
+        background: rgba(245, 166, 91, 0.08);
+      }
+
+      .message .meta {
+        margin-bottom: 10px;
+        font-size: 12px;
+      }
+
+      .message .body {
+        line-height: 1.6;
+        word-break: break-word;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 920px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div class="meta">Pantheon / Public API</div>
+        <h1>Панель публичного API</h1>
+        <p>
+          Тёмный минимальный интерфейс для Atman и specialist agents через
+          `X-API-Key`.
+        </p>
+        <div class="status" id="status">
+          Ожидание ключа API и первого запроса.
+        </div>
+      </section>
+
+      <section class="grid">
+        <aside class="panel">
+          <h2>Запрос</h2>
+          <div class="field">
+            <label for="apiKey">API key</label>
+            <input id="apiKey" type="password" placeholder="X-API-Key" />
+          </div>
+          <div class="field">
+            <label for="mode">Режим</label>
+            <select id="mode">
+              <option value="chat">Atman chat</option>
+              <option value="agent">Specialist agent</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="agentName">Агент</label>
+            <select id="agentName"></select>
+          </div>
+          <div class="field">
+            <label for="agentMethod">Метод агента</label>
+            <input id="agentMethod" type="text" placeholder="analyzePosition" />
+          </div>
+          <div class="field">
+            <label for="prompt">Сообщение или JSON params</label>
+            <textarea
+              id="prompt"
+              placeholder="Введите сообщение для Atman или JSON params для specialist agent."
+            ></textarea>
+          </div>
+          <div class="toolbar">
+            <button id="sendButton">Отправить</button>
+            <button class="secondary" id="refreshCatalogButton">Каталог</button>
+          </div>
+        </aside>
+
+        <section class="panel">
+          <h2>История</h2>
+          <div class="history" id="history"></div>
+        </section>
+      </section>
+    </main>
+
+    <script>
+      const HISTORY_LIMIT = 10;
+      const statusEl = document.getElementById('status');
+      const historyEl = document.getElementById('history');
+      const apiKeyEl = document.getElementById('apiKey');
+      const modeEl = document.getElementById('mode');
+      const agentNameEl = document.getElementById('agentName');
+      const agentMethodEl = document.getElementById('agentMethod');
+      const promptEl = document.getElementById('prompt');
+      const sendButton = document.getElementById('sendButton');
+      const refreshCatalogButton = document.getElementById(
+        'refreshCatalogButton'
+      );
+      let history = [];
+
+      function setStatus(message) {
+        statusEl.textContent = message;
+      }
+
+      function renderHistory() {
+        historyEl.innerHTML = '';
+
+        for (const entry of history.slice(-HISTORY_LIMIT)) {
+          const article = document.createElement('article');
+          article.className = `message ${entry.role}`;
+          article.innerHTML = `
+            <div class="meta">${entry.label}</div>
+            <div class="body">${marked.parse(entry.content)}</div>
+          `;
+          historyEl.appendChild(article);
+        }
+      }
+
+      async function fetchCatalog() {
+        const apiKey = apiKeyEl.value.trim();
+
+        if (!apiKey) {
+          setStatus('Сначала укажите API key.');
+          return;
+        }
+
+        const response = await fetch('/api/public/agent/catalog', {
+          headers: {
+            'X-API-Key': apiKey,
+          },
+        });
+        const payload = await response.json();
+
+        if (!response.ok || !payload.success) {
+          throw new Error(
+            payload.error || 'Не удалось загрузить каталог агентов.'
+          );
+        }
+
+        const agents = payload.data.agents || [];
+        agentNameEl.innerHTML = agents
+          .map(
+            (agent) => `<option value="${agent.name}">${agent.name}</option>`
+          )
+          .join('');
+        if (agents[0]?.methods?.[0]) {
+          agentMethodEl.value = agents[0].methods[0].name;
+        }
+        setStatus(`Каталог обновлён: ${agents.length} агентов.`);
+      }
+
+      function parseAgentParams(value) {
+        const trimmed = value.trim();
+        if (!trimmed) {
+          return {};
+        }
+        try {
+          return JSON.parse(trimmed);
+        } catch {
+          return { input: trimmed };
+        }
+      }
+
+      async function sendRequest() {
+        const apiKey = apiKeyEl.value.trim();
+        const mode = modeEl.value;
+        const prompt = promptEl.value.trim();
+
+        if (!apiKey) {
+          setStatus('API key обязателен.');
+          return;
+        }
+
+        if (!prompt) {
+          setStatus('Введите сообщение или параметры.');
+          return;
+        }
+
+        let pathname = '/api/public/chat';
+        let body = {
+          message: prompt,
+          userId: 'public-web-user',
+          personalityId: 'default',
+          history: history
+            .filter(
+              (entry) => entry.role === 'user' || entry.role === 'assistant'
+            )
+            .slice(-10)
+            .map((entry) => ({
+              role: entry.role === 'assistant' ? 'assistant' : 'user',
+              content: entry.raw,
+            })),
+        };
+
+        if (mode === 'agent') {
+          pathname = `/api/public/agent/${encodeURIComponent(agentNameEl.value)}/${encodeURIComponent(agentMethodEl.value.trim() || 'analyzeCodebase')}`;
+          body = {
+            params: parseAgentParams(prompt),
+          };
+        }
+
+        history.push({
+          role: 'user',
+          label:
+            mode === 'chat'
+              ? 'Вы / chat'
+              : `Вы / ${agentNameEl.value}.${agentMethodEl.value}`,
+          content: prompt.replace(/</g, '&lt;'),
+          raw: prompt,
+        });
+        renderHistory();
+        setStatus('Запрос выполняется...');
+
+        const response = await fetch(pathname, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Key': apiKey,
+          },
+          body: JSON.stringify(body),
+        });
+        const payload = await response.json();
+
+        if (!response.ok || !payload.success) {
+          history.push({
+            role: 'assistant',
+            label: 'Ошибка',
+            content: `**${payload.error || 'Неизвестная ошибка'}**`,
+            raw: payload.error || 'Неизвестная ошибка',
+          });
+          renderHistory();
+          setStatus(`Ошибка: ${payload.error || response.status}`);
+          return;
+        }
+
+        const content =
+          mode === 'chat'
+            ? payload.data.response ||
+              payload.data.reply?.content ||
+              JSON.stringify(payload.data, null, 2)
+            : '```json\n' + JSON.stringify(payload.data, null, 2) + '\n```';
+
+        history.push({
+          role: 'assistant',
+          label: `Pantheon / ${payload.meta.modelUsed || 'n/a'} / ${payload.meta.responseTimeMs}ms`,
+          content,
+          raw: content,
+        });
+        history = history.slice(-HISTORY_LIMIT);
+        renderHistory();
+        setStatus('Ответ получен.');
+      }
+
+      refreshCatalogButton.addEventListener('click', () => {
+        fetchCatalog().catch((error) => setStatus(error.message));
+      });
+
+      sendButton.addEventListener('click', () => {
+        sendRequest().catch((error) => setStatus(error.message));
+      });
+    </script>
+  </body>
+</html>

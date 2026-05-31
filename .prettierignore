@@ -1,0 +1,7 @@
+dist/
+node_modules/
+coverage/
+server/testing/data/
+data/
+.tmp/
+*.tsbuildinfo

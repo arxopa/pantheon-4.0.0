@@ -61,16 +61,17 @@ function TaskConfigurator({ activeTask, onSelectTask }: TaskConfiguratorProps) {
             ))}
           </div>
           <p className="task-supporting-copy">
-            Compute Core собирает именно этот набор модулей перед тестом и подает его в
-            защищенный маршрут согласования.
+            Compute Core собирает именно этот набор модулей перед тестом и
+            подает его в защищенный маршрут согласования.
           </p>
         </article>
 
         <article className="task-card">
           <h3>Политика запуска</h3>
           <p className="task-supporting-copy">
-            Control Core выдает разрешение только на те кластеры, которые проходят через
-            sandbox, телеметрию Trace Sentinel и журнал rollback checkpoint.
+            Control Core выдает разрешение только на те кластеры, которые
+            проходят через sandbox, телеметрию Trace Sentinel и журнал rollback
+            checkpoint.
           </p>
         </article>
       </div>

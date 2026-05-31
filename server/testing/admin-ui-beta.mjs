@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 
 import {
+  expectJson,
   startManagedRuntime,
   summarizeCases,
   withMeasuredCase,
@@ -12,6 +13,10 @@ function assert(condition, message) {
     throw new Error(message);
   }
 }
+
+const adminHeaders = {
+  Authorization: 'Bearer beta-token',
+};
 
 async function waitForPreText(page, selector, expected) {
   await page.waitForFunction(
@@ -28,6 +33,9 @@ async function main() {
     baseUrl: process.env.BETA_API_URL,
     spawnRuntime: !process.env.BETA_API_URL,
     port: process.env.BETA_TEST_PORT ?? 8823,
+    extraEnv: {
+      PANTHEON_ADMIN_API_TOKEN: 'beta-token',
+    },
   });
   const report = {
     kind: 'pantheon-admin-ui-beta-test',
@@ -46,6 +54,9 @@ async function main() {
   try {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
+    await page.addInitScript(() => {
+      localStorage.setItem('pantheon_admin_api_token', 'beta-token');
+    });
     await page.goto(`${runtime.baseUrl}/admin.html`, {
       waitUntil: 'networkidle',
       timeout: 30000,
@@ -65,12 +76,249 @@ async function main() {
       await waitForPreText(page, '#bridgeStatusOutput', 'requestTimeoutMs');
       await waitForPreText(page, '#telegramStatusOutput', 'requestTimeoutMs');
       await waitForPreText(page, '#atmanStatusOutput', '"personality"');
+      await waitForPreText(page, '#operatorAuditOutput', 'events');
+      await waitForPreText(page, '#sandboxStatusOutput', 'browser');
+      await waitForPreText(page, '#agentQueueOutput', 'concurrency');
       return {
         bridgeLoaded: true,
         telegramLoaded: true,
         atmanLoaded: true,
+        auditLoaded: true,
+        sandboxLoaded: true,
+        agentsLoaded: true,
       };
     });
+
+    await withMeasuredCase(report, 'admin-ui', 'agent-panel', async () => {
+      await page.selectOption('#agentInvokeName', 'mathanalysis');
+      await page.selectOption('#agentInvokeMethod', 'feaSolve');
+      await page.fill(
+        '#agentInvokePayload',
+        '{"span":6,"uniformLoad":18000,"elementCount":96}'
+      );
+      await page.check('#agentInvokeAsync');
+      await page.click('button:has-text("Run agent task")');
+      await page.waitForSelector('[data-agent-job-id]');
+      await waitForPreText(page, '#agentActivityOutput', 'ledger');
+
+      return {
+        queue: await page.textContent('#agentQueueOutput'),
+        activity: await page.textContent('#agentActivityOutput'),
+      };
+    });
+
+    await withMeasuredCase(
+      report,
+      'admin-ui',
+      'sandbox-restart-card',
+      async () => {
+        await page.click('button:has-text("Refresh sandbox")');
+        await waitForPreText(
+          page,
+          '#sandboxStatusOutput',
+          'restartCountLastHour'
+        );
+        await page.click('button:has-text("Restart browser worker")');
+        await waitForPreText(
+          page,
+          '#sandboxLogOutput',
+          'sandbox-worker-restart'
+        );
+
+        return {
+          sandboxStatus: await page.textContent('#sandboxStatusOutput'),
+          sandboxLogs: await page.textContent('#sandboxLogOutput'),
+        };
+      }
+    );
+
+    await withMeasuredCase(
+      report,
+      'admin-ui',
+      'social-room-live-panel',
+      async () => {
+        const peerId = `beta-admin-room-peer-${Date.now().toString(36)}`;
+
+        await expectJson(runtime.baseUrl, '/api/atman/clone', {
+          method: 'POST',
+          headers: adminHeaders,
+          body: {
+            sourceId: 'default',
+            personalityId: peerId,
+            displayName: 'Beta Admin Room Peer',
+          },
+        });
+
+        await page.fill('#socialRoomName', 'Admin Beta Room');
+        await page.fill('#socialRoomMembers', peerId);
+        await page.click('button:has-text("Create room")');
+        await waitForPreText(page, '#socialRoomOutput', 'Admin Beta Room');
+        await page.fill(
+          '#socialRoomMessage',
+          'Проверяем живой поток комнаты через admin UI.'
+        );
+        await page.fill('#socialRoomTarget', peerId);
+        await page.click('button:has-text("Send room message")');
+        await waitForPreText(
+          page,
+          '#socialRoomLiveOutput',
+          'Проверяем живой поток комнаты через admin UI.'
+        );
+
+        return {
+          roomOutput: await page.textContent('#socialRoomOutput'),
+          liveOutput: await page.textContent('#socialRoomLiveOutput'),
+        };
+      }
+    );
+
+    await withMeasuredCase(
+      report,
+      'admin-ui',
+      'social-coalitions-and-conflicts-panel',
+      async () => {
+        const peerId = `beta-admin-governance-peer-${Date.now().toString(36)}`;
+        const roomName = `Admin Governance Room ${Date.now().toString(36)}`;
+        const coalitionId = `admin-governance-coalition-${Date.now().toString(36)}`;
+
+        await expectJson(runtime.baseUrl, '/api/atman/clone', {
+          method: 'POST',
+          headers: adminHeaders,
+          body: {
+            sourceId: 'default',
+            personalityId: peerId,
+            displayName: 'Beta Admin Governance Peer',
+          },
+        });
+
+        const roomCreate = await expectJson(
+          runtime.baseUrl,
+          '/api/personality/rooms/create',
+          {
+            method: 'POST',
+            headers: adminHeaders,
+            body: {
+              userId: 'admin-ui-test',
+              personalityId: 'default',
+              name: roomName,
+              members: [peerId],
+            },
+          }
+        );
+        const roomId = roomCreate.json.room?.id;
+        assert(roomId, 'Expected created room id for governance admin test');
+
+        await page.click('button:has-text("Refresh governance rooms")');
+        await page.selectOption('#socialGovernanceRoomSelect', roomId);
+        await waitForPreText(page, '#socialGovernanceOutput', roomId);
+
+        await page.fill('#socialCoalitionName', coalitionId);
+        await page.click('button:has-text("Create coalition")');
+        await page.waitForSelector(`[data-coalition-id="${coalitionId}"]`);
+
+        let roomState = await expectJson(
+          runtime.baseUrl,
+          `/api/personality/rooms/${encodeURIComponent(roomId)}`,
+          {
+            headers: adminHeaders,
+          }
+        );
+        let coalition = (roomState.json.room?.channel?.coalitions || []).find(
+          (entry) => entry.id === coalitionId
+        );
+        assert(coalition, 'Coalition should exist after admin UI creation');
+
+        await page.selectOption(
+          `[data-coalition-id="${coalitionId}"] select`,
+          peerId
+        );
+        await page.click(
+          `[data-coalition-id="${coalitionId}"] button:has-text("Add participant")`
+        );
+
+        roomState = await expectJson(
+          runtime.baseUrl,
+          `/api/personality/rooms/${encodeURIComponent(roomId)}`,
+          {
+            headers: adminHeaders,
+          }
+        );
+        coalition = (roomState.json.room?.channel?.coalitions || []).find(
+          (entry) => entry.id === coalitionId
+        );
+        assert(
+          coalition?.members?.includes(peerId),
+          'Coalition member add should persist through admin UI'
+        );
+
+        await page.selectOption('#socialConflictInitiatorSelect', 'default');
+        await page.selectOption('#socialConflictTargetSelect', peerId);
+        await page.fill(
+          '#socialConflictReason',
+          'UI regression coverage for social governance panel.'
+        );
+        await page.click('button:has-text("Declare conflict")');
+
+        roomState = await expectJson(
+          runtime.baseUrl,
+          `/api/personality/rooms/${encodeURIComponent(roomId)}`,
+          {
+            headers: adminHeaders,
+          }
+        );
+        let conflict = (roomState.json.room?.channel?.conflicts || []).find(
+          (entry) =>
+            entry.initiatorId === 'default' &&
+            entry.targetId === peerId &&
+            entry.active !== false
+        );
+        assert(conflict, 'Conflict should exist after admin UI declaration');
+
+        await page.click(
+          `[data-conflict-id="${conflict.id}"] button:has-text("Resolve")`
+        );
+
+        roomState = await expectJson(
+          runtime.baseUrl,
+          `/api/personality/rooms/${encodeURIComponent(roomId)}`,
+          {
+            headers: adminHeaders,
+          }
+        );
+        conflict = (roomState.json.room?.channel?.conflicts || []).find(
+          (entry) => entry.id === conflict.id
+        );
+        assert(
+          conflict && conflict.active === false,
+          'Conflict should resolve from admin UI'
+        );
+
+        await page.click(
+          `[data-coalition-id="${coalitionId}"] button:has-text("Delete coalition")`
+        );
+
+        roomState = await expectJson(
+          runtime.baseUrl,
+          `/api/personality/rooms/${encodeURIComponent(roomId)}`,
+          {
+            headers: adminHeaders,
+          }
+        );
+        assert(
+          !(roomState.json.room?.channel?.coalitions || []).some(
+            (entry) => entry.id === coalitionId
+          ),
+          'Coalition should delete from admin UI'
+        );
+
+        return {
+          roomId,
+          coalitionId,
+          conflictId: conflict.id,
+          governanceOutput: await page.textContent('#socialGovernanceOutput'),
+        };
+      }
+    );
 
     await withMeasuredCase(
       report,

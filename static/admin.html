@@ -181,6 +181,67 @@
         background: rgba(24, 35, 48, 0.7);
       }
 
+      .mini-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .mini-actions button {
+        padding: 8px 12px;
+        border-radius: 12px;
+      }
+
+      .token-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .member-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(111, 208, 200, 0.12);
+        color: var(--text);
+      }
+
+      .member-chip button {
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: var(--danger);
+      }
+
+      .heatmap-grid {
+        display: grid;
+        gap: 8px;
+      }
+
+      .heatmap-row {
+        display: grid;
+        grid-template-columns: minmax(140px, 180px) minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .heatmap-bar {
+        height: 16px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .heatmap-fill {
+        height: 100%;
+        border-radius: 999px;
+      }
+
       .chart {
         min-height: 180px;
         display: grid;
@@ -214,6 +275,17 @@
           Эта панель использует inspector endpoints, NetSurfer block и отдельный
           диалоговый слой Atman в одном HTTP runtime.
         </p>
+        <div class="inline-fields" style="margin-top: 14px">
+          <input
+            id="adminApiTokenInput"
+            type="password"
+            placeholder="optional Bearer token for protected admin APIs"
+          />
+          <button onclick="saveAdminApiToken()">Save API token</button>
+        </div>
+        <div class="status" id="adminAuthStatus">
+          Admin API token is not configured in this browser.
+        </div>
       </section>
 
       <section class="grid">
@@ -316,6 +388,27 @@
           </div>
           <pre id="netSurferOutput">Загрузка...</pre>
           <pre id="netSurferLogOutput">Ожидание NetSurfer logs...</pre>
+        </article>
+
+        <article class="card">
+          <h2>Sandbox</h2>
+          <p class="status">
+            Наблюдение и ручное управление browser/video/FEM sandbox workers.
+          </p>
+          <div class="actions three">
+            <button onclick="loadSandboxStatus()">Refresh sandbox</button>
+            <button class="secondary" onclick="restartSandboxWorker('browser')">
+              Restart browser worker
+            </button>
+            <button class="danger" onclick="restartSandboxWorker('video')">
+              Restart video workers
+            </button>
+            <button class="secondary" onclick="restartSandboxWorker('fem')">
+              Restart FEM workers
+            </button>
+          </div>
+          <pre id="sandboxStatusOutput">Ожидание sandbox status...</pre>
+          <pre id="sandboxLogOutput">Ожидание sandbox logs...</pre>
         </article>
 
         <article class="card">
@@ -446,14 +539,18 @@
             </button>
           </div>
           <pre id="atmanEventsOutput">Ожидание live event stream...</pre>
-          <pre id="atmanPersistedEventsOutput">Ожидание persisted event stream...</pre>
+          <pre id="atmanPersistedEventsOutput">
+Ожидание persisted event stream...</pre
+          >
           <div class="inline-fields" style="margin-top: 12px">
             <input
               id="atmanUltraPrompt"
               placeholder="Ultra prompt or follow-up turn"
               value="Спроектируй экологичный жилой комплекс на 100 квартир с пассивным отоплением и детскими зонами"
             />
-            <button onclick="loadAtmanUltraSessions()">Load Ultra sessions</button>
+            <button onclick="loadAtmanUltraSessions()">
+              Load Ultra sessions
+            </button>
           </div>
           <div class="actions three" style="margin-top: 12px">
             <button onclick="startAtmanUltraMode()">Start !ultra</button>
@@ -464,7 +561,9 @@
               Stop !normal
             </button>
           </div>
-          <pre id="atmanUltraSessionsOutput">Ожидание Ultra session metadata...</pre>
+          <pre id="atmanUltraSessionsOutput">
+Ожидание Ultra session metadata...</pre
+          >
           <pre id="atmanUltraResponseOutput">Ожидание Ultra smoke flow...</pre>
           <div class="inline-fields" style="margin-top: 12px">
             <input
@@ -503,6 +602,39 @@
               personality.</span
             >
           </label>
+          <div class="inline-fields" style="margin-top: 12px">
+            <label class="toggle-row"
+              ><input
+                id="atmanSchedulerTaskMonteCarlo"
+                type="checkbox"
+                checked
+              />
+              <span>Monte Carlo self-learn</span></label
+            >
+            <label class="toggle-row"
+              ><input id="atmanSchedulerTaskResearch" type="checkbox" />
+              <span>Network research</span></label
+            >
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
+            <label class="toggle-row"
+              ><input id="atmanSchedulerTaskDeepCycle" type="checkbox" />
+              <span>Deep cycle</span></label
+            >
+            <label class="toggle-row"
+              ><input id="atmanSchedulerTaskArchitecture" type="checkbox" />
+              <span>Architecture review</span></label
+            >
+          </div>
+          <label class="toggle-row" style="margin-top: 12px">
+            <input id="atmanSchedulerTaskObservationReport" type="checkbox" />
+            <span>Generate observation report inside the scheduler.</span>
+          </label>
+          <input
+            id="atmanSchedulerTaskPrompt"
+            style="margin-top: 12px"
+            placeholder="scheduler plan prompt, topic, or network focus"
+          />
           <div class="actions three">
             <button onclick="cloneAtmanPersonality()">Clone personality</button>
             <button class="secondary" onclick="runAtmanSelfLearning()">
@@ -587,6 +719,42 @@
             />
           </div>
           <div class="inline-fields" style="margin-top: 12px">
+            <input
+              id="atmanAudioProvider"
+              placeholder="audio provider (azure-neural, elevenlabs, stub-voice-wave)"
+            />
+            <input
+              id="atmanImageProvider"
+              placeholder="image provider (local-sd, comfyui, hosted-image)"
+            />
+            <input
+              id="atmanVideoProvider"
+              placeholder="video provider (storyboard, animatic, hosted-video)"
+            />
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
+            <input
+              id="atmanMediaPalette"
+              placeholder="palette, comma-separated"
+            />
+            <input
+              id="atmanMediaImageTone"
+              placeholder="image tone / visual direction"
+            />
+            <input
+              id="atmanMediaVoiceTone"
+              placeholder="voice delivery style"
+            />
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
+            <input id="atmanMediaMusicGenre" placeholder="music genre" />
+            <input
+              id="atmanMediaMusicTempo"
+              placeholder="music tempo"
+              value="92"
+            />
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
             <input id="atmanImageUpload" type="file" accept="image/*" />
             <input id="atmanVideoUpload" type="file" accept="video/*" />
           </div>
@@ -637,6 +805,30 @@
           <pre id="atmanCheckpointOutput">Ожидание checkpoints...</pre>
           <pre id="atmanNameOutput">Ожидание generated names...</pre>
           <pre id="atmanSchedulerOutput">Ожидание scheduler status...</pre>
+          <div class="actions three" style="margin-top: 12px">
+            <button onclick="loadAtmanObservationStatus()">
+              Load observation
+            </button>
+            <button class="secondary" onclick="setAtmanObservation('on')">
+              Observe on
+            </button>
+            <button onclick="setAtmanObservation('off')">Observe off</button>
+          </div>
+          <div class="actions three" style="margin-top: 12px">
+            <button onclick="captureAtmanObservationSample()">
+              Capture sample
+            </button>
+            <button class="secondary" onclick="loadAtmanObservationReport()">
+              Report now
+            </button>
+            <button onclick="loadAtmanObservationData()">Show data</button>
+          </div>
+          <pre id="atmanObservationStatusOutput">
+Ожидание observation status...</pre
+          >
+          <pre id="atmanObservationReportOutput">
+Ожидание observation report...</pre
+          >
           <textarea
             id="atmanWeightsEditor"
             rows="10"
@@ -1040,6 +1232,130 @@ Beta test checklist:
         </article>
 
         <article class="card">
+          <h2>Социальные комнаты</h2>
+          <div class="inline-fields">
+            <select id="socialRoomSelect"></select>
+            <button onclick="loadSocialRooms()">Refresh rooms</button>
+          </div>
+          <div class="actions three" style="margin-top: 12px">
+            <button onclick="openSelectedSocialRoom()">Open room</button>
+            <button class="secondary" onclick="joinSelectedSocialRoom()">
+              Join selected
+            </button>
+            <button class="danger" onclick="leaveSelectedSocialRoom()">
+              Leave room
+            </button>
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
+            <input id="socialRoomName" placeholder="new room name" />
+            <input
+              id="socialRoomMembers"
+              placeholder="members csv, e.g. architect,analyst"
+            />
+          </div>
+          <div class="actions three" style="margin-top: 12px">
+            <button onclick="createSocialRoom()">Create room</button>
+            <button class="secondary" onclick="connectSelectedSocialRoom()">
+              Connect live
+            </button>
+            <button class="danger" onclick="deleteSelectedSocialRoom()">
+              Delete room
+            </button>
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
+            <input
+              id="socialRoomTarget"
+              placeholder="optional target personality id"
+            />
+            <input
+              id="socialRoomMessage"
+              placeholder="message for current room"
+              value="Согласуем рамку обсуждения и общий язык команды."
+            />
+          </div>
+          <div class="actions three" style="margin-top: 12px">
+            <button onclick="sendSocialRoomMessage()">Send room message</button>
+            <button class="secondary" onclick="disconnectSocialRoom()">
+              Disconnect live
+            </button>
+            <button onclick="loadSelectedSocialRoom()">Reload room</button>
+          </div>
+          <pre id="socialRoomOutput">Ожидание social room registry...</pre>
+          <pre id="socialRoomLiveOutput">
+Ожидание live social room transcript...</pre
+          >
+        </article>
+
+        <article class="card">
+          <h2>Коалиции и конфликты</h2>
+          <div class="inline-fields">
+            <select
+              id="socialGovernanceRoomSelect"
+              onchange="loadSocialGovernance()"
+            ></select>
+            <button onclick="loadSocialGovernanceRooms()">
+              Refresh governance rooms
+            </button>
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
+            <input id="socialCoalitionName" placeholder="new coalition name" />
+            <select id="socialCoalitionLeaderSelect"></select>
+          </div>
+          <div class="actions three" style="margin-top: 12px">
+            <button onclick="createGovernanceCoalition()">
+              Create coalition
+            </button>
+            <button class="secondary" onclick="loadSocialGovernance()">
+              Reload governance
+            </button>
+            <button onclick="loadSelectedSocialRoom()">
+              Sync room snapshot
+            </button>
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
+            <select
+              id="socialConflictInitiatorSelect"
+              onchange="updateSocialGovernanceControls(socialGovernanceRoom)"
+            ></select>
+            <select id="socialConflictTargetSelect"></select>
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
+            <input
+              id="socialConflictReason"
+              placeholder="optional conflict reason"
+            />
+            <button class="danger" onclick="declareGovernanceConflict()">
+              Declare conflict
+            </button>
+          </div>
+          <div class="inline-fields" style="margin-top: 12px">
+            <select
+              id="socialRelationshipPersonalitySelect"
+              onchange="loadGovernanceRelationships()"
+            ></select>
+            <button class="secondary" onclick="loadGovernanceRelationships()">
+              Refresh trust matrix
+            </button>
+          </div>
+          <div
+            class="list"
+            id="socialCoalitionList"
+            style="margin-top: 12px"
+          ></div>
+          <div
+            class="list"
+            id="socialConflictList"
+            style="margin-top: 12px"
+          ></div>
+          <div
+            id="socialRelationshipMatrix"
+            class="heatmap-grid"
+            style="margin-top: 12px"
+          ></div>
+          <pre id="socialGovernanceOutput">Ожидание governance state...</pre>
+        </article>
+
+        <article class="card">
           <h2>Inspector Metrics</h2>
           <pre id="metricsOutput">Загрузка...</pre>
           <div class="chart" id="resonanceChart"></div>
@@ -1048,6 +1364,45 @@ Beta test checklist:
         <article class="card">
           <h2>Recent Admin Log</h2>
           <pre id="adminLog">Ожидание событий...</pre>
+        </article>
+
+        <article class="card">
+          <h2>Operator Audit Trail</h2>
+          <pre id="operatorAuditOutput">Ожидание operator audit trail...</pre>
+          <div class="actions">
+            <button onclick="loadOperatorAuditLog()">
+              Refresh audit trail
+            </button>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>Агенты</h2>
+          <div class="inline-fields">
+            <select
+              id="agentInvokeName"
+              onchange="updateAgentMethodOptions()"
+            ></select>
+            <select id="agentInvokeMethod"></select>
+          </div>
+          <label class="toggle-row" style="margin-top: 12px">
+            <input id="agentInvokeAsync" type="checkbox" checked />
+            <span>Run async job</span>
+          </label>
+          <textarea id="agentInvokePayload" rows="5" style="margin-top: 12px">
+{"span":6,"uniformLoad":18000,"elementCount":96}</textarea
+          >
+          <div class="actions three" style="margin-top: 12px">
+            <button onclick="runAgentTask()">Run agent task</button>
+            <button class="secondary" onclick="loadAgentPanel()">
+              Refresh agents
+            </button>
+            <button onclick="loadOperatorAuditLog()">Sync audit</button>
+          </div>
+          <pre id="agentCatalogOutput">Ожидание specialist catalog...</pre>
+          <pre id="agentQueueOutput">Ожидание agent queue...</pre>
+          <div class="list" id="agentJobList"></div>
+          <pre id="agentActivityOutput">Ожидание agent activity...</pre>
         </article>
       </section>
     </main>
@@ -1063,6 +1418,10 @@ Beta test checklist:
       let atmanTemplates = [];
       let appBotTemplates = [];
       let appBots = [];
+      let specialistAgents = [];
+      let socialRoomSocket = null;
+      let socialRoomEvents = [];
+      let socialGovernanceRoom = null;
 
       function normalizeApiBase(value) {
         return String(value ?? '')
@@ -1098,9 +1457,52 @@ Beta test checklist:
       }
 
       const apiBase = resolveApiBase();
+      const ADMIN_API_TOKEN_STORAGE_KEY = 'pantheon_admin_api_token';
 
       function buildApiUrl(path) {
         return new URL(path, `${apiBase}/`).toString();
+      }
+
+      function buildSocketUrl(path) {
+        const url = new URL(path, `${apiBase}/`);
+        url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+        const adminApiToken = getAdminApiToken();
+
+        if (adminApiToken) {
+          url.searchParams.set('token', adminApiToken);
+        }
+
+        return url.toString();
+      }
+
+      function getAdminApiToken() {
+        return localStorage.getItem(ADMIN_API_TOKEN_STORAGE_KEY) || '';
+      }
+
+      function refreshAdminAuthStatus() {
+        const token = getAdminApiToken();
+        const input = document.getElementById('adminApiTokenInput');
+        const status = document.getElementById('adminAuthStatus');
+
+        if (input && input.value !== token) {
+          input.value = token;
+        }
+
+        status.textContent = token
+          ? 'Admin API token is configured for this browser session. Protected operator APIs should be available.'
+          : 'Admin API token is not configured in this browser. Protected operator APIs and audit views may return 401.';
+      }
+
+      function saveAdminApiToken() {
+        const value = document.getElementById('adminApiTokenInput').value;
+
+        if (value) {
+          localStorage.setItem(ADMIN_API_TOKEN_STORAGE_KEY, value);
+        } else {
+          localStorage.removeItem(ADMIN_API_TOKEN_STORAGE_KEY);
+        }
+
+        refreshAdminAuthStatus();
       }
 
       async function readJsonResponse(response, label) {
@@ -1120,9 +1522,16 @@ Beta test checklist:
       }
 
       async function request(path, method = 'GET', body = null) {
+        const headers = { 'Content-Type': 'application/json' };
+        const adminApiToken = getAdminApiToken();
+
+        if (adminApiToken) {
+          headers.Authorization = `Bearer ${adminApiToken}`;
+        }
+
         const response = await fetch(buildApiUrl(path), {
           method,
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: body ? JSON.stringify(body) : null,
         });
         const payload = await readJsonResponse(response, path).catch(
@@ -1137,6 +1546,799 @@ Beta test checklist:
       function setAdminLog(value) {
         document.getElementById('adminLog').textContent =
           typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+      }
+
+      function getSelectedSocialRoomId() {
+        return document.getElementById('socialRoomSelect').value || '';
+      }
+
+      function getSelectedGovernanceRoomId() {
+        return (
+          document.getElementById('socialGovernanceRoomSelect').value || ''
+        );
+      }
+
+      function setSelectOptions(
+        selectId,
+        options = [],
+        placeholder = 'select option',
+        selectedValue = ''
+      ) {
+        const select = document.getElementById(selectId);
+
+        if (!select) {
+          return;
+        }
+
+        const previousValue = selectedValue || select.value;
+        select.innerHTML = '';
+
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = placeholder;
+        select.appendChild(blank);
+
+        options.forEach((optionData) => {
+          const option = document.createElement('option');
+          option.value = optionData.value;
+          option.textContent = optionData.label;
+          option.selected = option.value === previousValue;
+          select.appendChild(option);
+        });
+
+        if (
+          previousValue &&
+          Array.from(select.options).some(
+            (option) => option.value === previousValue
+          )
+        ) {
+          select.value = previousValue;
+        }
+      }
+
+      function renderSocialRoomTranscript(transcript = []) {
+        if (!Array.isArray(transcript) || transcript.length === 0) {
+          return 'Room transcript is empty.';
+        }
+
+        return transcript
+          .map(
+            (entry) =>
+              `[${entry.createdAt || 'n/a'}] ${entry.authorId} (${entry.role || 'message'}): ${entry.text}`
+          )
+          .join('\n');
+      }
+
+      function renderSocialRoomEvents() {
+        document.getElementById('socialRoomLiveOutput').textContent =
+          socialRoomEvents.length > 0
+            ? socialRoomEvents
+                .map((event) => {
+                  if (
+                    Array.isArray(event.transcript) &&
+                    event.transcript.length > 0
+                  ) {
+                    return renderSocialRoomTranscript(event.transcript);
+                  }
+
+                  return JSON.stringify(event, null, 2);
+                })
+                .join('\n\n-----\n\n')
+            : 'Ожидание live social room transcript...';
+      }
+
+      function populateSocialRoomSelect(rooms = [], activeRoom = null) {
+        const select = document.getElementById('socialRoomSelect');
+        const currentValue = activeRoom?.id || select.value;
+        select.innerHTML = '';
+
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = 'select social room';
+        select.appendChild(blank);
+
+        rooms.forEach((room) => {
+          const option = document.createElement('option');
+          option.value = room.id;
+          option.textContent = `${room.name} (${room.id})`;
+          option.selected = option.value === currentValue;
+          select.appendChild(option);
+        });
+
+        setSelectOptions(
+          'socialGovernanceRoomSelect',
+          rooms.map((room) => ({
+            value: room.id,
+            label: `${room.name} (${room.id})`,
+          })),
+          'select governance room',
+          activeRoom?.id ||
+            document.getElementById('socialGovernanceRoomSelect').value
+        );
+      }
+
+      function buildGovernanceMemberOptions(room) {
+        return (room?.members || []).map((memberId) => ({
+          value: memberId,
+          label: memberId,
+        }));
+      }
+
+      function renderGovernancePlaceholder(listId, message) {
+        const container = document.getElementById(listId);
+        container.innerHTML = '';
+        const item = document.createElement('div');
+        item.className = 'item';
+        item.textContent = message;
+        container.appendChild(item);
+      }
+
+      function relationshipColorFromTrust(trust = 0.5) {
+        const clamped = Math.max(0, Math.min(1, Number(trust ?? 0.5)));
+        const red = Math.round(239 - clamped * 120);
+        const green = Math.round(124 + clamped * 84);
+        return `rgb(${red}, ${green}, 103)`;
+      }
+
+      function updateSocialGovernanceControls(room) {
+        socialGovernanceRoom = room || null;
+        const memberOptions = buildGovernanceMemberOptions(room);
+        const personalityId = getAtmanPersonalityId();
+        setSelectOptions(
+          'socialCoalitionLeaderSelect',
+          memberOptions,
+          'coalition leader',
+          memberOptions.some((entry) => entry.value === personalityId)
+            ? personalityId
+            : memberOptions[0]?.value || ''
+        );
+        setSelectOptions(
+          'socialConflictInitiatorSelect',
+          memberOptions,
+          'conflict initiator',
+          memberOptions.some((entry) => entry.value === personalityId)
+            ? personalityId
+            : memberOptions[0]?.value || ''
+        );
+        const selectedInitiator =
+          document.getElementById('socialConflictInitiatorSelect').value ||
+          personalityId;
+        setSelectOptions(
+          'socialConflictTargetSelect',
+          memberOptions.filter((entry) => entry.value !== selectedInitiator),
+          'conflict target'
+        );
+        setSelectOptions(
+          'socialRelationshipPersonalitySelect',
+          memberOptions,
+          'select personality',
+          memberOptions.some((entry) => entry.value === personalityId)
+            ? personalityId
+            : memberOptions[0]?.value || ''
+        );
+      }
+
+      async function loadSocialGovernanceRooms() {
+        await loadSocialRooms();
+        await loadSocialGovernance();
+      }
+
+      function renderCoalitionList(room) {
+        const container = document.getElementById('socialCoalitionList');
+        container.innerHTML = '';
+        const coalitions = room?.channel?.coalitions || [];
+
+        if (coalitions.length === 0) {
+          renderGovernancePlaceholder(
+            'socialCoalitionList',
+            'Для этой комнаты коалиции пока не созданы.'
+          );
+          return;
+        }
+
+        coalitions.forEach((coalition) => {
+          const item = document.createElement('div');
+          item.className = 'item';
+          item.dataset.coalitionId = coalition.id;
+
+          const header = document.createElement('div');
+          header.innerHTML = `<strong>${coalition.name}</strong> <span class="status">(${coalition.id})</span>`;
+          item.appendChild(header);
+
+          const meta = document.createElement('div');
+          meta.className = 'status';
+          meta.textContent = `leader=${coalition.leaderId || 'n/a'} | members=${coalition.members.length} | strength=${Number(coalition.strength ?? 0).toFixed(2)}`;
+          item.appendChild(meta);
+
+          const strip = document.createElement('div');
+          strip.className = 'token-strip';
+          (coalition.members || []).forEach((memberId) => {
+            const chip = document.createElement('span');
+            chip.className = 'member-chip';
+            chip.textContent = memberId;
+            const removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.textContent = 'Remove';
+            removeButton.addEventListener('click', () =>
+              removeGovernanceCoalitionMember(coalition.id, memberId)
+            );
+            chip.appendChild(removeButton);
+            strip.appendChild(chip);
+          });
+          item.appendChild(strip);
+
+          const availableMembers = (room.members || []).filter(
+            (memberId) => !(coalition.members || []).includes(memberId)
+          );
+          const controls = document.createElement('div');
+          controls.className = 'mini-actions';
+          const addSelect = document.createElement('select');
+          addSelect.innerHTML = [
+            '<option value="">member to add</option>',
+            ...availableMembers.map(
+              (memberId) => `<option value="${memberId}">${memberId}</option>`
+            ),
+          ].join('');
+          controls.appendChild(addSelect);
+
+          const addButton = document.createElement('button');
+          addButton.type = 'button';
+          addButton.className = 'secondary';
+          addButton.textContent = 'Add participant';
+          addButton.addEventListener('click', () => {
+            if (!addSelect.value) return;
+            addGovernanceCoalitionMember(coalition.id, addSelect.value);
+          });
+          controls.appendChild(addButton);
+
+          const deleteButton = document.createElement('button');
+          deleteButton.type = 'button';
+          deleteButton.className = 'danger';
+          deleteButton.textContent = 'Delete coalition';
+          deleteButton.addEventListener('click', () =>
+            deleteGovernanceCoalition(coalition.id)
+          );
+          controls.appendChild(deleteButton);
+          item.appendChild(controls);
+          container.appendChild(item);
+        });
+      }
+
+      function renderConflictList(room) {
+        const container = document.getElementById('socialConflictList');
+        container.innerHTML = '';
+        const conflicts = (room?.channel?.conflicts || []).filter(
+          (entry) => entry.active !== false
+        );
+
+        if (conflicts.length === 0) {
+          renderGovernancePlaceholder(
+            'socialConflictList',
+            'Для этой комнаты активных конфликтов нет.'
+          );
+          return;
+        }
+
+        conflicts.forEach((conflict) => {
+          const item = document.createElement('div');
+          item.className = 'item';
+          item.dataset.conflictId = conflict.id;
+          item.innerHTML = `
+            <strong>${conflict.initiatorId} vs ${conflict.targetId}</strong>
+            <div class="status">started=${conflict.createdAt || 'n/a'} | reason=${conflict.reason || 'n/a'}</div>
+          `;
+          const controls = document.createElement('div');
+          controls.className = 'mini-actions';
+          const resolveButton = document.createElement('button');
+          resolveButton.type = 'button';
+          resolveButton.className = 'secondary';
+          resolveButton.textContent = 'Resolve';
+          resolveButton.addEventListener('click', () =>
+            resolveGovernanceConflict(conflict.id)
+          );
+          controls.appendChild(resolveButton);
+          item.appendChild(controls);
+          container.appendChild(item);
+        });
+      }
+
+      async function loadGovernanceRelationships() {
+        const room = socialGovernanceRoom;
+        const personalityId = document.getElementById(
+          'socialRelationshipPersonalitySelect'
+        ).value;
+        const container = document.getElementById('socialRelationshipMatrix');
+        container.innerHTML = '';
+
+        if (!room || !personalityId) {
+          const item = document.createElement('div');
+          item.className = 'item';
+          item.textContent = 'Выберите комнату и личность для матрицы доверия.';
+          container.appendChild(item);
+          return;
+        }
+
+        const payload = await request(
+          `/api/personality/relationships?personality=${encodeURIComponent(personalityId)}&limit=50`
+        );
+        const roomMembers = (room.members || []).filter(
+          (memberId) => memberId !== personalityId
+        );
+        const indexed = new Map(
+          (payload.relations || []).map((entry) => [
+            entry.targetPersonalityId,
+            entry,
+          ])
+        );
+
+        if (roomMembers.length === 0) {
+          const item = document.createElement('div');
+          item.className = 'item';
+          item.textContent =
+            'В комнате недостаточно участников для матрицы доверия.';
+          container.appendChild(item);
+          return;
+        }
+
+        roomMembers.forEach((memberId) => {
+          const relation = indexed.get(memberId) || {
+            trust: 0.5,
+            affection: 0,
+            dominance: 0.5,
+          };
+          const row = document.createElement('div');
+          row.className = 'heatmap-row';
+          const label = document.createElement('div');
+          label.textContent = memberId;
+          const bar = document.createElement('div');
+          bar.className = 'heatmap-bar';
+          const fill = document.createElement('div');
+          fill.className = 'heatmap-fill';
+          fill.style.width = `${Math.max(6, Number(relation.trust ?? 0.5) * 100)}%`;
+          fill.style.background = relationshipColorFromTrust(relation.trust);
+          bar.appendChild(fill);
+          const meta = document.createElement('div');
+          meta.className = 'status';
+          meta.textContent = `trust=${Number(relation.trust ?? 0.5).toFixed(2)} | affection=${Number(relation.affection ?? 0).toFixed(2)}`;
+          row.appendChild(label);
+          row.appendChild(bar);
+          row.appendChild(meta);
+          container.appendChild(row);
+        });
+      }
+
+      async function loadSocialGovernance() {
+        const roomId = getSelectedGovernanceRoomId();
+
+        if (!roomId) {
+          socialGovernanceRoom = null;
+          document.getElementById('socialGovernanceOutput').textContent =
+            'Выберите комнату для управления коалициями и конфликтами.';
+          renderGovernancePlaceholder(
+            'socialCoalitionList',
+            'Сначала выберите комнату.'
+          );
+          renderGovernancePlaceholder(
+            'socialConflictList',
+            'Сначала выберите комнату.'
+          );
+          await loadGovernanceRelationships();
+          return;
+        }
+
+        const payload = await request(
+          `/api/personality/rooms/${encodeURIComponent(roomId)}`
+        );
+        updateSocialGovernanceControls(payload.room || null);
+        renderCoalitionList(payload.room || null);
+        renderConflictList(payload.room || null);
+        document.getElementById('socialGovernanceOutput').textContent =
+          JSON.stringify(payload, null, 2);
+        await loadGovernanceRelationships();
+      }
+
+      async function loadSocialRooms() {
+        const payload = await request(
+          `/api/personality/rooms?limit=20&userId=${encodeURIComponent('admin-ui')}&personalityId=${encodeURIComponent(getAtmanPersonalityId())}`
+        );
+        populateSocialRoomSelect(
+          payload.rooms || [],
+          payload.activeRoom || null
+        );
+        document.getElementById('socialRoomOutput').textContent =
+          JSON.stringify(payload, null, 2);
+
+        if (
+          !getSelectedGovernanceRoomId() &&
+          (payload.activeRoom?.id || payload.rooms?.[0]?.id)
+        ) {
+          document.getElementById('socialGovernanceRoomSelect').value =
+            payload.activeRoom?.id || payload.rooms?.[0]?.id || '';
+        }
+
+        if (getSelectedGovernanceRoomId()) {
+          await loadSocialGovernance();
+        }
+      }
+
+      async function loadSelectedSocialRoom() {
+        const roomId = getSelectedSocialRoomId();
+        if (!roomId) return;
+        const payload = await request(
+          `/api/personality/rooms?roomId=${encodeURIComponent(roomId)}`
+        );
+        document.getElementById('socialRoomOutput').textContent =
+          JSON.stringify(payload, null, 2);
+        if (payload.room?.channel?.recentMessages) {
+          socialRoomEvents = [
+            {
+              type: 'room-snapshot',
+              roomId,
+              transcript: payload.room.channel.recentMessages,
+            },
+          ];
+          renderSocialRoomEvents();
+        }
+
+        if (getSelectedGovernanceRoomId() === roomId) {
+          await loadSocialGovernance();
+        }
+      }
+
+      function disconnectSocialRoom() {
+        if (socialRoomSocket) {
+          socialRoomSocket.close();
+          socialRoomSocket = null;
+        }
+      }
+
+      function connectSelectedSocialRoom() {
+        const roomId = getSelectedSocialRoomId();
+        if (!roomId) return;
+
+        disconnectSocialRoom();
+        socialRoomEvents = [];
+        renderSocialRoomEvents();
+
+        socialRoomSocket = new WebSocket(
+          buildSocketUrl(`/ws/social/room/${encodeURIComponent(roomId)}`)
+        );
+        socialRoomSocket.addEventListener('message', (event) => {
+          try {
+            const payload = JSON.parse(event.data);
+            socialRoomEvents = [...socialRoomEvents, payload].slice(-12);
+            renderSocialRoomEvents();
+            if (payload.room) {
+              document.getElementById('socialRoomOutput').textContent =
+                JSON.stringify(payload.room, null, 2);
+            }
+          } catch (error) {
+            setAdminLog(error.message || String(error));
+          }
+        });
+        socialRoomSocket.addEventListener('close', () => {
+          socialRoomSocket = null;
+        });
+      }
+
+      async function openSelectedSocialRoom() {
+        await loadSelectedSocialRoom();
+        connectSelectedSocialRoom();
+      }
+
+      async function createSocialRoom() {
+        const payload = await request('/api/personality/rooms/create', 'POST', {
+          userId: 'admin-ui',
+          personalityId: getAtmanPersonalityId(),
+          name: document.getElementById('socialRoomName').value,
+          members: (document.getElementById('socialRoomMembers').value || '')
+            .split(',')
+            .map((entry) => entry.trim())
+            .filter(Boolean),
+        });
+        setAdminLog(payload);
+        await loadSocialRooms();
+        document.getElementById('socialRoomSelect').value =
+          payload.room?.id || '';
+        await openSelectedSocialRoom();
+      }
+
+      async function joinSelectedSocialRoom() {
+        const roomId = getSelectedSocialRoomId();
+        if (!roomId) return;
+        const payload = await request('/api/personality/rooms/join', 'POST', {
+          roomId,
+          userId: 'admin-ui',
+          personalityId: getAtmanPersonalityId(),
+        });
+        setAdminLog(payload);
+        await loadSocialRooms();
+        await loadSelectedSocialRoom();
+      }
+
+      async function leaveSelectedSocialRoom() {
+        const roomId = getSelectedSocialRoomId();
+        if (!roomId) return;
+        const payload = await request('/api/personality/rooms/leave', 'POST', {
+          roomId,
+          userId: 'admin-ui',
+          personalityId: getAtmanPersonalityId(),
+        });
+        setAdminLog(payload);
+        disconnectSocialRoom();
+        socialRoomEvents = [];
+        renderSocialRoomEvents();
+        await loadSocialRooms();
+        document.getElementById('socialRoomOutput').textContent =
+          JSON.stringify(payload, null, 2);
+      }
+
+      async function deleteSelectedSocialRoom() {
+        const roomId = getSelectedSocialRoomId();
+        if (!roomId) return;
+        const payload = await request('/api/personality/rooms/delete', 'POST', {
+          roomId,
+        });
+        setAdminLog(payload);
+        disconnectSocialRoom();
+        socialRoomEvents = [];
+        renderSocialRoomEvents();
+        await loadSocialRooms();
+        document.getElementById('socialRoomOutput').textContent =
+          JSON.stringify(payload, null, 2);
+      }
+
+      async function sendSocialRoomMessage() {
+        const roomId = getSelectedSocialRoomId();
+        if (!roomId) return;
+        const payload = await request(
+          '/api/personality/rooms/message',
+          'POST',
+          {
+            roomId,
+            userId: 'admin-ui',
+            sourcePersonalityId: getAtmanPersonalityId(),
+            targetPersonalityId:
+              document.getElementById('socialRoomTarget').value || undefined,
+            message: document.getElementById('socialRoomMessage').value,
+          }
+        );
+        setAdminLog(payload);
+        document.getElementById('socialRoomOutput').textContent =
+          JSON.stringify(payload, null, 2);
+      }
+
+      async function createGovernanceCoalition() {
+        const roomId = getSelectedGovernanceRoomId();
+        if (!roomId) return;
+        const leaderId =
+          document.getElementById('socialCoalitionLeaderSelect').value ||
+          getAtmanPersonalityId();
+        const coalitionName = document.getElementById(
+          'socialCoalitionName'
+        ).value;
+        const payload = await request(
+          '/api/personality/rooms/coalition/create',
+          'POST',
+          {
+            roomId,
+            coalitionId: coalitionName || undefined,
+            name: coalitionName,
+            personalityId: leaderId,
+            members: [leaderId],
+          }
+        );
+        setAdminLog(payload);
+        await loadSocialGovernance();
+      }
+
+      async function addGovernanceCoalitionMember(coalitionId, personalityId) {
+        const roomId = getSelectedGovernanceRoomId();
+        if (!roomId || !coalitionId || !personalityId) return;
+        const payload = await request(
+          `/api/personality/rooms/coalition/${encodeURIComponent(coalitionId)}/add`,
+          'POST',
+          {
+            roomId,
+            personalityId,
+          }
+        );
+        setAdminLog(payload);
+        await loadSocialGovernance();
+      }
+
+      async function removeGovernanceCoalitionMember(
+        coalitionId,
+        personalityId
+      ) {
+        const roomId = getSelectedGovernanceRoomId();
+        if (!roomId || !coalitionId || !personalityId) return;
+        const payload = await request(
+          `/api/personality/rooms/coalition/${encodeURIComponent(coalitionId)}/remove`,
+          'POST',
+          {
+            roomId,
+            personalityId,
+          }
+        );
+        setAdminLog(payload);
+        await loadSocialGovernance();
+      }
+
+      async function deleteGovernanceCoalition(coalitionId) {
+        const roomId = getSelectedGovernanceRoomId();
+        if (!roomId || !coalitionId) return;
+        const payload = await request(
+          `/api/personality/rooms/coalition/${encodeURIComponent(coalitionId)}/delete`,
+          'POST',
+          {
+            roomId,
+          }
+        );
+        setAdminLog(payload);
+        await loadSocialGovernance();
+      }
+
+      async function declareGovernanceConflict() {
+        const roomId = getSelectedGovernanceRoomId();
+        if (!roomId) return;
+        const payload = await request(
+          '/api/personality/rooms/conflict/declare',
+          'POST',
+          {
+            roomId,
+            personalityId:
+              document.getElementById('socialConflictInitiatorSelect').value ||
+              getAtmanPersonalityId(),
+            targetPersonalityId: document.getElementById(
+              'socialConflictTargetSelect'
+            ).value,
+            reason:
+              document.getElementById('socialConflictReason').value ||
+              undefined,
+          }
+        );
+        setAdminLog(payload);
+        await loadSocialGovernance();
+      }
+
+      async function resolveGovernanceConflict(conflictId) {
+        const roomId = getSelectedGovernanceRoomId();
+        if (!roomId || !conflictId) return;
+        const payload = await request(
+          `/api/personality/rooms/conflict/${encodeURIComponent(conflictId)}/resolve`,
+          'POST',
+          {
+            roomId,
+            personalityId: getAtmanPersonalityId(),
+          }
+        );
+        setAdminLog(payload);
+        await loadSocialGovernance();
+      }
+
+      async function loadOperatorAuditLog() {
+        const payload = await request('/api/admin/audit-log?limit=30');
+        document.getElementById('operatorAuditOutput').textContent =
+          JSON.stringify(payload, null, 2);
+      }
+
+      function updateAgentMethodOptions(selectedMethod = '') {
+        const agentName = document.getElementById('agentInvokeName').value;
+        const agent = specialistAgents.find(
+          (entry) => entry.name === agentName
+        );
+        const methods = (agent?.methods || []).map((method) => ({
+          value: method,
+          label: agent?.asyncMethods?.includes(method)
+            ? `${method} (async ready)`
+            : method,
+        }));
+        const preferredMethod =
+          selectedMethod || methods[0]?.value || agent?.methods?.[0] || '';
+
+        setSelectOptions(
+          'agentInvokeMethod',
+          methods,
+          'select method',
+          preferredMethod
+        );
+      }
+
+      function renderAgentJobs(payload = {}) {
+        const container = document.getElementById('agentJobList');
+        container.innerHTML = '';
+
+        (payload.jobs || []).forEach((job) => {
+          const item = document.createElement('div');
+          item.className = 'item';
+          item.dataset.agentJobId = job.id;
+          item.innerHTML = `
+            <strong>${job.agentName}.${job.method}</strong><br />
+            status=${job.status} | job=${job.id}<br />
+            created=${job.createdAt}
+          `;
+
+          if (job.status === 'queued' || job.status === 'running') {
+            const actions = document.createElement('div');
+            actions.className = 'mini-actions';
+            const cancelButton = document.createElement('button');
+            cancelButton.className = 'danger';
+            cancelButton.textContent = 'Cancel';
+            cancelButton.addEventListener('click', () =>
+              cancelAgentJob(job.id)
+            );
+            actions.appendChild(cancelButton);
+            item.appendChild(actions);
+          }
+
+          container.appendChild(item);
+        });
+      }
+
+      async function loadAgentPanel() {
+        const [catalogPayload, jobsPayload, auditPayload] = await Promise.all([
+          request('/api/admin/agents/catalog'),
+          request('/api/admin/agent/jobs?limit=20'),
+          request('/api/admin/audit-log?limit=20&type=agent'),
+        ]);
+        specialistAgents = catalogPayload.agents || [];
+        setSelectOptions(
+          'agentInvokeName',
+          specialistAgents.map((agent) => ({
+            value: agent.name,
+            label: agent.name,
+          })),
+          'select agent',
+          document.getElementById('agentInvokeName').value ||
+            specialistAgents[0]?.name ||
+            ''
+        );
+        updateAgentMethodOptions();
+        document.getElementById('agentCatalogOutput').textContent =
+          JSON.stringify(catalogPayload, null, 2);
+        document.getElementById('agentQueueOutput').textContent =
+          JSON.stringify(jobsPayload.queue || {}, null, 2);
+        document.getElementById('agentActivityOutput').textContent =
+          JSON.stringify(
+            {
+              jobs: jobsPayload.jobs || [],
+              ledger: jobsPayload.ledger || {},
+              audit: auditPayload,
+            },
+            null,
+            2
+          );
+        renderAgentJobs(jobsPayload);
+      }
+
+      async function runAgentTask() {
+        const agentName = document.getElementById('agentInvokeName').value;
+        const method = document.getElementById('agentInvokeMethod').value;
+        const wantsAsync = document.getElementById('agentInvokeAsync').checked;
+        let payload = {};
+        const rawPayload = document.getElementById('agentInvokePayload').value;
+
+        if (rawPayload.trim()) {
+          payload = JSON.parse(rawPayload);
+        }
+
+        const response = await request(
+          `/api/agent/${encodeURIComponent(agentName)}/${encodeURIComponent(method)}${wantsAsync ? '?async=true' : ''}`,
+          'POST',
+          payload
+        );
+        setAdminLog(response);
+        await loadAgentPanel();
+      }
+
+      async function cancelAgentJob(jobId) {
+        const payload = await request(
+          `/api/admin/agent/job/${encodeURIComponent(jobId)}`,
+          'DELETE'
+        );
+        setAdminLog(payload);
+        await loadAgentPanel();
       }
 
       function formatTraitPill(label, value) {
@@ -1579,6 +2781,27 @@ Beta test checklist:
           JSON.stringify(logs, null, 2);
       }
 
+      async function loadSandboxStatus() {
+        const [payload, logs] = await Promise.all([
+          request('/api/sandbox/status'),
+          request('/api/sandbox/logs?limit=40'),
+        ]);
+        document.getElementById('sandboxStatusOutput').textContent =
+          JSON.stringify(payload, null, 2);
+        document.getElementById('sandboxLogOutput').textContent =
+          JSON.stringify(logs, null, 2);
+      }
+
+      async function restartSandboxWorker(worker) {
+        const payload = await request(
+          `/api/sandbox/restart?worker=${encodeURIComponent(worker)}`,
+          'POST',
+          { worker }
+        );
+        setAdminLog(payload);
+        await loadSandboxStatus();
+      }
+
       function getAtmanPersonalityId() {
         return document.getElementById('atmanPersonalityId').value || 'default';
       }
@@ -1664,9 +2887,7 @@ Beta test checklist:
       async function startAtmanUltraMode() {
         const prompt = document.getElementById('atmanUltraPrompt').value.trim();
         if (!prompt) return;
-        const message = /^!ultra\b/i.test(prompt)
-          ? prompt
-          : `!ultra ${prompt}`;
+        const message = /^!ultra\b/i.test(prompt) ? prompt : `!ultra ${prompt}`;
         await sendAtmanUltraMessage(message);
       }
 
@@ -1737,10 +2958,40 @@ Beta test checklist:
         )
           ? previousValue
           : 'default';
+        const selectedPersonality = (payload.personalities || []).find(
+          (personality) => personality.id === select.value
+        );
+        applyAtmanMediaProfileFields(selectedPersonality || null);
         renderAtmanCharacterGarden(payload.personalities || []);
         populateAtmanSocialPeerOptions(payload.personalities || []);
         document.getElementById('atmanPersonalityOutput').textContent =
           JSON.stringify(payload, null, 2);
+      }
+
+      function applyAtmanMediaProfileFields(personality) {
+        const multimodal = personality?.multimodal || {};
+        const style = multimodal.style || {};
+        document.getElementById('atmanMediaVoice').value =
+          multimodal.ttsVoice || '';
+        document.getElementById('atmanAudioProvider').value =
+          multimodal.audioProvider || '';
+        document.getElementById('atmanImageProvider').value =
+          multimodal.imageProvider || '';
+        document.getElementById('atmanVideoProvider').value =
+          multimodal.videoProvider || '';
+        document.getElementById('atmanMediaPalette').value = Array.isArray(
+          style.palette
+        )
+          ? style.palette.join(', ')
+          : '';
+        document.getElementById('atmanMediaImageTone').value =
+          style.imageTone || '';
+        document.getElementById('atmanMediaVoiceTone').value =
+          style.voice || '';
+        document.getElementById('atmanMediaMusicGenre').value =
+          style.music?.genre || '';
+        document.getElementById('atmanMediaMusicTempo').value =
+          style.music?.tempo || 92;
       }
 
       async function generateAtmanNames() {
@@ -1864,6 +3115,26 @@ Beta test checklist:
               budgetPerDay: Number(
                 document.getElementById('atmanSchedulerBudget').value || 2
               ),
+              taskPlan: {
+                monteCarloSelfLearn: document.getElementById(
+                  'atmanSchedulerTaskMonteCarlo'
+                ).checked,
+                networkResearch: document.getElementById(
+                  'atmanSchedulerTaskResearch'
+                ).checked,
+                deepCycle: document.getElementById(
+                  'atmanSchedulerTaskDeepCycle'
+                ).checked,
+                architectureReview: document.getElementById(
+                  'atmanSchedulerTaskArchitecture'
+                ).checked,
+                observationReport: document.getElementById(
+                  'atmanSchedulerTaskObservationReport'
+                ).checked,
+                prompt:
+                  document.getElementById('atmanSchedulerTaskPrompt').value ||
+                  '',
+              },
             },
           },
         });
@@ -1899,6 +3170,21 @@ Beta test checklist:
             personality.scheduler.intervalMs || 3600000;
           document.getElementById('atmanSchedulerBudget').value =
             personality.scheduler.budgetPerDay ?? 2;
+          document.getElementById('atmanSchedulerTaskMonteCarlo').checked =
+            personality.scheduler.taskPlan?.monteCarloSelfLearn !== false;
+          document.getElementById('atmanSchedulerTaskResearch').checked =
+            Boolean(personality.scheduler.taskPlan?.networkResearch);
+          document.getElementById('atmanSchedulerTaskDeepCycle').checked =
+            Boolean(personality.scheduler.taskPlan?.deepCycle);
+          document.getElementById('atmanSchedulerTaskArchitecture').checked =
+            Boolean(personality.scheduler.taskPlan?.architectureReview);
+          document.getElementById(
+            'atmanSchedulerTaskObservationReport'
+          ).checked = Boolean(
+            personality.scheduler.taskPlan?.observationReport
+          );
+          document.getElementById('atmanSchedulerTaskPrompt').value =
+            personality.scheduler.taskPlan?.prompt || '';
         }
         document.getElementById('atmanSchedulerOutput').textContent =
           JSON.stringify(payload, null, 2);
@@ -1914,6 +3200,24 @@ Beta test checklist:
           budgetPerDay: Number(
             document.getElementById('atmanSchedulerBudget').value || 2
           ),
+          taskPlan: {
+            monteCarloSelfLearn: document.getElementById(
+              'atmanSchedulerTaskMonteCarlo'
+            ).checked,
+            networkResearch: document.getElementById(
+              'atmanSchedulerTaskResearch'
+            ).checked,
+            deepCycle: document.getElementById('atmanSchedulerTaskDeepCycle')
+              .checked,
+            architectureReview: document.getElementById(
+              'atmanSchedulerTaskArchitecture'
+            ).checked,
+            observationReport: document.getElementById(
+              'atmanSchedulerTaskObservationReport'
+            ).checked,
+            prompt:
+              document.getElementById('atmanSchedulerTaskPrompt').value || '',
+          },
           resetSchedule: true,
         });
         setAdminLog(payload);
@@ -1926,11 +3230,88 @@ Beta test checklist:
           personalityId: getAtmanPersonalityId(),
           topic: document.getElementById('atmanSelfLearnTopic').value || null,
           rollouts: Number(document.getElementById('atmanRollouts').value || 4),
+          taskPlan: {
+            monteCarloSelfLearn: document.getElementById(
+              'atmanSchedulerTaskMonteCarlo'
+            ).checked,
+            networkResearch: document.getElementById(
+              'atmanSchedulerTaskResearch'
+            ).checked,
+            deepCycle: document.getElementById('atmanSchedulerTaskDeepCycle')
+              .checked,
+            architectureReview: document.getElementById(
+              'atmanSchedulerTaskArchitecture'
+            ).checked,
+            observationReport: document.getElementById(
+              'atmanSchedulerTaskObservationReport'
+            ).checked,
+            prompt:
+              document.getElementById('atmanSchedulerTaskPrompt').value || '',
+          },
         });
         setAdminLog(payload);
         document.getElementById('atmanSchedulerOutput').textContent =
           JSON.stringify(payload, null, 2);
         await loadAtmanWorkspace();
+      }
+
+      async function loadAtmanObservationStatus() {
+        const payload = await request(
+          withAtmanPersonality('/api/atman/observe/status')
+        );
+        document.getElementById('atmanObservationStatusOutput').textContent =
+          JSON.stringify(payload, null, 2);
+      }
+
+      async function setAtmanObservation(action) {
+        const payload = await request('/api/atman/observe/control', 'POST', {
+          personalityId: getAtmanPersonalityId(),
+          action,
+        });
+        setAdminLog(payload);
+        document.getElementById('atmanObservationStatusOutput').textContent =
+          JSON.stringify(payload, null, 2);
+      }
+
+      async function captureAtmanObservationSample() {
+        const payload = await request('/api/atman/observe/control', 'POST', {
+          personalityId: getAtmanPersonalityId(),
+          action: 'capture-sample',
+          window: {
+            app: 'VS Code',
+            title:
+              document.getElementById('atmanSelfLearnTopic').value ||
+              'Pantheon observation sample',
+            durationMs: 1400,
+          },
+          typing: {
+            app: 'VS Code',
+            burstLength: 22,
+            idleMs: 360,
+            correctionRate: 0.06,
+          },
+        });
+        setAdminLog(payload);
+        document.getElementById('atmanObservationStatusOutput').textContent =
+          JSON.stringify(payload, null, 2);
+      }
+
+      async function loadAtmanObservationReport() {
+        const payload = await request(
+          withAtmanPersonality('/api/atman/observe/report')
+        );
+        setAdminLog(payload);
+        document.getElementById('atmanObservationReportOutput').textContent =
+          JSON.stringify(payload, null, 2);
+      }
+
+      async function loadAtmanObservationData() {
+        const payload = await request(
+          withAtmanPersonality('/api/atman/observe/data')
+        );
+        setAdminLog(payload);
+        document.getElementById('atmanObservationReportOutput').textContent =
+          JSON.stringify(payload, null, 2);
       }
 
       async function loadAtmanSocialMap() {
@@ -1988,6 +3369,34 @@ Beta test checklist:
               document.getElementById('atmanMediaVoice').value || undefined,
             description:
               document.getElementById('atmanMediaText').value || undefined,
+            audioProvider:
+              document.getElementById('atmanAudioProvider').value || undefined,
+            imageProvider:
+              document.getElementById('atmanImageProvider').value || undefined,
+            videoProvider:
+              document.getElementById('atmanVideoProvider').value || undefined,
+            style: {
+              palette: (
+                document.getElementById('atmanMediaPalette').value || ''
+              )
+                .split(',')
+                .map((entry) => entry.trim())
+                .filter(Boolean),
+              imageTone:
+                document.getElementById('atmanMediaImageTone').value ||
+                undefined,
+              voice:
+                document.getElementById('atmanMediaVoiceTone').value ||
+                undefined,
+              music: {
+                genre:
+                  document.getElementById('atmanMediaMusicGenre').value ||
+                  undefined,
+                tempo: Number(
+                  document.getElementById('atmanMediaMusicTempo').value || 92
+                ),
+              },
+            },
           },
         });
         setAdminLog(payload);
@@ -2121,6 +3530,7 @@ Beta test checklist:
           loadAtmanLogs(),
           loadAtmanCheckpoints(),
           loadAtmanSchedulerStatus(),
+          loadAtmanObservationStatus(),
           loadAtmanSocialMap(),
           loadAtmanMediaStatus(),
         ]);
@@ -2842,7 +4252,9 @@ Beta test checklist:
       document
         .getElementById('bridgeAutoStart')
         .addEventListener('change', persistBridgeAutoStartPreference);
+      window.addEventListener('beforeunload', disconnectSocialRoom);
       loadBridgeAutoStartPreference();
+      refreshAdminAuthStatus();
       renderBridgeStarterPrompts();
       setAdminLog(`API: ${apiBase}`);
       updateControlEditorHints();
@@ -2851,7 +4263,10 @@ Beta test checklist:
         refreshStatus(),
         refreshCheckpoints(),
         refreshMetrics(),
+        loadAgentPanel(),
+        loadOperatorAuditLog(),
         loadNetSurferStatus(),
+        loadSandboxStatus(),
         loadAtmanTemplates(),
         loadAtmanPersonalities(),
         loadAtmanWorkspace(),
@@ -2860,6 +4275,8 @@ Beta test checklist:
         loadBridgeStatus(),
         loadAppBotStatus(),
         loadTelegramStatus(),
+        loadSocialRooms(),
+        loadSocialGovernance(),
       ]).catch((error) => {
         setAdminLog(error.message);
       });

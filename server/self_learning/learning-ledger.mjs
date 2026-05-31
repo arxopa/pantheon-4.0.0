@@ -22,6 +22,7 @@ function createInitialLedger() {
     feedbackGradients: [],
     validationIncidents: [],
     atmanEvents: [],
+    agentEvents: [],
     learningControl: {
       currentResonance: null,
       resonanceState: 'normal',
@@ -48,6 +49,8 @@ function createInitialLedger() {
     navigationRuns: [],
     netsurferRuns: [],
     benchmarkRuns: [],
+    socialExchanges: [],
+    sharedContextEvents: [],
   };
 }
 
@@ -72,15 +75,20 @@ function dedupeValues(values, maxEntries) {
 }
 
 function normalizeText(value) {
-  return String(value ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function normalizeKeywords(keywords) {
-  return [...new Set(
-    (keywords ?? [])
-      .map((keyword) => normalizeText(keyword))
-      .filter((keyword) => keyword.length > 2),
-  )];
+  return [
+    ...new Set(
+      (keywords ?? [])
+        .map((keyword) => normalizeText(keyword))
+        .filter((keyword) => keyword.length > 2)
+    ),
+  ];
 }
 
 export class LearningLedger {
@@ -98,6 +106,9 @@ export class LearningLedger {
     this.maxInspectorActions = options.maxInspectorActions ?? 120;
     this.maxProcessedFeedbackIds = options.maxProcessedFeedbackIds ?? 300;
     this.maxAtmanEvents = options.maxAtmanEvents ?? 240;
+    this.maxAgentEvents = options.maxAgentEvents ?? 240;
+    this.maxSocialExchanges = options.maxSocialExchanges ?? 180;
+    this.maxSharedContextEvents = options.maxSharedContextEvents ?? 180;
     this.state = createInitialLedger();
   }
 
@@ -111,7 +122,12 @@ export class LearningLedger {
         ...JSON.parse(raw),
       };
     } catch (error) {
-      if (error && typeof error === 'object' && 'code' in error && error.code !== 'ENOENT') {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code !== 'ENOENT'
+      ) {
         throw error;
       }
 
@@ -124,11 +140,17 @@ export class LearningLedger {
   async flush() {
     this.pruneExpiredFacts();
     this.state.lastUpdatedAt = new Date().toISOString();
-    await writeFile(this.ledgerPath, `${JSON.stringify(this.state, null, 2)}\n`, 'utf8');
+    await writeFile(
+      this.ledgerPath,
+      `${JSON.stringify(this.state, null, 2)}\n`,
+      'utf8'
+    );
   }
 
   pruneExpiredFacts(now = Date.now()) {
-    this.state.facts = (this.state.facts ?? []).filter((fact) => fact.expiresAt > now);
+    this.state.facts = (this.state.facts ?? []).filter(
+      (fact) => fact.expiresAt > now
+    );
   }
 
   async storeFact(fact) {
@@ -139,7 +161,9 @@ export class LearningLedger {
       createdAt: new Date(now).toISOString(),
       key: String(fact.key ?? '').trim(),
       value: String(fact.value ?? '').trim(),
-      score: Number(Math.max(0, Math.min(1, Number(fact.score ?? 1))).toFixed(2)),
+      score: Number(
+        Math.max(0, Math.min(1, Number(fact.score ?? 1))).toFixed(2)
+      ),
       source: fact.source ?? 'manual-fact',
       claimType: fact.claimType ?? 'fact',
       provenance: fact.provenance ?? 'manual',
@@ -149,7 +173,10 @@ export class LearningLedger {
     };
 
     this.pruneExpiredFacts(now);
-    this.state.facts = dedupeById([...this.state.facts, nextFact], this.maxFacts);
+    this.state.facts = dedupeById(
+      [...this.state.facts, nextFact],
+      this.maxFacts
+    );
     await this.flush();
     return nextFact;
   }
@@ -171,9 +198,14 @@ export class LearningLedger {
       .filter((fact) => {
         const key = normalizeText(fact.key);
         const value = normalizeText(fact.value);
-        return normalizedKeywords.some((keyword) => key.includes(keyword) || value.includes(keyword));
+        return normalizedKeywords.some(
+          (keyword) => key.includes(keyword) || value.includes(keyword)
+        );
       })
-      .sort((left, right) => right.score - left.score || right.expiresAt - left.expiresAt)
+      .sort(
+        (left, right) =>
+          right.score - left.score || right.expiresAt - left.expiresAt
+      )
       .slice(0, limit);
   }
 
@@ -208,11 +240,11 @@ export class LearningLedger {
 
     this.state.memoryShards = dedupeById(
       [...this.state.memoryShards, ...report.memoryShards],
-      this.maxMemoryShards,
+      this.maxMemoryShards
     );
     this.state.errorJournal = dedupeById(
       [...this.state.errorJournal, ...report.errorJournal],
-      this.maxJournalEntries,
+      this.maxJournalEntries
     );
     await this.flush();
     return this.state;
@@ -234,11 +266,11 @@ export class LearningLedger {
 
     this.state.memoryShards = dedupeById(
       [...this.state.memoryShards, ...report.memoryShards],
-      this.maxMemoryShards,
+      this.maxMemoryShards
     );
     this.state.errorJournal = dedupeById(
       [...this.state.errorJournal, ...report.errorJournal],
-      this.maxJournalEntries,
+      this.maxJournalEntries
     );
     await this.flush();
     return this.state;
@@ -291,13 +323,21 @@ export class LearningLedger {
   }
 
   getLastGoodCheckpoint(minResonance = 0.7) {
-    return [...(this.state.checkpointSnapshots ?? [])]
-      .reverse()
-      .find((checkpoint) => checkpoint.rollbackReady && (checkpoint.resonanceScore ?? 0) >= minResonance) ?? null;
+    return (
+      [...(this.state.checkpointSnapshots ?? [])]
+        .reverse()
+        .find(
+          (checkpoint) =>
+            checkpoint.rollbackReady &&
+            (checkpoint.resonanceScore ?? 0) >= minResonance
+        ) ?? null
+    );
   }
 
   async restoreCheckpoint(checkpointId) {
-    const checkpoint = (this.state.checkpointSnapshots ?? []).find((item) => item.id === checkpointId);
+    const checkpoint = (this.state.checkpointSnapshots ?? []).find(
+      (item) => item.id === checkpointId
+    );
 
     if (!checkpoint) {
       return null;
@@ -305,15 +345,18 @@ export class LearningLedger {
 
     this.state.memoryShards = checkpoint.learningState.memoryShards ?? [];
     this.state.facts = checkpoint.learningState.facts ?? [];
-    this.state.feedbackGradients = checkpoint.learningState.feedbackGradients ?? [];
+    this.state.feedbackGradients =
+      checkpoint.learningState.feedbackGradients ?? [];
     this.state.validationIncidents = dedupeById(
       [
         ...(checkpoint.learningState.validationIncidents ?? []),
         ...(this.state.validationIncidents ?? []),
       ],
-      this.maxValidationIncidents,
+      this.maxValidationIncidents
     );
-    this.state.feedbackProcessing = checkpoint.learningState.feedbackProcessing ?? createInitialLedger().feedbackProcessing;
+    this.state.feedbackProcessing =
+      checkpoint.learningState.feedbackProcessing ??
+      createInitialLedger().feedbackProcessing;
     this.state.learningControl = {
       ...this.state.learningControl,
       lastRollbackAt: new Date().toISOString(),
@@ -331,15 +374,22 @@ export class LearningLedger {
       ...feedback,
     };
 
-    this.state.feedbackEvents = [...this.state.feedbackEvents, feedbackEvent].slice(-100);
+    this.state.feedbackEvents = [
+      ...this.state.feedbackEvents,
+      feedbackEvent,
+    ].slice(-100);
 
     await this.flush();
     return feedbackEvent;
   }
 
   getUnprocessedFeedbackEvents() {
-    const processedIds = new Set(this.state.feedbackProcessing.processedFeedbackIds ?? []);
-    return this.state.feedbackEvents.filter((event) => !processedIds.has(event.id));
+    const processedIds = new Set(
+      this.state.feedbackProcessing.processedFeedbackIds ?? []
+    );
+    return this.state.feedbackEvents.filter(
+      (event) => !processedIds.has(event.id)
+    );
   }
 
   async recordFeedbackGradients(gradients, metadata = {}) {
@@ -354,15 +404,17 @@ export class LearningLedger {
           ...gradient,
         })),
       ],
-      this.maxFeedbackGradients,
+      this.maxFeedbackGradients
     );
     this.state.feedbackProcessing = {
       processedFeedbackIds: dedupeValues(
         [
           ...(this.state.feedbackProcessing.processedFeedbackIds ?? []),
-          ...gradients.map((gradient) => gradient.feedbackEventId).filter(Boolean),
+          ...gradients
+            .map((gradient) => gradient.feedbackEventId)
+            .filter(Boolean),
         ],
-        this.maxProcessedFeedbackIds,
+        this.maxProcessedFeedbackIds
       ),
       lastProcessedAt: metadata.processedAt ?? new Date().toISOString(),
       lastAppliedAt: this.state.feedbackProcessing.lastAppliedAt ?? null,
@@ -373,29 +425,39 @@ export class LearningLedger {
   }
 
   getPendingFeedbackGradients() {
-    return this.state.feedbackGradients.filter((gradient) => gradient.applicationStatus === 'pending');
+    return this.state.feedbackGradients.filter(
+      (gradient) => gradient.applicationStatus === 'pending'
+    );
   }
 
   async applyFeedbackGradientDecisions(decisions, metadata = {}) {
-    const decisionsById = new Map(decisions.map((decision) => [decision.id, decision]));
+    const decisionsById = new Map(
+      decisions.map((decision) => [decision.id, decision])
+    );
 
-    this.state.feedbackGradients = this.state.feedbackGradients.map((gradient) => {
-      const decision = decisionsById.get(gradient.id);
+    this.state.feedbackGradients = this.state.feedbackGradients.map(
+      (gradient) => {
+        const decision = decisionsById.get(gradient.id);
 
-      if (!decision) {
-        return gradient;
+        if (!decision) {
+          return gradient;
+        }
+
+        const applied = decision.applicationStatus === 'applied';
+
+        return {
+          ...gradient,
+          applied,
+          appliedAt: applied
+            ? (decision.appliedAt ??
+              metadata.appliedAt ??
+              new Date().toISOString())
+            : null,
+          applicationStatus: decision.applicationStatus,
+          decisionReason: decision.decisionReason,
+        };
       }
-
-      const applied = decision.applicationStatus === 'applied';
-
-      return {
-        ...gradient,
-        applied,
-        appliedAt: applied ? decision.appliedAt ?? metadata.appliedAt ?? new Date().toISOString() : null,
-        applicationStatus: decision.applicationStatus,
-        decisionReason: decision.decisionReason,
-      };
-    });
+    );
 
     this.state.feedbackProcessing = {
       ...this.state.feedbackProcessing,
@@ -410,7 +472,7 @@ export class LearningLedger {
     const beforeCount = this.state.feedbackGradients.length;
 
     this.state.feedbackGradients = this.state.feedbackGradients.filter(
-      (gradient) => gradient.applicationStatus !== 'pending',
+      (gradient) => gradient.applicationStatus !== 'pending'
     );
 
     this.state.feedbackProcessing = {
@@ -494,7 +556,9 @@ export class LearningLedger {
   }
 
   async recordNetSurferRun(run) {
-    this.state.netsurferRuns = [...(this.state.netsurferRuns ?? []), run].slice(-40);
+    this.state.netsurferRuns = [...(this.state.netsurferRuns ?? []), run].slice(
+      -40
+    );
     await this.flush();
     return this.state;
   }
@@ -528,18 +592,119 @@ export class LearningLedger {
     return this.state;
   }
 
+  async recordAgentEvent(event) {
+    this.state.agentEvents = dedupeById(
+      [
+        ...(this.state.agentEvents ?? []),
+        {
+          id: event.id ?? `agent-event-${Date.now()}`,
+          createdAt: event.createdAt ?? new Date().toISOString(),
+          kind: event.kind ?? 'agent-call',
+          personalityId: event.personalityId ?? null,
+          userId: event.userId ?? null,
+          agentName: event.agentName ?? null,
+          method: event.method ?? null,
+          jobId: event.jobId ?? null,
+          status: event.status ?? null,
+          trigger: event.trigger ?? null,
+          payload: event.payload ?? null,
+        },
+      ],
+      this.maxAgentEvents
+    );
+    await this.flush();
+    return this.state;
+  }
+
+  async recordSocialExchange(exchange) {
+    this.state.socialExchanges = dedupeById(
+      [
+        ...(this.state.socialExchanges ?? []),
+        {
+          id: exchange.id ?? `social-exchange-${Date.now()}`,
+          createdAt: exchange.createdAt ?? new Date().toISOString(),
+          ...exchange,
+        },
+      ],
+      this.maxSocialExchanges
+    );
+    await this.flush();
+    return this.state;
+  }
+
+  async recordSharedContextEvent(event) {
+    this.state.sharedContextEvents = dedupeById(
+      [
+        ...(this.state.sharedContextEvents ?? []),
+        {
+          id: event.id ?? `shared-context-${Date.now()}`,
+          createdAt: event.createdAt ?? new Date().toISOString(),
+          ...event,
+        },
+      ],
+      this.maxSharedContextEvents
+    );
+    await this.flush();
+    return this.state;
+  }
+
   getAtmanEvents(options = {}) {
     const personalityId = options.personalityId
       ? String(options.personalityId).trim().toLowerCase()
       : null;
     const kind = options.kind ? String(options.kind).trim() : null;
     const limit = Math.max(1, Math.min(100, Number(options.limit ?? 20) || 20));
+    const stickyKinds = new Set([
+      'personality-cloned',
+      'personality-self-learned',
+      'ethics-manually-configured',
+    ]);
     const events = (this.state.atmanEvents ?? []).filter((entry) => {
-      if (personalityId && String(entry.personalityId ?? '').toLowerCase() !== personalityId) {
+      if (
+        personalityId &&
+        String(entry.personalityId ?? '').toLowerCase() !== personalityId
+      ) {
         return false;
       }
 
       if (kind && entry.kind !== kind) {
+        return false;
+      }
+
+      return true;
+    });
+
+    const recentEvents = events.slice(-limit);
+    const preservedEvents =
+      personalityId && !kind
+        ? events.filter((entry) => stickyKinds.has(entry.kind))
+        : [];
+    const selectedEvents = [...recentEvents, ...preservedEvents].filter(
+      (entry, index, collection) =>
+        collection.findIndex((candidate) => candidate.id === entry.id) === index
+    );
+
+    return {
+      total: events.length,
+      events: selectedEvents.reverse(),
+    };
+  }
+
+  getAgentEvents(options = {}) {
+    const agentName = options.agentName
+      ? String(options.agentName).trim().toLowerCase()
+      : null;
+    const status = options.status ? String(options.status).trim() : null;
+    const limit = Math.max(1, Math.min(100, Number(options.limit ?? 20) || 20));
+    const events = (this.state.agentEvents ?? []).filter((entry) => {
+      if (
+        agentName &&
+        String(entry.agentName ?? '').toLowerCase() !== agentName
+      ) {
+        return false;
+      }
+
+      if (status && entry.status !== status) {
         return false;
       }
 
@@ -554,16 +719,40 @@ export class LearningLedger {
 
   getSnapshot() {
     this.pruneExpiredFacts();
-    const positiveFeedbackCount = this.state.feedbackEvents.filter((event) => event.sentiment === 'positive').length;
-    const appliedFeedbackGradientCount = this.state.feedbackGradients.filter((gradient) => gradient.applicationStatus === 'applied').length;
-    const pendingFeedbackGradientCount = this.state.feedbackGradients.filter((gradient) => gradient.applicationStatus === 'pending').length;
-    const validationFailureCount = this.state.validationRuns.filter((run) => run.verdict !== 'pass').length;
-    const validationAverageScore = this.state.validationRuns.length > 0
-      ? Number((this.state.validationRuns.reduce((sum, run) => sum + run.score, 0) / this.state.validationRuns.length).toFixed(2))
-      : 0;
-    const benchmarkAverageScore = this.state.benchmarkRuns.length > 0
-      ? Number((this.state.benchmarkRuns.reduce((sum, run) => sum + run.score, 0) / this.state.benchmarkRuns.length).toFixed(2))
-      : 0;
+    const positiveFeedbackCount = this.state.feedbackEvents.filter(
+      (event) => event.sentiment === 'positive'
+    ).length;
+    const appliedFeedbackGradientCount = this.state.feedbackGradients.filter(
+      (gradient) => gradient.applicationStatus === 'applied'
+    ).length;
+    const pendingFeedbackGradientCount = this.state.feedbackGradients.filter(
+      (gradient) => gradient.applicationStatus === 'pending'
+    ).length;
+    const validationFailureCount = this.state.validationRuns.filter(
+      (run) => run.verdict !== 'pass'
+    ).length;
+    const validationAverageScore =
+      this.state.validationRuns.length > 0
+        ? Number(
+            (
+              this.state.validationRuns.reduce(
+                (sum, run) => sum + run.score,
+                0
+              ) / this.state.validationRuns.length
+            ).toFixed(2)
+          )
+        : 0;
+    const benchmarkAverageScore =
+      this.state.benchmarkRuns.length > 0
+        ? Number(
+            (
+              this.state.benchmarkRuns.reduce(
+                (sum, run) => sum + run.score,
+                0
+              ) / this.state.benchmarkRuns.length
+            ).toFixed(2)
+          )
+        : 0;
 
     return {
       ...this.state,
@@ -578,9 +767,14 @@ export class LearningLedger {
         checkpointSnapshotCount: this.state.checkpointSnapshots.length,
         resonanceEventCount: this.state.resonanceEvents.length,
         feedbackCount: this.state.feedbackEvents.length,
-        positiveFeedbackRatio: this.state.feedbackEvents.length > 0
-          ? Number((positiveFeedbackCount / this.state.feedbackEvents.length).toFixed(2))
-          : 0,
+        positiveFeedbackRatio:
+          this.state.feedbackEvents.length > 0
+            ? Number(
+                (
+                  positiveFeedbackCount / this.state.feedbackEvents.length
+                ).toFixed(2)
+              )
+            : 0,
         feedbackGradientCount: this.state.feedbackGradients.length,
         pendingFeedbackGradientCount,
         appliedFeedbackGradientCount,
@@ -593,14 +787,22 @@ export class LearningLedger {
         benchmarkRunCount: this.state.benchmarkRuns.length,
         benchmarkAverageScore,
         atmanEventCount: (this.state.atmanEvents ?? []).length,
-        learningPaused: Boolean(this.state.learningControl.pausedUntil && this.state.learningControl.pausedUntil > Date.now()),
-        manualLearningPaused: Boolean(this.state.learningControl.manualLearningPaused),
+        agentEventCount: (this.state.agentEvents ?? []).length,
+        socialExchangeCount: (this.state.socialExchanges ?? []).length,
+        sharedContextEventCount: (this.state.sharedContextEvents ?? []).length,
+        learningPaused: Boolean(
+          this.state.learningControl.pausedUntil &&
+          this.state.learningControl.pausedUntil > Date.now()
+        ),
+        manualLearningPaused: Boolean(
+          this.state.learningControl.manualLearningPaused
+        ),
         testSuiteBlocked: Boolean(this.state.learningControl.testSuiteBlocked),
         learningBlocked: Boolean(
-          this.state.learningControl.manualLearningPaused
-            ||
-          (this.state.learningControl.pausedUntil && this.state.learningControl.pausedUntil > Date.now())
-            || this.state.learningControl.testSuiteBlocked,
+          this.state.learningControl.manualLearningPaused ||
+          (this.state.learningControl.pausedUntil &&
+            this.state.learningControl.pausedUntil > Date.now()) ||
+          this.state.learningControl.testSuiteBlocked
         ),
         inspectorActionCount: this.state.inspectorActions.length,
       },

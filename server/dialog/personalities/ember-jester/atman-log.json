@@ -1028,5 +1028,437 @@
     "messagePreview": "Бета-нагрузка round=1 slot=0: расскажи кратко, что тебе сейчас интересно.",
     "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
     "source": "stub"
+  },
+  {
+    "id": "atman-log-1777713155916",
+    "createdAt": "2026-05-02T09:12:35.916Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777713257016",
+    "createdAt": "2026-05-02T09:14:17.017Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "25 малоизвестных научных фактов, которые могут изменить ваш взгляд на мир Актеры Кино База знаний Тесты и викторины Статьи Факты Лайфхак Фотографии Дизайн полезные советы Животные полезно знать законо"
+  },
+  {
+    "id": "atman-log-1777713257019",
+    "createdAt": "2026-05-02T09:14:17.019Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777715219613",
+    "createdAt": "2026-05-02T09:46:59.613Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777715370800",
+    "createdAt": "2026-05-02T09:49:30.800Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "25 малоизвестных научных фактов, которые могут изменить ваш взгляд на мир Актеры Кино База знаний Тесты и викторины Статьи Факты Лайфхак Фотографии Дизайн полезные советы Животные полезно знать законо"
+  },
+  {
+    "id": "atman-log-1777715370801",
+    "createdAt": "2026-05-02T09:49:30.801Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777715443771",
+    "createdAt": "2026-05-02T09:50:43.771Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777715572516",
+    "createdAt": "2026-05-02T09:52:52.516Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "25 малоизвестных научных фактов, которые могут изменить ваш взгляд на мир Актеры Кино База знаний Тесты и викторины Статьи Факты Лайфхак Фотографии Дизайн полезные советы Животные полезно знать законо"
+  },
+  {
+    "id": "atman-log-1777715572517",
+    "createdAt": "2026-05-02T09:52:52.517Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777715608127",
+    "createdAt": "2026-05-02T09:53:28.127Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777715734850",
+    "createdAt": "2026-05-02T09:55:34.850Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Краткие интересные факты: 50+ впечатляющих мелочей о мире - Vkurse Перейти к содержимому Vkurse Основное меню Vkurse Человек Наука и природа Технологии, техника и гаджеты Космос Новости Поиск: Домашня"
+  },
+  {
+    "id": "atman-log-1777715734851",
+    "createdAt": "2026-05-02T09:55:34.851Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777715875151",
+    "createdAt": "2026-05-02T09:57:55.151Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777716005627",
+    "createdAt": "2026-05-02T10:00:05.627Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Краткие интересные факты: 50+ впечатляющих мелочей о мире - Vkurse Перейти к содержимому Vkurse Основное меню Vkurse Человек Наука и природа Технологии, техника и гаджеты Космос Новости Поиск: Домашня"
+  },
+  {
+    "id": "atman-log-1777716005628",
+    "createdAt": "2026-05-02T10:00:05.628Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777716789555",
+    "createdAt": "2026-05-02T10:13:09.555Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777716934265",
+    "createdAt": "2026-05-02T10:15:34.265Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "25 малоизвестных научных фактов, которые могут изменить ваш взгляд на мир Актеры Кино База знаний Тесты и викторины Статьи Факты Лайфхак Фотографии Дизайн полезные советы Животные полезно знать законо"
+  },
+  {
+    "id": "atman-log-1777716934266",
+    "createdAt": "2026-05-02T10:15:34.266Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777717440630",
+    "createdAt": "2026-05-02T10:24:00.630Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777717547888",
+    "createdAt": "2026-05-02T10:25:47.888Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Внешнее подтверждение временно недоступно. Зафиксирована безопасная обучающая гипотеза по теме мир: Найди в интернете простое объяснение темы мир для маленького ребенка.. Источник: Fallback evidence f"
+  },
+  {
+    "id": "atman-log-1777717547892",
+    "createdAt": "2026-05-02T10:25:47.892Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди в интернете простое объяснение темы мир для маленького ребенка\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777717614427",
+    "createdAt": "2026-05-02T10:26:54.427Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777717750591",
+    "createdAt": "2026-05-02T10:29:10.591Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "25 малоизвестных научных фактов, которые могут изменить ваш взгляд на мир Актеры Кино База знаний Тесты и викторины Статьи Факты Лайфхак Фотографии Дизайн полезные советы Животные полезно знать законо"
+  },
+  {
+    "id": "atman-log-1777717750592",
+    "createdAt": "2026-05-02T10:29:10.592Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777718783648",
+    "createdAt": "2026-05-02T10:46:23.648Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777718929534",
+    "createdAt": "2026-05-02T10:48:49.534Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777718934786",
+    "createdAt": "2026-05-02T10:48:54.786Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Внешнее подтверждение временно недоступно. Зафиксирована безопасная обучающая гипотеза по теме мир: Найди 1 новый понятный факт о теме мир с источником.. Источник: Fallback evidence for мир."
+  },
+  {
+    "id": "atman-log-1777718934787",
+    "createdAt": "2026-05-02T10:48:54.787Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777719024023",
+    "createdAt": "2026-05-02T10:50:24.023Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777719176517",
+    "createdAt": "2026-05-02T10:52:56.517Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "65 интересных фактов о мире Актуально В Кронштадте почтили память Алексея Пиманова на Пасхальном... Три года в России: потерял ли «вау-эффект» EXEED... Axios: Израиль тайно развернул «Железный купол» "
+  },
+  {
+    "id": "atman-log-1777719176518",
+    "createdAt": "2026-05-02T10:52:56.518Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777728220914",
+    "createdAt": "2026-05-02T13:23:40.914Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728408764",
+    "createdAt": "2026-05-02T13:26:48.764Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "25 малоизвестных научных фактов, которые могут изменить ваш взгляд на мир Актеры Кино База знаний Тесты и викторины Статьи Факты Лайфхак Фотографии Дизайн полезные советы Животные полезно знать законо"
+  },
+  {
+    "id": "atman-log-1777728408764",
+    "createdAt": "2026-05-02T13:26:48.764Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777729730444",
+    "createdAt": "2026-05-02T13:48:50.444Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777729891280",
+    "createdAt": "2026-05-02T13:51:31.280Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777730069199",
+    "createdAt": "2026-05-02T13:54:29.199Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "25 малоизвестных научных фактов, которые могут изменить ваш взгляд на мир Актеры Кино База знаний Тесты и викторины Статьи Факты Лайфхак Фотографии Дизайн полезные советы Животные полезно знать законо"
+  },
+  {
+    "id": "atman-log-1777730069200",
+    "createdAt": "2026-05-02T13:54:29.200Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777730252467",
+    "createdAt": "2026-05-02T13:57:32.467Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777730406667",
+    "createdAt": "2026-05-02T14:00:06.667Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777839359340",
+    "createdAt": "2026-05-03T20:15:59.340Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "65 интересных фактов о мире Актуально Швеция задержала очередной танкер из-за подозрений в связях... Морская пехота США планирует использовать беспилотные вертолеты, способные... Личные тайны Алексея "
+  },
+  {
+    "id": "atman-log-1777839359341",
+    "createdAt": "2026-05-03T20:15:59.341Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777839418678",
+    "createdAt": "2026-05-03T20:16:58.678Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Что такое мир и можно ли ему научить? | Курьер ЮНЕСКО Перейти к основному содержанию Курьер ЮНЕСКО Быстрые ссылки Быстрые ссылки Курьер ЮНЕСКО go to www.unesco.org Search all UNESCO Закрыть News & Eve"
+  },
+  {
+    "id": "atman-log-1777839418679",
+    "createdAt": "2026-05-03T20:16:58.679Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Ищи в интернете короткое и точное объяснение темы мир для обучения ребенка\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1779599676060",
+    "createdAt": "2026-05-24T05:14:36.060Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Источник света — это тело, которое излучает свет. Источники света можно разделить на естественные и искусственные. К естественным источникам света относятся: Солнце, звёзды, атмосферные разряды, а так"
+  },
+  {
+    "id": "atman-log-1779599676062",
+    "createdAt": "2026-05-24T05:14:36.062Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме мир с источником\" for ember-jester.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1779599897814",
+    "createdAt": "2026-05-24T05:18:17.814Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про мир?",
+    "responsePreview": "Внешнее подтверждение временно недоступно. Зафиксирована безопасная обучающая гипотеза по теме мир: Проведи нет серфинг по теме мир и выбери одно безопасное объяснение.. Источник: Fallback evidence fo"
+  },
+  {
+    "id": "atman-log-1779599897815",
+    "createdAt": "2026-05-24T05:18:17.815Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Проведи нет серфинг по теме мир и выбери одно безопасное объяснение\" for ember-jester.",
+    "source": "monte-carlo-web"
   }
 ]

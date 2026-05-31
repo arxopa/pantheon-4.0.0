@@ -44,7 +44,9 @@ export function runBenchmarkSuite(agent) {
     };
   });
 
-  const score = Number((cases.reduce((sum, item) => sum + item.score, 0) / cases.length).toFixed(2));
+  const score = Number(
+    (cases.reduce((sum, item) => sum + item.score, 0) / cases.length).toFixed(2)
+  );
 
   return {
     id: `benchmark-${Date.now()}`,

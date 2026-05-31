@@ -6,7 +6,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultTestSuitePath = path.join(__dirname, 'data', 'test-suite.json');
 
 function normalizeText(value) {
-  return String(value ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function tokenize(value) {
@@ -31,7 +34,9 @@ function overlapScore(left, right) {
     }
   }
 
-  return Number((matches / Math.max(leftTokens.size, rightTokens.size)).toFixed(2));
+  return Number(
+    (matches / Math.max(leftTokens.size, rightTokens.size)).toFixed(2)
+  );
 }
 
 function createDefaultTests() {
@@ -44,7 +49,9 @@ export class PantheonTestSuite {
     this.executeAgentTurn = options.executeAgentTurn;
     this.testSuitePath = options.testSuitePath ?? defaultTestSuitePath;
     this.accuracyThreshold = Number(options.accuracyThreshold ?? 0.7);
-    this.checkIntervalMs = Number(options.checkIntervalMs ?? 24 * 60 * 60 * 1000);
+    this.checkIntervalMs = Number(
+      options.checkIntervalMs ?? 24 * 60 * 60 * 1000
+    );
     this.tests = [];
   }
 
@@ -55,7 +62,12 @@ export class PantheonTestSuite {
       const raw = await readFile(this.testSuitePath, 'utf8');
       this.tests = JSON.parse(raw);
     } catch (error) {
-      if (error && typeof error === 'object' && 'code' in error && error.code !== 'ENOENT') {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code !== 'ENOENT'
+      ) {
         throw error;
       }
 
@@ -67,7 +79,11 @@ export class PantheonTestSuite {
   }
 
   async flush() {
-    await writeFile(this.testSuitePath, `${JSON.stringify(this.tests, null, 2)}\n`, 'utf8');
+    await writeFile(
+      this.testSuitePath,
+      `${JSON.stringify(this.tests, null, 2)}\n`,
+      'utf8'
+    );
   }
 
   listTests() {
@@ -77,14 +93,18 @@ export class PantheonTestSuite {
   async addTest(testCase) {
     const now = Date.now();
     const nextTest = {
-      id: testCase.id ?? `test-${now}-${Math.random().toString(36).slice(2, 8)}`,
+      id:
+        testCase.id ?? `test-${now}-${Math.random().toString(36).slice(2, 8)}`,
       createdAt: testCase.createdAt ?? new Date(now).toISOString(),
       question: String(testCase.question ?? '').trim(),
       answer: String(testCase.answer ?? '').trim(),
       taskId: testCase.taskId ?? 'analysis',
       providerId: testCase.providerId ?? 'openai-agents',
       matchStrategy: testCase.matchStrategy ?? 'includes',
-      threshold: Number(testCase.threshold ?? (testCase.matchStrategy === 'similarity' ? 0.7 : 1)),
+      threshold: Number(
+        testCase.threshold ??
+          (testCase.matchStrategy === 'similarity' ? 0.7 : 1)
+      ),
       urls: testCase.urls ?? [],
       history: testCase.history ?? [],
     };
@@ -155,18 +175,21 @@ export class PantheonTestSuite {
     const cases = [];
 
     for (const testCase of this.tests) {
-      const execution = await this.executeAgentTurn({
-        message: testCase.question,
-        taskId: testCase.taskId,
-        providerId: testCase.providerId,
-        mode: 'server',
-        history: testCase.history,
-        urls: testCase.urls,
-      }, {
-        persistArtifacts: false,
-        applyValidationGate: false,
-        allowExternal: false,
-      });
+      const execution = await this.executeAgentTurn(
+        {
+          message: testCase.question,
+          taskId: testCase.taskId,
+          providerId: testCase.providerId,
+          mode: 'server',
+          history: testCase.history,
+          urls: testCase.urls,
+        },
+        {
+          persistArtifacts: false,
+          applyValidationGate: false,
+          allowExternal: false,
+        }
+      );
 
       const comparison = this.compare(testCase, execution.reply.content);
 
@@ -180,7 +203,11 @@ export class PantheonTestSuite {
       });
     }
 
-    const score = Number((cases.reduce((sum, item) => sum + item.score, 0) / cases.length).toFixed(2));
+    const score = Number(
+      (cases.reduce((sum, item) => sum + item.score, 0) / cases.length).toFixed(
+        2
+      )
+    );
     const blockedLearning = score < this.accuracyThreshold;
     const run = {
       id: `benchmark-${Date.now()}`,
@@ -221,7 +248,11 @@ export class PantheonTestSuite {
   setAccuracyThreshold(threshold) {
     const nextThreshold = Number(threshold);
 
-    if (!Number.isFinite(nextThreshold) || nextThreshold < 0 || nextThreshold > 1) {
+    if (
+      !Number.isFinite(nextThreshold) ||
+      nextThreshold < 0 ||
+      nextThreshold > 1
+    ) {
       throw new Error('Test suite threshold must be between 0 and 1.');
     }
 

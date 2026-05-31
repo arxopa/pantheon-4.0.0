@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
@@ -23,10 +23,18 @@
       body {
         margin: 0;
         min-height: 100vh;
-        font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+        font-family: 'IBM Plex Mono', 'SFMono-Regular', Menlo, monospace;
         background:
-          radial-gradient(circle at top left, rgba(239, 143, 79, 0.18), transparent 28%),
-          radial-gradient(circle at bottom right, rgba(117, 208, 186, 0.18), transparent 32%),
+          radial-gradient(
+            circle at top left,
+            rgba(239, 143, 79, 0.18),
+            transparent 28%
+          ),
+          radial-gradient(
+            circle at bottom right,
+            rgba(117, 208, 186, 0.18),
+            transparent 32%
+          ),
           var(--bg);
         color: var(--text);
         display: grid;
@@ -49,7 +57,11 @@
       .hero {
         padding: 20px 24px;
         border-bottom: 1px solid var(--line);
-        background: linear-gradient(90deg, rgba(239, 143, 79, 0.12), rgba(117, 208, 186, 0.08));
+        background: linear-gradient(
+          90deg,
+          rgba(239, 143, 79, 0.12),
+          rgba(117, 208, 186, 0.08)
+        );
       }
 
       h1 {
@@ -170,7 +182,11 @@
       <header class="hero">
         <div class="meta">Pantheon / Atman</div>
         <h1>Чат с Атманом</h1>
-        <p>Этот интерфейс ведет прямой диалог с ядром Atman. Полный runtime Pantheon по-прежнему доступен через `/api/agent/run`, но здесь фокус на ребенке и его собственной памяти.</p>
+        <p>
+          Этот интерфейс ведет прямой диалог с ядром Atman. Полный runtime
+          Pantheon по-прежнему доступен через `/api/agent/run`, но здесь фокус
+          на ребенке и его собственной памяти.
+        </p>
         <div class="status" id="status">Ожидание первого запроса.</div>
       </header>
 
@@ -178,13 +194,20 @@
 
       <section class="composer">
         <div>
-          <div class="status" style="margin-bottom: 10px;">Стартовые реплики для семейного сценария:</div>
+          <div class="status" style="margin-bottom: 10px">
+            Стартовые реплики для семейного сценария:
+          </div>
           <div class="starter-strip" id="starterStrip"></div>
         </div>
         <div class="row">
           <select id="personalityId"></select>
-          <div class="status">Личность Атмана определяет отдельную память, веса и собственную траекторию самообучения.</div>
-          <button class="secondary" id="reloadPersonalitiesButton">Личности</button>
+          <div class="status">
+            Личность Атмана определяет отдельную память, веса и собственную
+            траекторию самообучения.
+          </div>
+          <button class="secondary" id="reloadPersonalitiesButton">
+            Личности
+          </button>
         </div>
         <div class="row">
           <select id="userId">
@@ -192,7 +215,11 @@
             <option value="operator">operator</option>
             <option value="child-lab">child-lab</option>
           </select>
-          <textarea id="input" rows="3" placeholder="Задайте вопрос Атману или попросите его объяснить, что он помнит и как думает."></textarea>
+          <textarea
+            id="input"
+            rows="3"
+            placeholder="Задайте вопрос Атману или попросите его объяснить, что он помнит и как думает."
+          ></textarea>
           <button id="sendButton">Отправить</button>
         </div>
         <div class="row">
@@ -200,7 +227,11 @@
             <option value="atman">atman-direct</option>
             <option value="pantheon">pantheon-runtime</option>
           </select>
-          <div class="status">`atman-direct` работает с памятью и весами Атмана. `pantheon-runtime` проходит через полный стек Pantheon, включая validator и внешние инструменты.</div>
+          <div class="status">
+            `atman-direct` работает с памятью и весами Атмана.
+            `pantheon-runtime` проходит через полный стек Pantheon, включая
+            validator и внешние инструменты.
+          </div>
           <button class="secondary" id="clearButton">Очистить чат</button>
         </div>
         <div class="row">
@@ -208,7 +239,10 @@
             <option value="stream">streaming-on</option>
             <option value="batch">streaming-off</option>
           </select>
-          <div class="status">В режиме `streaming-on` Atman печатает ответ постепенно через SSE endpoint `/api/atman/chat/stream`.</div>
+          <div class="status">
+            В режиме `streaming-on` Atman печатает ответ постепенно через SSE
+            endpoint `/api/atman/chat/stream`.
+          </div>
           <div></div>
         </div>
       </section>
@@ -222,7 +256,9 @@
       const sendButton = document.getElementById('sendButton');
       const clearButton = document.getElementById('clearButton');
       const personalityIdEl = document.getElementById('personalityId');
-      const reloadPersonalitiesButton = document.getElementById('reloadPersonalitiesButton');
+      const reloadPersonalitiesButton = document.getElementById(
+        'reloadPersonalitiesButton'
+      );
       const userIdEl = document.getElementById('userId');
       const chatModeEl = document.getElementById('chatMode');
       const streamModeEl = document.getElementById('streamMode');
@@ -241,7 +277,9 @@
       ];
 
       function normalizeApiBase(value) {
-        return String(value ?? '').trim().replace(/\/+$/, '');
+        return String(value ?? '')
+          .trim()
+          .replace(/\/+$/, '');
       }
 
       function resolveApiBase() {
@@ -253,13 +291,18 @@
           return queryBase;
         }
 
-        const storedBase = normalizeApiBase(localStorage.getItem(API_BASE_STORAGE_KEY));
+        const storedBase = normalizeApiBase(
+          localStorage.getItem(API_BASE_STORAGE_KEY)
+        );
 
         if (storedBase) {
           return storedBase;
         }
 
-        if (/^https?:$/i.test(window.location.protocol) && window.location.origin) {
+        if (
+          /^https?:$/i.test(window.location.protocol) &&
+          window.location.origin
+        ) {
           return normalizeApiBase(window.location.origin);
         }
 
@@ -282,7 +325,9 @@
         try {
           return JSON.parse(rawText);
         } catch {
-          throw new Error(`${label} returned non-JSON response: ${rawText.slice(0, 120)}`);
+          throw new Error(
+            `${label} returned non-JSON response: ${rawText.slice(0, 120)}`
+          );
         }
       }
 
@@ -317,7 +362,8 @@
           button.addEventListener('click', () => {
             inputEl.value = prompt;
             inputEl.focus();
-            statusEl.textContent = 'Стартовая реплика подставлена в поле ввода.';
+            statusEl.textContent =
+              'Стартовая реплика подставлена в поле ввода.';
           });
           starterStripEl.appendChild(button);
         });
@@ -340,7 +386,9 @@
           personalityIdEl.appendChild(option);
         });
 
-        personalityIdEl.value = Array.from(personalityIdEl.options).some((option) => option.value === previousValue)
+        personalityIdEl.value = Array.from(personalityIdEl.options).some(
+          (option) => option.value === previousValue
+        )
           ? previousValue
           : 'default';
       }
@@ -349,18 +397,24 @@
         const bubble = renderMessage('assistant', '', 'streaming / atman');
         const contentEl = bubble.querySelector('div');
         const metaEl = bubble.querySelector('small');
-        const response = await fetch(buildApiUrl('/api/atman/personality-chat/stream'), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message,
-            userId: userIdEl.value,
-            personalityId: personalityIdEl.value || 'default',
-          }),
-        });
+        const response = await fetch(
+          buildApiUrl('/api/atman/personality-chat/stream'),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message,
+              userId: userIdEl.value,
+              personalityId: personalityIdEl.value || 'default',
+            }),
+          }
+        );
 
         if (!response.ok || !response.body) {
-          const payload = await readJsonResponse(response, 'Atman personality stream').catch(() => ({}));
+          const payload = await readJsonResponse(
+            response,
+            'Atman personality stream'
+          ).catch(() => ({}));
           throw new Error(payload.error || `HTTP ${response.status}`);
         }
 
@@ -381,7 +435,9 @@
           buffer = events.pop() || '';
 
           for (const eventChunk of events) {
-            const lines = eventChunk.split('\n').filter((line) => line.startsWith('data: '));
+            const lines = eventChunk
+              .split('\n')
+              .filter((line) => line.startsWith('data: '));
 
             for (const line of lines) {
               const payload = JSON.parse(line.slice(6));
@@ -415,37 +471,57 @@
         }
 
         sendButton.disabled = true;
-        statusEl.textContent = chatModeEl.value === 'atman' ? 'Atman обрабатывает сообщение...' : 'Pantheon обрабатывает сообщение...';
-        renderMessage('user', message, `${userIdEl.value} / ${chatModeEl.value} / ${personalityIdEl.value || 'default'}`);
-        history.push({ id: `user-${Date.now()}`, role: 'user', content: message });
+        statusEl.textContent =
+          chatModeEl.value === 'atman'
+            ? 'Atman обрабатывает сообщение...'
+            : 'Pantheon обрабатывает сообщение...';
+        renderMessage(
+          'user',
+          message,
+          `${userIdEl.value} / ${chatModeEl.value} / ${personalityIdEl.value || 'default'}`
+        );
+        history.push({
+          id: `user-${Date.now()}`,
+          role: 'user',
+          content: message,
+        });
         inputEl.value = '';
 
         try {
           if (chatModeEl.value === 'atman' && streamModeEl.value === 'stream') {
             await streamAtmanMessage(message);
           } else {
-            const payload = chatModeEl.value === 'atman'
-              ? await requestJson('/api/atman/personality-chat', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    message,
-                    userId: userIdEl.value,
-                    personalityId: personalityIdEl.value || 'default',
-                  }),
-                }, 'Atman personality chat')
-              : await requestJson('/api/agent/run', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    message,
-                    taskId: 'analysis',
-                    providerId: 'openai-agents',
-                    mode: 'server',
-                    history,
-                    userId: userIdEl.value,
-                  }),
-                }, 'Pantheon agent run');
+            const payload =
+              chatModeEl.value === 'atman'
+                ? await requestJson(
+                    '/api/atman/personality-chat',
+                    {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        message,
+                        userId: userIdEl.value,
+                        personalityId: personalityIdEl.value || 'default',
+                      }),
+                    },
+                    'Atman personality chat'
+                  )
+                : await requestJson(
+                    '/api/agent/run',
+                    {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        message,
+                        taskId: 'analysis',
+                        providerId: 'openai-agents',
+                        mode: 'server',
+                        history,
+                        userId: userIdEl.value,
+                      }),
+                    },
+                    'Pantheon agent run'
+                  );
 
             if (chatModeEl.value === 'atman') {
               const modeMeta = payload.delegatedToPantheon
@@ -454,13 +530,21 @@
               renderMessage('assistant', payload.response, modeMeta);
             } else {
               history.push(payload.reply);
-              renderMessage('assistant', payload.reply.content, `${payload.providerLabel} / ${payload.runtimeSource}`);
+              renderMessage(
+                'assistant',
+                payload.reply.content,
+                `${payload.providerLabel} / ${payload.runtimeSource}`
+              );
             }
           }
 
           statusEl.textContent = 'Готово.';
         } catch (error) {
-          renderMessage('assistant', `Ошибка: ${error.message}`, 'server error');
+          renderMessage(
+            'assistant',
+            `Ошибка: ${error.message}`,
+            'server error'
+          );
           statusEl.textContent = 'Ошибка выполнения запроса.';
         } finally {
           sendButton.disabled = false;
@@ -489,7 +573,11 @@
       });
       renderStarterPrompts();
       statusEl.textContent = `API: ${apiBase}`;
-      renderMessage('assistant', 'Атман готов к диалогу. Теперь можно переключать личности прямо в этом чате: каждая личность хранит свою память и развивается отдельно.', 'atman bootstrap');
+      renderMessage(
+        'assistant',
+        'Атман готов к диалогу. Теперь можно переключать личности прямо в этом чате: каждая личность хранит свою память и развивается отдельно.',
+        'atman bootstrap'
+      );
     </script>
   </body>
-  </html>
+</html>

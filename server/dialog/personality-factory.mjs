@@ -99,6 +99,25 @@ const templateEthicsPresets = {
       honesty: 0.76,
     },
   },
+  magnus: {
+    baseProfile: 'polite',
+    politeness: 0.82,
+    lawfulness: 0.92,
+    empathy: 0.62,
+    honesty: 0.93,
+    dynamicStrength: 0.24,
+    preferredTopics: [
+      'chess calculation',
+      'endgame technique',
+      'patient instruction',
+    ],
+    minimums: {
+      politeness: 0.6,
+      lawfulness: 0.82,
+      empathy: 0.42,
+      honesty: 0.82,
+    },
+  },
   architect: {
     baseProfile: 'polite',
     politeness: 0.82,
@@ -217,8 +236,8 @@ const templateCatalog = [
     id: 'game-solver',
     title: 'Игрок в логические игры',
     summary:
-      'Личность развивает игровые стратегии, накапливает опыт по отдельной игре и сравнивает ходы через MCTS, реплеи и рейтинг.',
-    domains: ['chess', 'sudoku', 'go', 'nonogram'],
+      'Личность развивает игровые стратегии, накапливает опыт по нескольким играм и сравнивает паттерны между доменами через реплеи, bounded drills и Vishva summaries.',
+    domains: ['chess', 'sudoku', 'go', 'shogi', 'nonogram'],
     tools: [
       'Monte Carlo rollouts',
       'game replay memory',
@@ -242,6 +261,7 @@ const templateCatalog = [
         rituals: [
           'сохраняет реплеи удачных партий',
           'после ошибки ищет один точный паттерн для исправления',
+          'сравнивает прогресс между играми раз в несколько циклов',
         ],
         avoidances: ['избегает хаотичных стратегий без анализа'],
       },
@@ -266,6 +286,95 @@ const templateCatalog = [
       memetics: ['любит разбирать ошибку на один ход назад'],
       selfLearning: {
         strategy: 'monte-carlo-game-practice',
+        monteCarloRollouts: 6,
+      },
+    },
+  },
+  {
+    id: 'magnus',
+    title: 'Carlos Magnusen',
+    summary:
+      'Шахматная личность учится только на chess-позициях, аккуратно объясняет планы и накапливает supervised training traces без претензии на engine-strength.',
+    domains: ['chess'],
+    tools: [
+      'position explanation',
+      'game replay memory',
+      'supervised tactics review',
+      'Lichess Coach handoff',
+    ],
+    metrics: [
+      'trainingGames',
+      'tacticsSolved',
+      'endgamePatterns',
+      'reviewConsistency',
+    ],
+    starterPrompt:
+      'Изучи шахматы как терпеливый наставник: объясняй позицию, план и типовые ошибки без ложных заявлений о силе движка.',
+    profile: {
+      traits: {
+        openness: 0.7,
+        conscientiousness: 0.86,
+        extraversion: 0.22,
+        agreeableness: 0.64,
+        neuroticism: 0.18,
+      },
+      habits: {
+        activityWindow: 'evening',
+        readingPace: 'careful',
+        favoriteSourceBias: ['lichess.org', 'chess.com', 'шахматные учебники'],
+        rituals: [
+          'daily-tactics',
+          'endgame-drill',
+          'opening-practice',
+          'endgame-perfection',
+          'study-classic-game',
+          'tournament-game',
+          'game-review',
+          'lichess-game',
+          'analyze-last-game',
+          'sacrifice-practice',
+          'pressure-practice',
+          'advanced-drill',
+          'evaluation',
+          'engine-evaluation',
+          'progress-report',
+          'training-cycle',
+          'request-vishva-analysis',
+          'download-training-data',
+          'export-for-cloud',
+          'start-auto-train',
+          'stop-auto-train',
+          'auto-train-status',
+        ],
+        avoidances: [
+          'не обещает engine-strength без отдельного evaluation harness',
+        ],
+      },
+      voice: {
+        sentenceLength: 'medium',
+        expressiveness: 'contained',
+        skepticism: 'steady',
+        metaphorBias: 'literal',
+        warmthRegister: 'patient',
+      },
+      multimodal: {
+        imageStyle: 'annotated grandmaster study board',
+        videoStyle: 'slow positional replay with callouts',
+        mediaQuirk:
+          'объясняет ход как учебный план из идеи, расчёта и профилактики',
+      },
+      genetics: {
+        curiosityDecay: 0.02,
+        socialInfluence: 0.28,
+        explorationBias: 0.48,
+      },
+      biorhythm: { socialWindow: 'evening' },
+      memetics: [
+        'каждую ошибку сводит к одному проверяемому паттерну',
+        'предпочитает профилактику тактическому самообману',
+      ],
+      selfLearning: {
+        strategy: 'supervised-chess-training',
         monteCarloRollouts: 6,
       },
     },
@@ -305,6 +414,9 @@ const templateCatalog = [
         rituals: [
           'сначала ищет функцию, потом силуэт',
           'держит коллекцию удачных планировочных решений',
+          'vishva-analyze-all',
+          'vishva-scheduled-scan',
+          'vishva-apply-low-risk',
         ],
         avoidances: ['избегает декора без конструктивного смысла'],
       },
@@ -707,14 +819,15 @@ const templateCatalog = [
 const templateBlueprints = {
   'game-solver': {
     configDefaults: {
-      games: ['chess', 'sudoku', 'nonogram'],
-      platforms: ['lichess.org', 'chess.com', 'sudoku.com'],
+      games: ['chess', 'sudoku', 'go', 'shogi', 'nonogram'],
+      platforms: ['lichess.org', 'chess.com', 'sudoku.com', '81dojo.com'],
       strategyStyle: 'solid',
       skillLevel: 'beginner',
       learningRate: 0.3,
+      crossDomainAnalysisPartner: 'Vishva',
     },
     variantAxes: {
-      games: ['chess', 'go', 'sudoku', 'nonogram'],
+      games: ['chess', 'go', 'sudoku', 'shogi', 'nonogram'],
       strategyStyle: ['solid', 'aggressive', 'intuitive', 'experimental'],
       skillLevel: ['beginner', 'intermediate'],
     },
@@ -729,10 +842,64 @@ const templateBlueprints = {
       'practice repeatedly',
       'review losses into patterns',
       'update rating and repertoire',
+      'compare weak and strong domains through a bounded game-progress report',
     ],
     implementationNotes: [
       'Keep one game family as the active specialization for each clone.',
       'Use the active game to bias MCTS queries and post-game reflection.',
+      'Cross-domain game-progress reports should stay additive and must not require protected runtime routes.',
+    ],
+  },
+  magnus: {
+    configDefaults: {
+      games: ['chess'],
+      platforms: ['lichess.org', 'chess.com', 'шахматные учебники'],
+      strategyStyle: 'analytical',
+      skillLevel: 'club-player',
+      learningRate: 0.26,
+      instructionStyle: 'instructive',
+      patienceProfile: 'patient',
+      trainingPartner: 'Lichess Coach',
+      curriculumPath: 'server/agents/magnus/training-curriculum.mjs',
+      curriculumVersion: 'phase-5-2026-05-29',
+      evaluationDatasetPath: 'server/agents/magnus/evaluation-dataset.json',
+      evaluationVersion: 'phase-5-2026-05-29',
+      defaultRitual: 'daily-tactics',
+      replayMemoryMode: 'learning-ledger-atman-events',
+      trainingDatasetRoot: 'data/datasets/magnus',
+      cloudExportRoot: 'data/exports/magnus',
+      primaryModel: process.env.ATMAN_OLLAMA_MODEL ?? 'qwen2.5:3b',
+      fallbackModel: process.env.ATMAN_OLLAMA_FALLBACK_MODEL ?? 'qwen2.5:1.5b',
+    },
+    variantAxes: {
+      strategyStyle: ['analytical', 'positional', 'technical'],
+      skillLevel: ['club-player', 'advanced-club-player'],
+      instructionStyle: ['instructive', 'patient', 'grandmaster-like'],
+    },
+    moduleIntegrations: [
+      'local Ollama dialogue',
+      'specialist magnus agent',
+      'Lichess Coach template',
+      'game replay memory',
+      'phase-2 training curriculum',
+      'phase-3 evaluation harness',
+      'phase-5 engine comparison',
+      'Vishva curriculum proposals',
+    ],
+    activityLoop: [
+      'solve one bounded tactics set',
+      'review one endgame pattern',
+      'annotate one replay with mistakes and corrections',
+      'run one bounded evaluation pass to track progress over time',
+      'optionally compare the same positions against Stockfish',
+      'request Vishva proposals when progress stalls',
+      'store the next study focus for the following session',
+    ],
+    implementationNotes: [
+      'Phase 1 remains inference-first and does not claim engine-level strength.',
+      'Phase 2 routes ritual training through /api/atman/self-learn for magnus without adding protected runtime routes.',
+      'Replay memory is persisted through ledger-backed Atman events until a dedicated app-bot ledger handoff is exposed.',
+      'Phase 3 adds a bounded evaluation harness via the same self-learn seam and stores summary snapshots in template progress plus magnus-evaluation events.',
     ],
   },
   architect: {
@@ -1149,6 +1316,48 @@ export class PersonalityFactory {
           ),
         };
       }
+      case 'magnus':
+        return {
+          ...blueprint.configDefaults,
+          specialization: 'chess',
+          games: ['chess'],
+          primaryPlatform: seededPick(
+            personalityId,
+            blueprint.configDefaults.platforms,
+            1
+          ),
+          strategyStyle: seededPick(
+            personalityId,
+            blueprint.variantAxes.strategyStyle,
+            2
+          ),
+          skillLevel: seededPick(
+            personalityId,
+            blueprint.variantAxes.skillLevel,
+            3
+          ),
+          instructionStyle: seededPick(
+            personalityId,
+            blueprint.variantAxes.instructionStyle,
+            4
+          ),
+          learningRate: seededRange(
+            `${personalityId}:learning-rate`,
+            0.18,
+            0.34,
+            1
+          ),
+          curriculumPath:
+            blueprint.configDefaults.curriculumPath ??
+            'server/agents/magnus/training-curriculum.mjs',
+          curriculumVersion:
+            blueprint.configDefaults.curriculumVersion ?? 'phase-5-2026-05-29',
+          evaluationDatasetPath:
+            blueprint.configDefaults.evaluationDatasetPath ??
+            'server/agents/magnus/evaluation-dataset.json',
+          evaluationVersion:
+            blueprint.configDefaults.evaluationVersion ?? 'phase-5-2026-05-29',
+        };
       case 'architect': {
         return {
           ...blueprint.configDefaults,
@@ -1307,6 +1516,104 @@ export class PersonalityFactory {
           ),
           openingRepertoireSize: 0,
           activeSpecialization: templateConfig.specialization ?? 'chess',
+          replayMemory: [],
+          gameProgressReportsRun: 0,
+          lastGameProgressReportAt: null,
+          lastGameProgressReport: null,
+          lastGameVishvaAnalysisAt: null,
+          lastGameVishvaAnalysis: null,
+          domainProgress: {
+            sudoku: {
+              sessionsRun: 0,
+              correctCount: 0,
+              accuracy: 0,
+              currentStage: 'sudoku-stage-1-basics',
+              lastSessionAt: null,
+              lastScore: null,
+            },
+            go: {
+              sessionsRun: 0,
+              correctCount: 0,
+              accuracy: 0,
+              currentStage: 'go-stage-1-corners',
+              lastSessionAt: null,
+              lastScore: null,
+            },
+            shogi: {
+              sessionsRun: 0,
+              correctCount: 0,
+              accuracy: 0,
+              currentStage: 'shogi-stage-1-development',
+              lastSessionAt: null,
+              lastScore: null,
+            },
+          },
+        };
+      case 'magnus':
+        return {
+          experience: 0,
+          trainingGames: 0,
+          tacticsSolved: 0,
+          endgamePatterns: 0,
+          reviewConsistency: 0,
+          averageThinkTime: seededRange(
+            `${personalityId}:think-time`,
+            6,
+            18,
+            1
+          ),
+          activeSpecialization: 'chess',
+          currentCurriculumStage: 'stage-1-board-literacy',
+          lastRitual: null,
+          lastTrainingSessionAt: null,
+          lastTrainingScore: null,
+          evaluationsRun: 0,
+          lastEvaluationAt: null,
+          lastEvaluationAccuracy: null,
+          evaluationHistory: [],
+          progressReportsRun: 0,
+          lastProgressReportAt: null,
+          lastProgressReport: null,
+          trainingCyclesRun: 0,
+          lastTrainingCycleAt: null,
+          lastTrainingCycle: null,
+          lichessGamesPlayed: 0,
+          lastLichessGameAt: null,
+          lastLichessGame: null,
+          lichessAnalysesRun: 0,
+          lastLichessGameAnalysisAt: null,
+          lastLichessGameAnalysis: null,
+          openingBookSessions: 0,
+          lastOpeningPracticeAt: null,
+          lastOpeningPractice: null,
+          endgamePerfectionRuns: 0,
+          lastEndgamePerfectionAt: null,
+          lastEndgamePerfection: null,
+          classicStudiesRun: 0,
+          lastClassicStudyAt: null,
+          lastClassicStudy: null,
+          tournamentGamesRun: 0,
+          lastTournamentGameAt: null,
+          lastTournamentGame: null,
+          autonomousTrainingActive: false,
+          autonomousTrainingIntervalMinutes: null,
+          autonomousTrainingMaxCycles: null,
+          autonomousTrainingStartedAt: null,
+          autonomousTrainingStoppedAt: null,
+          autonomousTrainingCompletedCycles: 0,
+          lastAutonomousCycleAt: null,
+          lastAutonomousCycle: null,
+          lastAutonomousTrainingStatus: null,
+          trainingDataDownloads: 0,
+          lastTrainingDataDownloadAt: null,
+          lastTrainingDataDownload: null,
+          cloudExportsRun: 0,
+          lastCloudExportAt: null,
+          lastCloudExport: null,
+          vishvaAnalysesRun: 0,
+          lastVishvaAnalysisAt: null,
+          lastVishvaAnalysis: null,
+          replayMemory: [],
         };
       case 'architect':
         return {
@@ -1316,6 +1623,16 @@ export class PersonalityFactory {
           functionScore: 0.5,
           constraintPassRate: 1,
           activeStyle: templateConfig.primaryStyle ?? 'brutalism',
+          replayMemory: [],
+          vishvaAgentAnalysesRun: 0,
+          lastVishvaAgentAnalysisAt: null,
+          lastVishvaAgentAnalysis: null,
+          vishvaScheduledScansRun: 0,
+          lastVishvaScheduledScanAt: null,
+          lastVishvaScheduledScan: null,
+          vishvaAutoAppliedCount: 0,
+          lastVishvaAutoApplyAt: null,
+          lastVishvaAutoApply: null,
         };
       case 'artist':
         return {
@@ -1414,6 +1731,8 @@ export class PersonalityFactory {
     switch (normalizePersonalityId(templateId)) {
       case 'game-solver':
         return `${templateConfig.specialization ?? 'chess'} / ${templateConfig.strategyStyle ?? 'solid'}`;
+      case 'magnus':
+        return `${templateConfig.specialization ?? 'chess'} / ${templateConfig.strategyStyle ?? 'analytical'} / ${templateConfig.instructionStyle ?? 'instructive'}`;
       case 'architect':
         return `${templateConfig.primaryStyle ?? 'brutalism'} + ${templateConfig.secondaryStyle ?? 'minimalism'}`;
       case 'artist':
@@ -1720,6 +2039,49 @@ export class PersonalityFactory {
             ),
             openingRepertoireSize:
               Number(templateProgress.openingRepertoireSize ?? 0) + 1,
+          },
+        };
+      case 'magnus':
+        return {
+          templateConfig: {
+            ...templateConfig,
+            curriculumPath:
+              templateConfig.curriculumPath ??
+              'server/agents/magnus/training-curriculum.mjs',
+            curriculumVersion:
+              templateConfig.curriculumVersion ?? 'phase-5-2026-05-29',
+            evaluationDatasetPath:
+              templateConfig.evaluationDatasetPath ??
+              'server/agents/magnus/evaluation-dataset.json',
+            evaluationVersion:
+              templateConfig.evaluationVersion ?? 'phase-5-2026-05-29',
+            replayMemoryMode:
+              templateConfig.replayMemoryMode ?? 'learning-ledger-atman-events',
+          },
+          templateProgress: {
+            ...templateProgress,
+            experience: Number(
+              (templateProgress.experience + 7 + confidence * 9).toFixed(2)
+            ),
+            trainingGames: Number(templateProgress.trainingGames ?? 0) + 1,
+            tacticsSolved:
+              Number(templateProgress.tacticsSolved ?? 0) +
+              (activity.kind === 'self-learn' ? 1 : 0),
+            endgamePatterns:
+              Number(templateProgress.endgamePatterns ?? 0) +
+              (/endgame|эндшп/i.test(String(activity.topic ?? '')) ? 1 : 0),
+            reviewConsistency: clamp(
+              (templateProgress.reviewConsistency ?? 0) * 0.82 +
+                confidence * 0.18
+            ),
+            averageThinkTime: Number(
+              Math.max(
+                2,
+                (templateProgress.averageThinkTime ?? 10) -
+                  confidence * 0.12 +
+                  novelty * 0.04
+              ).toFixed(2)
+            ),
           },
         };
       case 'architect':

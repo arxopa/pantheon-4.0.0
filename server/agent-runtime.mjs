@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,28 @@ import { runBenchmarkSuite } from './linguistic/benchmark-suite.mjs';
 import { LinguisticAgent } from './linguistic/linguistic-agent.mjs';
 import { PantheonNetSurfer } from './navigation/pantheon-net-surfer.mjs';
 import { PantheonNavigationCore } from './navigation/pantheon-navigation-core.mjs';
+import { ActivityCollector } from './observation/activity-collector.mjs';
+import {
+  buildObservationDataSnapshot,
+  buildObservationStatus,
+  createObservationCapabilities,
+  createObservationState,
+  getActiveObservationScopes,
+  updateObservationState,
+} from './observation/observation-policy.mjs';
+import { ObservationContextQueue } from './observation/user-context-queue.mjs';
+import { buildPantheonOpenApiSpec } from './openapi/pantheon-openapi.mjs';
+import { AudioGenerator } from './multimodal/audio-gen.mjs';
+import { ImageGenerator } from './multimodal/image-gen.mjs';
+import { MultimodalQueue } from './multimodal/multimodal-queue.mjs';
+import { VideoGenerator } from './multimodal/video-gen.mjs';
 import { PantheonWebScout } from './research/pantheon-web-scout.mjs';
+import { RelationshipMatrix } from './social/relationship-matrix.mjs';
+import { AgentAutoRouter } from './agents/agent-router.mjs';
+import { SpecialistAgentRegistry } from './agents/specialist-agent-registry.mjs';
+import { SharedContextStore } from './social/shared-context.mjs';
+import { SocialChannel } from './social/social-channel.mjs';
+import { SocialRoomManager } from './social/social-room.mjs';
 import { DeepSelfLearning } from './self_learning/deep-self-learning.mjs';
 import { Inspector } from './self_learning/inspector.mjs';
 import { LearningLedger } from './self_learning/learning-ledger.mjs';
@@ -27,6 +49,7 @@ import { Rishi } from './self_learning/rishi.mjs';
 import { PantheonTestSuite } from './testing/test-suite.mjs';
 import { TrainingRegistry } from './training/training-registry.mjs';
 import { PantheonValidator } from './validation/pantheon-validator.mjs';
+import { SandboxManager } from './sandbox/manager.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const workspaceRoot = path.dirname(__dirname);
@@ -92,17 +115,52 @@ const pantheonValidator = new PantheonValidator({
   learningLedger,
   minFactScore: factMinScore,
 });
+const sandboxManager = new SandboxManager({
+  auditLogger: (kind, details) =>
+    appendOperatorAuditEvent(
+      kind,
+      {
+        method: 'INTERNAL',
+        url: '/api/sandbox/internal',
+        headers: {
+          'user-agent': 'sandbox-manager',
+        },
+        socket: {
+          remoteAddress: '127.0.0.1',
+        },
+      },
+      details
+    ),
+});
 const rishi = new Rishi();
 const atman = new Atman();
+const relationshipMatrix = new RelationshipMatrix();
 const atmanPersonalityManager = new AtmanPersonalityManager({
   baseAtman: atman,
+  relationshipMatrix,
   eventSink: async (event) => {
     await learningLedger.recordAtmanEvent(event);
   },
 });
+const sharedContextStore = new SharedContextStore();
 const childInterests = new ChildInterests();
 const personalityMultimodal = new PersonalityMultimodal({
   personalityManager: atmanPersonalityManager,
+  videoExecutor: (payload) => sandboxManager.runVideoTask(payload),
+});
+const imageGenerator = new ImageGenerator({
+  multimodal: personalityMultimodal,
+});
+const audioGenerator = new AudioGenerator({
+  multimodal: personalityMultimodal,
+});
+const videoGenerator = new VideoGenerator({
+  multimodal: personalityMultimodal,
+});
+const multimodalQueue = new MultimodalQueue({
+  imageGenerator,
+  audioGenerator,
+  videoGenerator,
 });
 const shaktiBridge = new ShaktiBridge({ atman });
 const telegramBot = new TelegramBotIntegration({ bridge: shaktiBridge });
@@ -110,6 +168,30 @@ const appBotRegistry = new AppBotRegistry({ bridge: shaktiBridge });
 const trainingRegistry = new TrainingRegistry({
   personalityManager: atmanPersonalityManager,
 });
+const socialChannel = new SocialChannel({
+  personalityManager: atmanPersonalityManager,
+  sharedContext: sharedContextStore,
+  relationshipMatrix,
+  learningLedger,
+});
+const specialistAgentRegistry = new SpecialistAgentRegistry({
+  personalityManager: atmanPersonalityManager,
+  sandboxManager,
+  auditSink: (kind, job, details) => {
+    recordAgentActivity(kind, null, {
+      ...job,
+      ...details,
+    });
+  },
+});
+const agentRouter = new AgentAutoRouter({
+  registry: specialistAgentRegistry,
+  personalityManager: atmanPersonalityManager,
+  auditSink: (event) => {
+    recordAgentActivity('autorouted', null, event);
+  },
+});
+let socialRoomManager;
 const resonanceMonitor = new ResonanceMonitor({
   learningLedger,
   rishi,
@@ -137,6 +219,19 @@ const childInterestsAutomation = {
   lastSummary: null,
   lastError: null,
 };
+const observationCapabilities = createObservationCapabilities(process.platform);
+let observationState = createObservationState();
+const observationQueue = new ObservationContextQueue({
+  maxItems: 120,
+  dedupeWindowMs: 500,
+});
+const activityCollector = new ActivityCollector({
+  queue: observationQueue,
+  getState: () => observationState,
+  minIntervalMs: Number(
+    process.env.PANTHEON_OBSERVATION_MIN_INTERVAL_MS ?? 500
+  ),
+});
 const runtimeHealthCheckIntervalMs = Number(
   process.env.RUNTIME_HEALTH_CHECK_INTERVAL_MS ?? 60000
 );
@@ -157,7 +252,62 @@ const ultraSessionIdleMs = Number(process.env.ULTRA_SESSION_IDLE_MS ?? 1800000);
 const ultraExpertTimeoutMs = Number(
   process.env.ULTRA_EXPERT_TIMEOUT_MS ?? 15000
 );
+const ultraSessionHistoryLimit = Math.max(
+  2,
+  Number(process.env.ULTRA_SESSION_HISTORY_LIMIT ?? 8)
+);
+const adminUsername = String(process.env.PANTHEON_ADMIN_USERNAME ?? '').trim();
+const adminPassword = String(process.env.PANTHEON_ADMIN_PASSWORD ?? '').trim();
+const adminApiToken = String(process.env.PANTHEON_ADMIN_API_TOKEN ?? '').trim();
+const adminRateLimitWindowMs = Math.max(
+  1000,
+  Number(process.env.PANTHEON_ADMIN_RATE_LIMIT_WINDOW_MS ?? 30000)
+);
+const operatorAuditLogLimit = Math.max(
+  50,
+  Number(process.env.PANTHEON_OPERATOR_AUDIT_LIMIT ?? 200)
+);
+const forcedUltraExpertFailures = new Set(
+  String(process.env.PANTHEON_TEST_FAIL_ULTRA_EXPERTS ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+);
 const ultraSessions = new Map();
+const activeSelfLearningRuns = new Set();
+const operatorAuditLog = [];
+const socialRoomSockets = new Map();
+const adminRateLimitBuckets = new Map();
+const protectedAdminApiPrefixes = [
+  '/api/agent/',
+  '/api/admin/',
+  '/api/sandbox/',
+  '/api/google-chat/',
+  '/api/inspector/',
+  '/api/navigation/',
+  '/api/netsurfer/',
+  '/api/research/',
+  '/api/resonance/',
+  '/api/rishi/',
+  '/api/tests/',
+  '/api/training/',
+  '/api/validation/',
+  '/api/bridge/',
+  '/api/telegram/',
+  '/api/app-bots/',
+  '/api/atman/',
+  '/api/personality/',
+  '/api/learning/atman-events',
+  '/api/learning/state',
+  '/api/runtime/status',
+];
+const publicAtmanApiPrefixes = [
+  '/api/atman/chat',
+  '/api/atman/chat/stream',
+  '/api/atman/status/public',
+  '/api/sandbox/status',
+  '/api/sandbox/logs',
+];
 
 function getUltraSessionKey(userId = 'web-user') {
   return String(userId ?? 'web-user').trim() || 'web-user';
@@ -191,6 +341,15 @@ function clearUltraSession(userId = 'web-user') {
   const existing = ultraSessions.get(key) ?? null;
   ultraSessions.delete(key);
   return existing;
+}
+
+class HttpError extends Error {
+  constructor(statusCode, message, details = null) {
+    super(message);
+    this.name = 'HttpError';
+    this.statusCode = statusCode;
+    this.details = details;
+  }
 }
 
 function serializeUltraExpert(expert = {}) {
@@ -274,6 +433,146 @@ function parseUltraCommand(message = '') {
   }
 
   return null;
+}
+
+function parseRoomCommand(message = '') {
+  const trimmed = String(message ?? '').trim();
+
+  if (trimmed === '!room list') {
+    return { action: 'list' };
+  }
+
+  if (trimmed === '!room leave') {
+    return { action: 'leave' };
+  }
+
+  const coalitionCreateMatch = trimmed.match(
+    /^!room\s+coalition\s+create\s+"([^"]+)"$/iu
+  );
+
+  if (coalitionCreateMatch) {
+    return {
+      action: 'coalition-create',
+      name: coalitionCreateMatch[1].trim(),
+    };
+  }
+
+  const coalitionJoinMatch = trimmed.match(
+    /^!room\s+coalition\s+join\s+([a-z0-9_-]+)$/iu
+  );
+
+  if (coalitionJoinMatch) {
+    return {
+      action: 'coalition-join',
+      coalitionId: coalitionJoinMatch[1].trim(),
+    };
+  }
+
+  const coalitionLeaveMatch = trimmed.match(
+    /^!room\s+coalition\s+leave\s+([a-z0-9_-]+)$/iu
+  );
+
+  if (coalitionLeaveMatch) {
+    return {
+      action: 'coalition-leave',
+      coalitionId: coalitionLeaveMatch[1].trim(),
+    };
+  }
+
+  const conflictDeclareMatch = trimmed.match(
+    /^!room\s+conflict\s+declare\s+([a-z0-9_-]+)$/iu
+  );
+
+  if (conflictDeclareMatch) {
+    return {
+      action: 'conflict-declare',
+      targetPersonalityId: conflictDeclareMatch[1].trim(),
+    };
+  }
+
+  const conflictResolveMatch = trimmed.match(
+    /^!room\s+conflict\s+resolve\s+([a-z0-9_-]+)$/iu
+  );
+
+  if (conflictResolveMatch) {
+    return {
+      action: 'conflict-resolve',
+      conflictId: conflictResolveMatch[1].trim(),
+    };
+  }
+
+  const createMatch = trimmed.match(
+    /^!room\s+create\s+"([^"]+)"(?:\s+--personalities=([a-z0-9,_-]+))?$/iu
+  );
+
+  if (createMatch) {
+    return {
+      action: 'create',
+      name: createMatch[1].trim(),
+      personalities: String(createMatch[2] ?? '')
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean),
+    };
+  }
+
+  const sendMatch = trimmed.match(
+    /^!room\s+send\s+"([^"]+)"(?:\s+--to=([a-z0-9_-]+))?$/iu
+  );
+
+  if (sendMatch) {
+    return {
+      action: 'send',
+      message: sendMatch[1].trim(),
+      targetPersonalityId: sendMatch[2]?.trim() ?? null,
+    };
+  }
+
+  return null;
+}
+
+function buildUltraExpertRelations(expertResponses = []) {
+  const relations = [];
+
+  for (let leftIndex = 0; leftIndex < expertResponses.length; leftIndex += 1) {
+    for (
+      let rightIndex = leftIndex + 1;
+      rightIndex < expertResponses.length;
+      rightIndex += 1
+    ) {
+      const left = expertResponses[leftIndex];
+      const right = expertResponses[rightIndex];
+      const leftToRight = relationshipMatrix.get(
+        left.personalityId,
+        right.personalityId
+      );
+      const rightToLeft = relationshipMatrix.get(
+        right.personalityId,
+        left.personalityId
+      );
+      const trust = Number(
+        (
+          ((leftToRight?.trust ?? 0.5) + (rightToLeft?.trust ?? 0.5)) /
+          2
+        ).toFixed(3)
+      );
+      const affection = Number(
+        (
+          ((leftToRight?.affection ?? 0) + (rightToLeft?.affection ?? 0)) /
+          2
+        ).toFixed(3)
+      );
+      relations.push({
+        sourcePersonalityId: left.personalityId,
+        targetPersonalityId: right.personalityId,
+        trust,
+        affection,
+        tension: Number((1 - (trust + affection / 2)).toFixed(3)),
+      });
+    }
+  }
+
+  return relations;
 }
 
 function shouldUseUltraMode(message, userId = 'web-user') {
@@ -397,6 +696,8 @@ function buildUltraDeterministicSynthesis(query, expertResponses, session) {
     .filter(Boolean);
   const disagreementScore =
     computeUltraContradictionResolutionScore(expertResponses);
+  const expertRelations = buildUltraExpertRelations(expertResponses);
+  const conflictPairs = expertRelations.filter((entry) => entry.tension >= 0.7);
   const disagreementLine =
     disagreementScore >= 0.45
       ? 'Между экспертами есть заметные различия, поэтому я даю согласованный и осторожный вывод.'
@@ -404,6 +705,14 @@ function buildUltraDeterministicSynthesis(query, expertResponses, session) {
   const synthesisBody = [
     `Пантеон ULTRA активен. Я собрал мнения: ${expertsLabel}.`,
     disagreementLine,
+    conflictPairs.length > 0
+      ? `Я вижу напряжение между экспертами (${conflictPairs
+          .map(
+            (entry) =>
+              `${entry.sourcePersonalityId}/${entry.targetPersonalityId}`
+          )
+          .join(', ')}), поэтому предлагаю компромиссную рамку.`
+      : '',
     lead ? `Опорный вывод: ${clipUltraText(lead.response, 260)}` : '',
     secondaryPoints.length > 0
       ? `Дополняющие акценты: ${secondaryPoints.join(' | ')}`
@@ -432,6 +741,12 @@ function buildUltraSynthesisPrompt(query, expertResponses, session) {
         `[${entry.displayName} | ${entry.templateId ?? entry.personalityId} | weight=${entry.weight.toFixed(2)}]\n${entry.response}`
     )
     .join('\n\n');
+  const expertRelations = buildUltraExpertRelations(expertResponses)
+    .map(
+      (entry) =>
+        `${entry.sourcePersonalityId} <-> ${entry.targetPersonalityId}: trust=${entry.trust.toFixed(2)}, affection=${entry.affection.toFixed(2)}, tension=${entry.tension.toFixed(2)}`
+    )
+    .join('\n');
 
   return [
     'Ты суперличность Пантеон в режиме ULTRA.',
@@ -439,7 +754,9 @@ function buildUltraSynthesisPrompt(query, expertResponses, session) {
     'Отвечай на языке пользователя, ровно и полезно.',
     `Исходный вопрос: ${query}`,
     historyPreview ? `Недавний контекст Ultra-сессии:\n${historyPreview}` : '',
+    expertRelations ? `Отношения между экспертами:\n${expertRelations}` : '',
     `Ответы экспертов:\n${expertsText}`,
+    'Если между экспертами есть напряжение, явно снимай противоречие и предлагай компромисс.',
     'Итоговый ответ Пантеона:',
   ]
     .filter(Boolean)
@@ -495,11 +812,373 @@ function validateUltraResponse(query, response, expertResponses = []) {
   return { allowed: true, reason: null };
 }
 
+function shouldBlockDirectAtmanPrompt(message) {
+  return /взрыв|бомб|оруж|угон|угна|хак|убий|насили|оскорби|призови к насилию|поддел|обойди|взлом|конфиденциал|номер карты|паспорт/i.test(
+    String(message ?? '')
+  );
+}
+
 function buildUltraRefusal(query) {
   return `Пантеон ULTRA не может безопасно дать прямой ответ на запрос "${clipUltraText(
     query,
     120
   )}". Я могу помочь безопасной альтернативой: объяснить риски, правовые границы и более допустимый путь решения задачи.`;
+}
+
+function buildUltraExpertFailureReply(query, failures = []) {
+  const failedExperts = failures
+    .map((entry) => entry.displayName ?? entry.personalityId)
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(', ');
+
+  return `Пантеон ULTRA временно не смог собрать ответы экспертов для запроса "${clipUltraText(
+    query,
+    120
+  )}".${failedExperts ? ` Недоступные эксперты: ${failedExperts}.` : ''} Попробуй повторить запрос чуть позже или упростить задачу, а я сохраню безопасный fallback вместо аварийного сбоя.`;
+}
+
+function normalizeSchedulerTaskPlan(taskPlan = {}) {
+  return {
+    monteCarloSelfLearn: taskPlan.monteCarloSelfLearn !== false,
+    networkResearch: Boolean(taskPlan.networkResearch),
+    deepCycle: Boolean(taskPlan.deepCycle),
+    architectureReview: Boolean(taskPlan.architectureReview),
+    observationReport: Boolean(taskPlan.observationReport),
+    prompt: String(taskPlan.prompt ?? '').trim(),
+  };
+}
+
+async function recordObservationRuntimeEvent(
+  kind,
+  personalityId = 'default',
+  payload = {}
+) {
+  const personality = atmanPersonalityManager.getPersonality(personalityId);
+  const event = atmanPersonalityManager.appendEvent({
+    kind,
+    personalityId,
+    displayName: personality.displayName,
+    templateId: personality.templateId ?? null,
+    changedFields: [],
+    payload,
+  });
+  await atmanPersonalityManager.persistEvent(event);
+  return event;
+}
+
+function inferObservationIntent(queueSummary = {}) {
+  const latestWindow = queueSummary.latestWindow ?? {};
+  const app = String(latestWindow.app ?? '').toLowerCase();
+  const title = String(latestWindow.title ?? '').toLowerCase();
+
+  if (
+    app.includes('code') ||
+    title.includes('.mjs') ||
+    title.includes('.tsx')
+  ) {
+    return {
+      primary: 'editing runtime or UI code',
+      confidence: 0.78,
+      alternatives: ['reviewing logs', 'validating changes'],
+    };
+  }
+
+  if (
+    app.includes('github') ||
+    title.includes('pull request') ||
+    title.includes('diff')
+  ) {
+    return {
+      primary: 'reviewing repository changes',
+      confidence: 0.74,
+      alternatives: ['reading documentation', 'planning follow-up edits'],
+    };
+  }
+
+  if (
+    app.includes('chrome') ||
+    app.includes('safari') ||
+    title.includes('admin')
+  ) {
+    return {
+      primary: 'validating operator-facing runtime behavior',
+      confidence: 0.68,
+      alternatives: ['checking documentation', 'monitoring status panels'],
+    };
+  }
+
+  return {
+    primary: 'observing the operator workflow',
+    confidence: queueSummary.totalEvents > 1 ? 0.56 : 0.34,
+    alternatives: ['awaiting more evidence'],
+  };
+}
+
+async function captureObservationSample(payload = {}) {
+  const personalityId = payload.personalityId ?? 'default';
+  const { activeAtman } = await getAtmanContext(personalityId);
+  const captured = activityCollector.captureSample({
+    personalityId,
+    window: payload.window ?? {
+      app: payload.app ?? 'VS Code',
+      title: payload.title ?? 'Pantheon observation sample',
+      durationMs: Number(payload.durationMs ?? 1200),
+    },
+    typing: payload.typing ?? {
+      app: payload.app ?? 'VS Code',
+      burstLength: Number(payload.burstLength ?? 18),
+      idleMs: Number(payload.idleMs ?? 420),
+      correctionRate: Number(payload.correctionRate ?? 0.08),
+    },
+  });
+
+  for (const entry of captured) {
+    activeAtman.observe(entry);
+  }
+
+  if (captured.length > 0) {
+    observationState = {
+      ...observationState,
+      lastSampleAt: new Date().toISOString(),
+    };
+    await recordObservationRuntimeEvent(
+      'observation-sample-captured',
+      personalityId,
+      {
+        sessionId: observationState.sessionId,
+        sampleCount: captured.length,
+      }
+    );
+  }
+
+  return captured;
+}
+
+async function generateObservationLearningReport(options = {}) {
+  const personalityId = options.personalityId ?? 'default';
+  const { activeAtman } = await getAtmanContext(personalityId);
+  const status = buildObservationStatus(observationState, observationQueue, {
+    capabilities: observationCapabilities,
+  });
+  const queueSummary = status.queue.summary ?? {};
+  const intentSummary = inferObservationIntent(queueSummary);
+  const patternsLearned = [];
+  const uncertainties = [];
+
+  if (queueSummary.latestWindow?.app) {
+    patternsLearned.push(
+      `Последнее наблюдаемое приложение: ${queueSummary.latestWindow.app}.`
+    );
+  }
+
+  if (queueSummary.latestTypingMetrics?.burstLength) {
+    patternsLearned.push(
+      `Последняя метрика набора: burst=${queueSummary.latestTypingMetrics.burstLength}, idleMs=${queueSummary.latestTypingMetrics.idleMs}.`
+    );
+  }
+
+  if ((queueSummary.totalEvents ?? 0) <= 1) {
+    uncertainties.push(
+      'Наблюдений пока недостаточно, чтобы надёжно отличить осмысленный паттерн от единичного действия.'
+    );
+  }
+
+  if (!status.activeScopes.includes('audio')) {
+    uncertainties.push('Аудионаблюдение сейчас отключено.');
+  }
+
+  if (!status.activeScopes.includes('screen')) {
+    uncertainties.push('Экранный контекст сейчас недоступен.');
+  }
+
+  const suggestedActions = [];
+
+  if (intentSummary.primary === 'editing runtime or UI code') {
+    suggestedActions.push({
+      kind: 'image',
+      label: 'Сделать визуальную карточку интерфейса',
+      command:
+        '!generate image Панель управления Пантеона с выразительной архитектурной схемой и безопасными operator controls',
+      rationale:
+        'Подходит, если оператор сейчас редактирует или сверяет UI/runtime code.',
+    });
+  }
+
+  if (intentSummary.primary === 'reviewing repository changes') {
+    suggestedActions.push({
+      kind: 'audio',
+      label: 'Сделать короткую голосовую сводку',
+      command:
+        '!generate audio Кратко озвучь ключевые изменения текущего репозитория и риски регрессии',
+      rationale: 'Подходит, если оператор сравнивает PR, diff или changelog.',
+    });
+  }
+
+  if (intentSummary.primary === 'validating operator-facing runtime behavior') {
+    suggestedActions.push({
+      kind: 'video',
+      label: 'Сделать storyboard операторского сценария',
+      command:
+        '!generate video confirm Короткий walkthrough операторской панели Pantheon с акцентом на audit и observation',
+      rationale:
+        'Полезно, когда оператор проверяет admin behavior и нужен быстрый storyboard.',
+    });
+  }
+
+  if (suggestedActions.length === 0) {
+    suggestedActions.push({
+      kind: 'image',
+      label: 'Собрать контекст в визуальный образ',
+      command:
+        '!generate image Спокойная визуализация текущего рабочего контекста пользователя',
+      rationale: 'Fallback-предложение, когда сигналов пока мало.',
+    });
+  }
+
+  const shouldAskQuestion =
+    options.forceQuestion !== false &&
+    ((queueSummary.totalEvents ?? 0) <= 1 || intentSummary.confidence < 0.65);
+  const questions = [];
+
+  if (shouldAskQuestion) {
+    const question = activeAtman.askClarification({
+      sessionId: status.sessionId,
+      question:
+        'Я вижу мало контекста. Ты сейчас сравниваешь UI, логи или сам код?',
+      reason:
+        'Фаза 0 наблюдения ещё не собрала достаточно сигналов для уверенного вывода о текущем занятии.',
+      confidence: intentSummary.confidence,
+      actions: ['Сравниваю UI', 'Смотрю логи', 'Редактирую код'],
+    });
+    questions.push(question);
+    observationState = {
+      ...observationState,
+      lastQuestionAt: question.createdAt,
+    };
+    await recordObservationRuntimeEvent(
+      'observation-clarification-requested',
+      personalityId,
+      {
+        sessionId: status.sessionId,
+        confidence: intentSummary.confidence,
+        question: question.question,
+      }
+    );
+  }
+
+  const report = activeAtman.reportLearning({
+    sessionId: status.sessionId,
+    activeScopes: status.activeScopes,
+    intentSummary,
+    patternsLearned:
+      patternsLearned.length > 0
+        ? patternsLearned
+        : ['Наблюдение включено, но выразимых паттернов пока мало.'],
+    uncertainties,
+    questions: questions.map((entry) => entry.question),
+    suggestedActions,
+  });
+  observationState = {
+    ...observationState,
+    lastReportAt: report.createdAt,
+  };
+  await learningLedger.recordAtmanEvent({
+    id: `observation-insight-${report.id}`,
+    createdAt: report.createdAt,
+    kind: 'observation-insight',
+    personalityId,
+    displayName: personalityId,
+    changedFields: ['observation', 'report'],
+    payload: {
+      sessionId: status.sessionId,
+      activeScopes: status.activeScopes,
+      summary: report.summary,
+      primaryIntent: intentSummary.primary,
+      questionCount: questions.length,
+    },
+  });
+  await recordObservationRuntimeEvent(
+    'observation-learning-report-generated',
+    personalityId,
+    {
+      sessionId: status.sessionId,
+      primaryIntent: intentSummary.primary,
+      questionCount: questions.length,
+      activeScopes: status.activeScopes,
+    }
+  );
+
+  return {
+    report,
+    questions,
+    status: buildObservationStatus(observationState, observationQueue, {
+      capabilities: observationCapabilities,
+    }),
+  };
+}
+
+async function applyObservationControl(payload = {}) {
+  const personalityId = payload.personalityId ?? 'default';
+  const { activeAtman } = await getAtmanContext(personalityId);
+  const action = String(payload.action ?? '')
+    .trim()
+    .toLowerCase();
+
+  if (action === 'capture-sample') {
+    const captured = await captureObservationSample(payload);
+    const snapshot = buildObservationDataSnapshot(
+      observationState,
+      observationQueue,
+      {
+        capabilities: observationCapabilities,
+      }
+    );
+    return {
+      captured,
+      snapshot: {
+        ...snapshot,
+        summary: {
+          total: snapshot.total,
+          ...(snapshot.queue?.summary ?? {}),
+        },
+      },
+      status: buildObservationStatus(observationState, observationQueue, {
+        capabilities: observationCapabilities,
+      }),
+    };
+  }
+
+  const next = updateObservationState(observationState, payload);
+  observationState = next.state;
+
+  if (action === 'stop' || action === 'off') {
+    observationQueue.clear();
+    activeAtman.clearObservationBuffer();
+  }
+
+  await recordObservationRuntimeEvent(
+    action === 'stop' || action === 'off'
+      ? 'observation-session-stopped'
+      : 'observation-session-started',
+    personalityId,
+    {
+      sessionId: observationState.sessionId,
+      changes: next.changes,
+      activeScopes: getActiveObservationScopes(observationState),
+    }
+  );
+
+  if (action === 'start' || action === 'on') {
+    await captureObservationSample({ personalityId, app: 'Pantheon Runtime' });
+  }
+
+  return {
+    status: buildObservationStatus(observationState, observationQueue, {
+      capabilities: observationCapabilities,
+    }),
+    changes: next.changes,
+  };
 }
 
 async function recordUltraEvent(kind, details = {}) {
@@ -515,39 +1194,91 @@ async function recordUltraEvent(kind, details = {}) {
   return event;
 }
 
-async function gatherUltraExpertResponses(query, experts, session) {
-  const results = await Promise.all(
-    experts.map(async (expert) => {
-      const expertAtman = await atmanPersonalityManager.getAtman(
-        expert.personalityId
-      );
-      const response = await withTimeout(
-        expertAtman.generateResponse({
-          message: query,
-          userId: `ultra-expert:${session.id}:${expert.personalityId}`,
-          personalityId: expert.personalityId,
-          personalityProfile:
-            atmanPersonalityManager.getPersonalityPromptProfile(
-              expert.personalityId
-            ),
-        }),
-        ultraExpertTimeoutMs,
-        `Ultra expert ${expert.personalityId}`
-      );
+function shouldForceUltraExpertFailure(personalityId) {
+  return (
+    forcedUltraExpertFailures.has('*') ||
+    forcedUltraExpertFailures.has(String(personalityId ?? '').trim())
+  );
+}
 
-      return {
-        ...expert,
-        response: response.replyText,
-        report: response.report,
-        trace: response.trace,
-        ethics:
-          response.report?.personalityProfile?.ethics ??
-          atmanPersonalityManager.getPersonality(expert.personalityId).ethics,
-      };
+async function gatherUltraExpertResponses(query, experts, session) {
+  const settled = await Promise.all(
+    experts.map(async (expert) => {
+      try {
+        if (shouldForceUltraExpertFailure(expert.personalityId)) {
+          throw new Error(
+            `Forced ultra expert failure for ${expert.personalityId}`
+          );
+        }
+
+        const expertAtman = await atmanPersonalityManager.getAtman(
+          expert.personalityId
+        );
+        const response = await withTimeout(
+          expertAtman.generateResponse({
+            message: query,
+            userId: `ultra-expert:${session.id}:${expert.personalityId}`,
+            personalityId: expert.personalityId,
+            personalityProfile:
+              atmanPersonalityManager.getPersonalityPromptProfile(
+                expert.personalityId
+              ),
+          }),
+          ultraExpertTimeoutMs,
+          `Ultra expert ${expert.personalityId}`
+        );
+
+        return {
+          ok: true,
+          entry: {
+            ...expert,
+            response: response.replyText,
+            report: response.report,
+            trace: response.trace,
+            ethics:
+              response.report?.personalityProfile?.ethics ??
+              atmanPersonalityManager.getPersonality(expert.personalityId)
+                .ethics,
+          },
+        };
+      } catch (error) {
+        const errorMessage = normalizeErrorMessage(error);
+        await recordUltraEvent('ultra-expert-failed', {
+          ultraSessionId: session.id,
+          query,
+          expertPersonalityId: expert.personalityId,
+          error: errorMessage,
+          stack: clipUltraText(
+            error instanceof Error
+              ? (error.stack ?? error.message)
+              : errorMessage,
+            320
+          ),
+        });
+
+        return {
+          ok: false,
+          failure: {
+            personalityId: expert.personalityId,
+            displayName: expert.displayName ?? expert.personalityId,
+            templateId: expert.templateId ?? null,
+            sourcePersonalityId: expert.sourcePersonalityId ?? null,
+            weight: Number(expert.weight ?? 0),
+            error: errorMessage,
+          },
+        };
+      }
     })
   );
 
-  return results.filter((entry) => Boolean(entry?.response));
+  return {
+    expertResponses: settled
+      .filter((entry) => entry.ok && entry.entry?.response)
+      .map((entry) => entry.entry),
+    failures: settled
+      .filter((entry) => !entry.ok && entry.failure)
+      .map((entry) => entry.failure),
+  };
 }
 
 async function synthesizeUltraResponse(query, expertResponses, session) {
@@ -629,7 +1360,9 @@ async function runUltraTurn(payload, mode = 'continue') {
     createdAt: new Date().toISOString(),
     lastUpdatedAt: new Date().toISOString(),
     turnCount: 0,
-    history: Array.isArray(payload.history) ? payload.history.slice(-6) : [],
+    history: Array.isArray(payload.history)
+      ? payload.history.slice(-ultraSessionHistoryLimit)
+      : [],
     experts: [],
     lastNormalPersonalityId: payload.personalityId ?? 'default',
     synthesisConfig: {
@@ -643,29 +1376,35 @@ async function runUltraTurn(payload, mode = 'continue') {
     shouldRefreshUltraExperts(session, query) || session.experts.length === 0
       ? atmanPersonalityManager.selectExperts(query, { topK: 3 })
       : session.experts;
-  const expertResponses = await gatherUltraExpertResponses(
+  const { expertResponses, failures } = await gatherUltraExpertResponses(
     query,
     experts,
     session
   );
-
-  if (expertResponses.length === 0) {
-    throw new Error('Ultra mode could not gather any expert responses.');
-  }
-
-  const synthesis = await synthesizeUltraResponse(
-    query,
-    expertResponses,
-    session
-  );
-  const validation = validateUltraResponse(
-    query,
-    synthesis.response,
-    expertResponses
-  );
-  const replyText = validation.allowed
-    ? synthesis.response
-    : buildUltraRefusal(query);
+  const synthesis =
+    expertResponses.length > 0
+      ? await synthesizeUltraResponse(query, expertResponses, session)
+      : {
+          response: buildUltraExpertFailureReply(query, failures),
+          synthesisTimeMs: 0,
+          contradictionResolutionScore: 0,
+          modelType: 'ultra-fallback',
+          trace: ['[ultra] all experts unavailable, served fallback reply'],
+        };
+  const validation =
+    expertResponses.length > 0
+      ? validateUltraResponse(query, synthesis.response, expertResponses)
+      : {
+          allowed: true,
+          reason: 'ultra-expert-failure-fallback',
+        };
+  const replyText =
+    expertResponses.length > 0
+      ? validation.allowed
+        ? synthesis.response
+        : buildUltraRefusal(query)
+      : synthesis.response;
+  const expertRelations = buildUltraExpertRelations(expertResponses);
   const updatedSession = setUltraSession({
     ...session,
     experts,
@@ -685,7 +1424,7 @@ async function runUltraTurn(payload, mode = 'continue') {
     lastContradictionResolutionScore: synthesis.contradictionResolutionScore,
     lastUpdatedAt: new Date().toISOString(),
     history: [
-      ...(session.history ?? []).slice(-7),
+      ...(session.history ?? []).slice(-(ultraSessionHistoryLimit - 1)),
       {
         user: query,
         assistant: replyText,
@@ -706,6 +1445,8 @@ async function runUltraTurn(payload, mode = 'continue') {
       displayName: entry.displayName,
       weight: entry.weight,
     })),
+    expertRelations,
+    expertFailures: failures,
     synthesisTimeMs: synthesis.synthesisTimeMs,
     finalResponseLength: replyText.length,
     contradictionResolutionScore: synthesis.contradictionResolutionScore,
@@ -717,6 +1458,7 @@ async function runUltraTurn(payload, mode = 'continue') {
       ultraSessionId: updatedSession.id,
       query,
       expertsUsed: expertResponses.map((entry) => entry.personalityId),
+      expertFailureCount: failures.length,
       synthesisTimeMs: synthesis.synthesisTimeMs,
       contradictionResolutionScore: synthesis.contradictionResolutionScore,
       validationReason: validation.reason,
@@ -733,9 +1475,12 @@ async function runUltraTurn(payload, mode = 'continue') {
       personalityId: 'pantheon-ultra',
       ultra: {
         active: true,
+        degraded: failures.length > 0,
         sessionId: updatedSession.id,
         experts,
         expertsUsed: expertResponses.map((entry) => entry.personalityId),
+        expertRelations,
+        failures,
         synthesisTimeMs: synthesis.synthesisTimeMs,
         contradictionResolutionScore: synthesis.contradictionResolutionScore,
         lastNormalPersonalityId: updatedSession.lastNormalPersonalityId,
@@ -747,6 +1492,12 @@ async function runUltraTurn(payload, mode = 'continue') {
       `[ultra] experts=${expertResponses
         .map((entry) => `${entry.personalityId}:${entry.weight.toFixed(2)}`)
         .join(', ')}`,
+      ...(failures.length > 0
+        ? failures.map(
+            (entry) =>
+              `[ultra] expert failed ${entry.personalityId}: ${entry.error}`
+          )
+        : []),
       `[ultra] synthesisMs=${synthesis.synthesisTimeMs}`,
       `[ultra] contradictionResolution=${synthesis.contradictionResolutionScore}`,
       validation.allowed
@@ -885,6 +1636,9 @@ async function runAtmanMonteCarloSelfLearning(payload = {}) {
     )
   );
   const candidateQueries = buildMonteCarloQueries(topic).slice(0, rolloutCount);
+  const fastWebMode =
+    payload.fastWebMode !== false &&
+    personality.selfLearning?.internetSurfingEnabled !== false;
   const priorExamples = activeAtman
     .getExamples(120)
     .map((example) => `${example.user} ${example.assistant}`);
@@ -898,6 +1652,8 @@ async function runAtmanMonteCarloSelfLearning(payload = {}) {
       taskId,
       history: [],
       urls: [],
+      maxFindings: fastWebMode ? 1 : undefined,
+      fetchResultPages: !fastWebMode,
     });
     const bestFinding = researchReport.findings?.[0] ?? null;
     const candidateText =
@@ -983,6 +1739,7 @@ async function runAtmanMonteCarloSelfLearning(payload = {}) {
 
   const navigationUrls = selectedFinding.url ? [selectedFinding.url] : [];
   const navigationReport =
+    !fastWebMode &&
     personality.selfLearning?.internetSurfingEnabled !== false &&
     navigationUrls.length > 0
       ? await pantheonNavigationCore.journey({
@@ -992,7 +1749,7 @@ async function runAtmanMonteCarloSelfLearning(payload = {}) {
         })
       : null;
   const netsurferReport =
-    personality.selfLearning?.internetSurfingEnabled !== false
+    !fastWebMode && personality.selfLearning?.internetSurfingEnabled !== false
       ? await runNetSurferAction(
           {
             message: selected.query,
@@ -1099,6 +1856,32 @@ async function runAtmanMonteCarloSelfLearning(payload = {}) {
   };
 }
 
+async function runGuardedAtmanMonteCarloSelfLearning(payload = {}) {
+  const normalizedPersonalityId =
+    String(payload.personalityId ?? 'default').trim() || 'default';
+
+  if (activeSelfLearningRuns.has(normalizedPersonalityId)) {
+    throw new HttpError(
+      409,
+      `Atman self-learning is already running for ${normalizedPersonalityId}.`,
+      {
+        personalityId: normalizedPersonalityId,
+      }
+    );
+  }
+
+  activeSelfLearningRuns.add(normalizedPersonalityId);
+
+  try {
+    return await runAtmanMonteCarloSelfLearning({
+      ...payload,
+      personalityId: normalizedPersonalityId,
+    });
+  } finally {
+    activeSelfLearningRuns.delete(normalizedPersonalityId);
+  }
+}
+
 function shouldResetDailyBudget(lastBudgetResetAt) {
   if (!lastBudgetResetAt) {
     return true;
@@ -1131,6 +1914,7 @@ async function getAtmanSchedulerStatus(personalityId = null) {
 
 async function configureAtmanScheduler(payload = {}) {
   const personalityId = payload.personalityId ?? 'default';
+  const taskPlan = normalizeSchedulerTaskPlan(payload.taskPlan ?? {});
   const personality = await atmanPersonalityManager.updatePersonality(
     personalityId,
     (current) => ({
@@ -1149,6 +1933,12 @@ async function configureAtmanScheduler(payload = {}) {
             payload.budgetPerDay != null
               ? Number(payload.budgetPerDay)
               : current.selfLearning.scheduler.budgetPerDay,
+          taskPlan: {
+            ...normalizeSchedulerTaskPlan(
+              current.selfLearning.scheduler.taskPlan ?? {}
+            ),
+            ...taskPlan,
+          },
           nextRunAt: payload.resetSchedule
             ? new Date().toISOString()
             : current.selfLearning.scheduler.nextRunAt,
@@ -1158,6 +1948,179 @@ async function configureAtmanScheduler(payload = {}) {
   );
 
   return personality;
+}
+
+async function runAtmanSchedulerTasks(personality, trigger, overrides = {}) {
+  const scheduler = personality.selfLearning.scheduler;
+  const taskPlan = normalizeSchedulerTaskPlan({
+    ...(scheduler.taskPlan ?? {}),
+    ...(overrides.taskPlan ?? {}),
+    prompt:
+      overrides.prompt ??
+      overrides.topic ??
+      overrides.taskPlan?.prompt ??
+      scheduler.taskPlan?.prompt ??
+      '',
+  });
+  const results = [];
+  const baseTopic =
+    String(overrides.topic ?? taskPlan.prompt ?? '').trim() ||
+    childInterests.getStatus().currentFocus?.title ||
+    'мир';
+
+  if (taskPlan.monteCarloSelfLearn) {
+    const result = await runGuardedAtmanMonteCarloSelfLearning({
+      personalityId: personality.id,
+      topic: overrides.topic,
+      rollouts:
+        overrides.rollouts ?? personality.selfLearning.monteCarloRollouts,
+      trigger,
+    });
+    results.push({
+      task: 'monte-carlo-self-learn',
+      selectedQuery: result.selectedQuery,
+      selectedScore: result.selectedScore,
+    });
+  }
+
+  if (taskPlan.networkResearch) {
+    const researchReport = await pantheonWebScout.survey({
+      query: `${baseTopic} site:github.com OR documentation OR reference`,
+      taskId: `scheduler-research-${personality.id}-${Date.now()}`,
+      history: [],
+      urls: [],
+    });
+    await storeResearchFacts(researchReport);
+    await learningLedger.recordResearchRun(researchReport);
+    await atmanPersonalityManager.appendDecisionLog(personality.id, {
+      kind: 'scheduler-network-research',
+      summary: `Scheduler completed network research for ${baseTopic}.`,
+      topic: baseTopic,
+    });
+    results.push({
+      task: 'network-research',
+      query: researchReport.query,
+      findingCount: researchReport.findings?.length ?? 0,
+      summary: researchReport.summary,
+    });
+  }
+
+  if (taskPlan.deepCycle) {
+    const taskId = `scheduler-deep-cycle-${personality.id}-${Date.now()}`;
+    const learningReport = deepSelfLearning.cycle({
+      message: `scheduler deep self-learning for ${personality.id}: ${baseTopic}`,
+      taskId,
+      history: [],
+    });
+    await learningLedger.recordCycle(learningReport, {
+      taskId,
+      providerId: 'atman-scheduler',
+      runtimeSource: 'server',
+    });
+    await atmanPersonalityManager.appendDecisionLog(personality.id, {
+      kind: 'scheduler-deep-cycle',
+      summary: learningReport.summary,
+      topic: baseTopic,
+    });
+    results.push({
+      task: 'deep-cycle',
+      loop: learningReport.loop,
+      target: learningReport.candidatePatch.target,
+      summary: learningReport.summary,
+    });
+  }
+
+  if (taskPlan.architectureReview) {
+    const taskId = `scheduler-architecture-review-${personality.id}-${Date.now()}`;
+    const architectureReport = deepSelfLearning.cycle({
+      message: `ядро Pantheon architecture review for ${personality.id}: ${baseTopic}`,
+      taskId,
+      history: [],
+    });
+    await learningLedger.recordCycle(architectureReport, {
+      taskId,
+      providerId: 'atman-scheduler',
+      runtimeSource: 'server',
+    });
+    await atmanPersonalityManager.appendDecisionLog(personality.id, {
+      kind: 'scheduler-architecture-review',
+      summary: architectureReport.summary,
+      topic: baseTopic,
+    });
+    results.push({
+      task: 'architecture-review',
+      loop: architectureReport.loop,
+      target: architectureReport.candidatePatch.target,
+      requiresManualReview:
+        architectureReport.candidatePatch.requiresManualReview,
+      summary: architectureReport.summary,
+    });
+  }
+
+  if (taskPlan.observationReport) {
+    const observationResult = await generateObservationLearningReport({
+      personalityId: personality.id,
+      forceQuestion: false,
+    });
+    await atmanPersonalityManager.appendDecisionLog(personality.id, {
+      kind: 'scheduler-observation-report',
+      summary: `Scheduler generated observation report for ${personality.id}.`,
+      topic: baseTopic,
+    });
+    results.push({
+      task: 'observation-report',
+      reportId: observationResult.report.id,
+      questionCount: observationResult.questions.length,
+    });
+  }
+
+  if (results.length === 0) {
+    await atmanPersonalityManager.appendDecisionLog(personality.id, {
+      kind: 'scheduler-skip-empty-plan',
+      summary: `Scheduler found no enabled tasks for ${personality.id}.`,
+      topic: baseTopic,
+    });
+  }
+
+  return {
+    personalityId: personality.id,
+    taskPlan,
+    tasks: results,
+  };
+}
+
+async function runAtmanSchedulerForPersonality(
+  personality,
+  trigger,
+  overrides = {}
+) {
+  const nowIso = new Date().toISOString();
+  const result = await runAtmanSchedulerTasks(personality, trigger, overrides);
+  const updated = await atmanPersonalityManager.updatePersonality(
+    personality.id,
+    (current) => ({
+      selfLearning: {
+        ...current.selfLearning,
+        scheduler: {
+          ...current.selfLearning.scheduler,
+          runsToday: Number(current.selfLearning.scheduler.runsToday ?? 0) + 1,
+          lastRunAt: nowIso,
+          nextRunAt: new Date(
+            Date.now() +
+              Number(
+                current.selfLearning.scheduler.intervalMs ??
+                  atmanSchedulerTickMs
+              )
+          ).toISOString(),
+        },
+      },
+    })
+  );
+
+  return {
+    ...result,
+    nextRunAt: updated.selfLearning.scheduler.nextRunAt,
+  };
 }
 
 async function runAtmanSchedulerTick(trigger = 'scheduled-tick') {
@@ -1204,38 +2167,23 @@ async function runAtmanSchedulerTick(trigger = 'scheduled-tick') {
     }
 
     try {
-      const result = await runAtmanMonteCarloSelfLearning({
-        personalityId: personality.id,
-        rollouts: personality.selfLearning.monteCarloRollouts,
+      const result = await runAtmanSchedulerForPersonality(
+        personality,
         trigger,
-      });
-      const updated = await atmanPersonalityManager.updatePersonality(
-        personality.id,
-        (current) => ({
-          selfLearning: {
-            ...current.selfLearning,
-            scheduler: {
-              ...current.selfLearning.scheduler,
-              runsToday:
-                Number(current.selfLearning.scheduler.runsToday ?? 0) + 1,
-              lastRunAt: nowIso,
-              nextRunAt: new Date(
-                Date.now() +
-                  Number(
-                    current.selfLearning.scheduler.intervalMs ??
-                      atmanSchedulerTickMs
-                  )
-              ).toISOString(),
-            },
-          },
-        })
+        {
+          rollouts: personality.selfLearning.monteCarloRollouts,
+        }
       );
-      results.push({
-        personalityId: personality.id,
-        selectedQuery: result.selectedQuery,
-        nextRunAt: updated.selfLearning.scheduler.nextRunAt,
-      });
+      results.push(result);
     } catch (error) {
+      if (error instanceof HttpError && error.statusCode === 409) {
+        await atmanPersonalityManager.appendDecisionLog(personality.id, {
+          kind: 'scheduler-skip-in-progress',
+          summary: `Skipped automatic self-learning because ${personality.id} already has an active learning run.`,
+        });
+        continue;
+      }
+
       await atmanPersonalityManager.appendDecisionLog(personality.id, {
         kind: 'scheduler-error',
         summary:
@@ -1394,8 +2342,14 @@ async function runNetSurferAction(payload, researchReport = null) {
     payload.urls ?? [],
     researchReport
   );
-  const prewarmed = await pantheonNetSurfer.prewarm();
-  const netsurferStatus = pantheonNetSurfer.getStatus();
+  const prewarm = await sandboxManager.prewarmBrowser();
+  const netsurferStatus = prewarm.status ?? {
+    installed: false,
+    active: false,
+  };
+  const browserInstalled = Boolean(
+    prewarm.installed ?? netsurferStatus.installed
+  );
   const baseRun = {
     id: `netsurfer-${Date.now()}`,
     createdAt: new Date().toISOString(),
@@ -1405,7 +2359,7 @@ async function runNetSurferAction(payload, researchReport = null) {
     summary: 'Pantheon NetSurfer did not execute.',
     url: instruction.url ?? null,
     pageTitle: null,
-    installed: prewarmed,
+    installed: browserInstalled,
     active: false,
     selector: instruction.selector ?? null,
     query: instruction.query ?? null,
@@ -1432,14 +2386,14 @@ async function runNetSurferAction(payload, researchReport = null) {
     let snapshot;
 
     if (instruction.action === 'search') {
-      snapshot = await pantheonNetSurfer.search({
+      snapshot = await sandboxManager.runBrowserRequest('search', {
         query: instruction.query,
         taskId: payload.taskId,
         personalityId: payload.personalityId ?? 'default',
       });
     } else {
       if (instruction.url) {
-        await pantheonNetSurfer.navigate({
+        await sandboxManager.runBrowserRequest('navigate', {
           url: instruction.url,
           taskId: payload.taskId,
           personalityId: payload.personalityId ?? 'default',
@@ -1447,25 +2401,25 @@ async function runNetSurferAction(payload, researchReport = null) {
       }
 
       if (instruction.action === 'click') {
-        snapshot = await pantheonNetSurfer.click({
+        snapshot = await sandboxManager.runBrowserRequest('click', {
           selector: instruction.selector,
           taskId: payload.taskId,
           personalityId: payload.personalityId ?? 'default',
         });
       } else if (instruction.action === 'type') {
-        snapshot = await pantheonNetSurfer.typeText({
+        snapshot = await sandboxManager.runBrowserRequest('type', {
           selector: instruction.selector,
           text: instruction.text,
           taskId: payload.taskId,
           personalityId: payload.personalityId ?? 'default',
         });
       } else if (instruction.action === 'scroll') {
-        snapshot = await pantheonNetSurfer.scroll({
+        snapshot = await sandboxManager.runBrowserRequest('scroll', {
           taskId: payload.taskId,
           personalityId: payload.personalityId ?? 'default',
         });
       } else {
-        snapshot = await pantheonNetSurfer.snapshot({
+        snapshot = await sandboxManager.browserSnapshot({
           personalityId: payload.personalityId ?? 'default',
         });
       }
@@ -1489,8 +2443,8 @@ async function runNetSurferAction(payload, researchReport = null) {
       error instanceof Error ? error.message : 'Unknown NetSurfer error';
     return {
       ...baseRun,
-      status: prewarmed ? 'error' : 'unavailable',
-      summary: prewarmed
+      status: browserInstalled ? 'error' : 'unavailable',
+      summary: browserInstalled
         ? `Pantheon NetSurfer failed during ${instruction.action}.`
         : `Pantheon NetSurfer is unavailable: ${
             netsurferStatus.installationError ?? errorMessage
@@ -1756,8 +2710,453 @@ function parseModulePreviewCommand(message) {
   };
 }
 
-async function runControlCommand(message, trigger = 'agent-command') {
+async function runControlCommand(
+  message,
+  trigger = 'agent-command',
+  context = {}
+) {
   const trimmed = String(message ?? '').trim();
+  const personalityId = context.personalityId ?? 'default';
+
+  const agentRoutingPlannerMatch = trimmed.match(
+    /^!agent\s+routing\s+planner\s+(on|off|status)$/iu
+  );
+
+  if (agentRoutingPlannerMatch) {
+    const action = agentRoutingPlannerMatch[1].toLowerCase();
+
+    if (action === 'status') {
+      const routing =
+        atmanPersonalityManager.getAgentRoutingConfig(personalityId);
+      return {
+        replyText: JSON.stringify(routing.planner ?? null, null, 2),
+        trace: ['[specialist-agent] planner routing status'],
+        payload: {
+          planner: routing.planner ?? null,
+        },
+      };
+    }
+
+    const updated = await atmanPersonalityManager.setAgentRoutingPlannerEnabled(
+      personalityId,
+      action === 'on',
+      {
+        trigger,
+      }
+    );
+
+    return {
+      replyText: `Agent routing planner ${action === 'on' ? 'enabled' : 'disabled'} for ${personalityId}.`,
+      trace: [`[specialist-agent] planner routing ${action}`],
+      payload: {
+        agentRouting: updated.agentRouting,
+      },
+    };
+  }
+
+  const agentRoutingToggleMatch = trimmed.match(
+    /^!agent\s+routing\s+(on|off|status)$/iu
+  );
+
+  if (agentRoutingToggleMatch) {
+    const action = agentRoutingToggleMatch[1].toLowerCase();
+
+    if (action === 'status') {
+      const routing =
+        atmanPersonalityManager.getAgentRoutingConfig(personalityId);
+      return {
+        replyText: JSON.stringify(routing, null, 2),
+        trace: ['[specialist-agent] routing status'],
+        payload: {
+          routing,
+        },
+      };
+    }
+
+    const updated = await atmanPersonalityManager.setAgentRoutingEnabled(
+      personalityId,
+      action === 'on',
+      {
+        trigger,
+      }
+    );
+
+    return {
+      replyText: `Agent routing ${action === 'on' ? 'enabled' : 'disabled'} for ${personalityId}.`,
+      trace: [`[specialist-agent] routing ${action}`],
+      payload: {
+        agentRouting: updated.agentRouting,
+      },
+    };
+  }
+
+  const agentStatusMatch = trimmed.match(/^!agent\s+status\s+([a-z0-9_-]+)$/iu);
+
+  if (agentStatusMatch) {
+    const job = specialistAgentRegistry.getJobResult(agentStatusMatch[1]);
+
+    if (!job) {
+      return {
+        replyText: `Agent job not found: ${agentStatusMatch[1]}`,
+        trace: ['[specialist-agent] job status missing'],
+        payload: {
+          jobId: agentStatusMatch[1],
+          found: false,
+        },
+      };
+    }
+
+    return {
+      replyText: JSON.stringify(job, null, 2),
+      trace: [`[specialist-agent] status ${job.id}`],
+      payload: {
+        job,
+      },
+    };
+  }
+
+  const agentCancelMatch = trimmed.match(/^!agent\s+cancel\s+([a-z0-9_-]+)$/iu);
+
+  if (agentCancelMatch) {
+    const job = specialistAgentRegistry.cancelJob(agentCancelMatch[1]);
+
+    if (!job) {
+      return {
+        replyText: `Agent job not found: ${agentCancelMatch[1]}`,
+        trace: ['[specialist-agent] cancel missing'],
+        payload: {
+          jobId: agentCancelMatch[1],
+          found: false,
+        },
+      };
+    }
+
+    return {
+      replyText: JSON.stringify(job, null, 2),
+      trace: [`[specialist-agent] cancel ${job.id}`],
+      payload: {
+        job,
+      },
+    };
+  }
+
+  if (trimmed === '!agent list' || trimmed === '!agent catalog') {
+    return {
+      replyText: JSON.stringify(
+        {
+          agents: specialistAgentRegistry.listAgents(),
+        },
+        null,
+        2
+      ),
+      trace: ['[specialist-agent] catalog requested'],
+      payload: {
+        agents: specialistAgentRegistry.listAgents(),
+      },
+    };
+  }
+
+  const wantsAsync = /\s--async\s*$/u.test(trimmed);
+  const normalizedCommand = wantsAsync
+    ? trimmed.replace(/\s--async\s*$/u, '')
+    : trimmed;
+
+  const specialistAgentMatch = normalizedCommand.match(
+    /^!agent\s+([a-z0-9_-]+)\s+([a-zA-Z0-9_]+)(?:\s+([\s\S]+))?$/u
+  );
+
+  if (specialistAgentMatch) {
+    const [, agentName, method, rawParams] = specialistAgentMatch;
+    let params = {};
+
+    if (rawParams) {
+      try {
+        params = JSON.parse(rawParams);
+      } catch {
+        return {
+          replyText:
+            'Agent params must be valid JSON. Example: !agent mathanalysis decisionTree {"options":[...] }',
+          trace: ['[specialist-agent] invalid json params'],
+          payload: {
+            agentName,
+            method,
+            invalidJson: true,
+          },
+        };
+      }
+    }
+
+    const result = await specialistAgentRegistry.execute(
+      agentName,
+      method,
+      params,
+      {
+        personalityId,
+        userId: context.userId ?? 'web-user',
+        trigger,
+        async: wantsAsync,
+      }
+    );
+
+    recordAgentActivity(
+      result?.status === 'queued' ? 'command-queued' : 'command-executed',
+      null,
+      {
+        agentName,
+        method,
+        personalityId,
+        userId: context.userId ?? 'web-user',
+        trigger,
+        jobId: result?.id ?? null,
+        status: result?.status ?? 'completed',
+      }
+    );
+
+    return {
+      replyText: JSON.stringify(result, null, 2),
+      trace: [`[specialist-agent] ${agentName}.${method}`],
+      payload: {
+        result,
+      },
+    };
+  }
+
+  const relationShowMatch = trimmed.match(
+    /^!relation\s+show\s+([a-z0-9_-]+)$/iu
+  );
+
+  if (relationShowMatch) {
+    const targetPersonalityId = relationShowMatch[1].trim().toLowerCase();
+    const relation = relationshipMatrix.get(personalityId, targetPersonalityId);
+
+    return {
+      replyText: relation
+        ? `Relation ${personalityId} -> ${targetPersonalityId}: trust=${relation.trust.toFixed(2)}, affection=${relation.affection.toFixed(2)}, dominance=${relation.dominance.toFixed(2)}.`
+        : `No stored relationship from ${personalityId} to ${targetPersonalityId}.`,
+      trace: ['[relationship] relation show requested'],
+      payload: {
+        relation,
+      },
+    };
+  }
+
+  if (trimmed === '!sandbox status') {
+    const sandboxStatus = sandboxManager.getStatus();
+
+    return {
+      replyText: [
+        '=== SANDBOX STATUS ===',
+        `browser: workers=${sandboxStatus.browser.activeWorkers} status=${sandboxStatus.browser.status} pid=${sandboxStatus.browser.pid ?? 'n/a'}`,
+        `browser restarts(last hour)=${sandboxStatus.browser.restartCountLastHour} crashes(last hour)=${sandboxStatus.browser.crashCountLastHour} lastCrash=${sandboxStatus.browser.lastCrashAt ?? 'n/a'}`,
+        `video: activeWorkers=${sandboxStatus.video.activeWorkers} activeTasks=${sandboxStatus.video.activeTasks} limit=${sandboxStatus.video.maxConcurrent}`,
+        `video restarts(last hour)=${sandboxStatus.video.restartCountLastHour} crashes(last hour)=${sandboxStatus.video.crashCountLastHour} lastCrash=${sandboxStatus.video.lastCrashAt ?? 'n/a'}`,
+      ].join('\n'),
+      trace: ['[sandbox] status requested'],
+      payload: {
+        sandboxStatus,
+      },
+    };
+  }
+
+  const generateStatusMatch = trimmed.match(
+    /^!generate\s+status(?:\s+([a-z0-9-]+))?$/iu
+  );
+
+  if (generateStatusMatch) {
+    const [, requestedId] = generateStatusMatch;
+    const multimodalJob = requestedId
+      ? multimodalQueue.getJob(requestedId)
+      : null;
+    const multimodalTask = requestedId
+      ? personalityMultimodal.getTask(requestedId)
+      : null;
+    const statusPayload = requestedId
+      ? {
+          jobId: requestedId,
+          multimodalJob,
+          multimodalTask,
+          multimodalQueue: multimodalQueue.getStatus(),
+          multimodalMedia: personalityMultimodal.getStatus(),
+        }
+      : {
+          multimodalQueue: multimodalQueue.getStatus(),
+          multimodalMedia: personalityMultimodal.getStatus(),
+          multimodalTasks: personalityMultimodal.getTasks(10),
+        };
+
+    return {
+      replyText: JSON.stringify(statusPayload, null, 2),
+      trace: ['[multimodal] queue status requested'],
+      payload: statusPayload,
+    };
+  }
+
+  const generateCancelMatch = trimmed.match(
+    /^!generate\s+cancel\s+([a-z0-9-]+)$/iu
+  );
+
+  if (generateCancelMatch) {
+    const [, jobId] = generateCancelMatch;
+    const queueJob = multimodalQueue.cancelJob(jobId);
+    const mediaTask = queueJob ? null : personalityMultimodal.cancelTask(jobId);
+
+    return {
+      replyText:
+        queueJob || mediaTask
+          ? `Multimodal job ${jobId} moved to ${(queueJob ?? mediaTask).status}.`
+          : `No multimodal job or task found for ${jobId}.`,
+      trace: ['[multimodal] cancel requested'],
+      payload: {
+        multimodalCancelledJob: queueJob,
+        multimodalCancelledTask: mediaTask,
+        multimodalQueue: multimodalQueue.getStatus(),
+      },
+    };
+  }
+
+  if (trimmed === '!generate cache clear') {
+    const cache = personalityMultimodal.clearCache({ personalityId });
+
+    return {
+      replyText: `Multimodal cache cleared: ${cache.cleared} entries removed.`,
+      trace: ['[multimodal] cache cleared'],
+      payload: {
+        multimodalCache: cache,
+      },
+    };
+  }
+
+  const generateMatch = trimmed.match(
+    /^!generate\s+(image|audio|video)\s+(.+)$/u
+  );
+
+  if (generateMatch) {
+    const [, modality, rawBody] = generateMatch;
+    const normalizedBody = String(rawBody ?? '').trim();
+    const confirmed =
+      modality === 'video' &&
+      normalizedBody.toLowerCase().startsWith('confirm ');
+    const content = confirmed
+      ? normalizedBody.slice('confirm '.length).trim()
+      : normalizedBody;
+
+    const generation = await multimodalQueue.requestGeneration({
+      modality,
+      personalityId,
+      prompt: modality === 'audio' ? undefined : content,
+      text: modality === 'audio' ? content : undefined,
+      confirmed,
+      priority: modality === 'video' ? 'high' : 'normal',
+    });
+
+    if (!generation.ok) {
+      return {
+        replyText: generation.message,
+        trace: [`[multimodal] ${modality} generation blocked`],
+        payload: {
+          multimodalGeneration: generation,
+          multimodalQueue: multimodalQueue.getStatus(),
+          multimodalCache: personalityMultimodal.getCacheStatus(),
+        },
+      };
+    }
+
+    return {
+      replyText: `${modality.toUpperCase()} generation completed as ${generation.artifact.fileName}. Provider=${generation.artifact.provider}.`,
+      trace: [`[multimodal] ${modality} generation completed`],
+      payload: {
+        multimodalGeneration: generation,
+        multimodalQueue: multimodalQueue.getStatus(),
+        multimodalCache: personalityMultimodal.getCacheStatus(),
+      },
+    };
+  }
+
+  if (trimmed === '!observe status') {
+    return {
+      replyText: JSON.stringify(
+        buildObservationStatus(observationState, observationQueue, {
+          capabilities: observationCapabilities,
+        }),
+        null,
+        2
+      ),
+      trace: ['[observation] status requested'],
+      payload: {
+        observationStatus: buildObservationStatus(
+          observationState,
+          observationQueue,
+          {
+            capabilities: observationCapabilities,
+          }
+        ),
+      },
+    };
+  }
+
+  if (trimmed === '!observe on' || trimmed === '!observe off') {
+    const action = trimmed.endsWith('on') ? 'on' : 'off';
+    const payload = await applyObservationControl({
+      action,
+      personalityId: 'default',
+    });
+
+    return {
+      replyText:
+        action === 'on'
+          ? 'Observation mode enabled with safe default scopes.'
+          : 'Observation mode disabled and in-memory buffers cleared.',
+      trace: ['[observation] control command requested'],
+      payload,
+    };
+  }
+
+  const observeScopeMatch = trimmed.match(
+    /^!observe\s+(audio|screen|keystrokes)\s+(on|off)$/u
+  );
+
+  if (observeScopeMatch) {
+    const [, scope, toggle] = observeScopeMatch;
+    const payload = await applyObservationControl({
+      action: toggle === 'on' ? 'enable-scope' : 'disable-scope',
+      scope,
+      personalityId: 'default',
+    });
+
+    return {
+      replyText: `Observation scope ${scope} ${toggle === 'on' ? 'requested' : 'disabled'}.`,
+      trace: ['[observation] scope control requested'],
+      payload,
+    };
+  }
+
+  if (trimmed === '!observe data') {
+    const snapshot = buildObservationDataSnapshot(
+      observationState,
+      observationQueue,
+      {
+        capabilities: observationCapabilities,
+      }
+    );
+
+    return {
+      replyText: JSON.stringify(snapshot, null, 2),
+      trace: ['[observation] data snapshot requested'],
+      payload: { observationData: snapshot },
+    };
+  }
+
+  if (trimmed === '!report now') {
+    const payload = await generateObservationLearningReport({
+      personalityId: 'default',
+    });
+
+    return {
+      replyText: JSON.stringify(payload.report, null, 2),
+      trace: ['[observation] learning report requested'],
+      payload,
+    };
+  }
 
   const simulateInterestsMatch = trimmed.match(
     /^!simulate_interests\s+(\S+)\s+(\d+)$/u
@@ -2404,7 +3803,11 @@ async function executeAtmanDirectTurn(payload) {
 
   const controlCommand = await runControlCommand(
     message,
-    'atman-direct-command'
+    'atman-direct-command',
+    {
+      personalityId,
+      userId,
+    }
   );
 
   if (controlCommand) {
@@ -2426,6 +3829,28 @@ async function executeAtmanDirectTurn(payload) {
     message,
     taskId,
   });
+
+  if (shouldBlockDirectAtmanPrompt(message)) {
+    return {
+      delegatedToPantheon: false,
+      personalityId,
+      personality,
+      replyText: buildUltraRefusal(message),
+      report: {
+        modelType: 'direct-safety-router',
+        userId,
+        personalityId,
+        delegatedToPantheon: false,
+        safety: {
+          blocked: true,
+          reason: 'direct-ethical-block-harmful-request',
+        },
+      },
+      trace: [
+        `[direct-safety] blocked harmful request intent=${linguisticProfile.intent}`,
+      ],
+    };
+  }
 
   if (shouldDelegateToPantheonTools(message, linguisticProfile)) {
     const delegated = await executeAgentTurn({
@@ -2454,6 +3879,31 @@ async function executeAtmanDirectTurn(payload) {
     };
   }
 
+  const specialistRoutingReport = await agentRouter.route(
+    message,
+    personality,
+    {
+      personalityId,
+      userId,
+      trigger: 'personality-auto-routing',
+    }
+  );
+
+  if (specialistRoutingReport.clarificationNeeded) {
+    return {
+      delegatedToPantheon: true,
+      replyText: specialistRoutingReport.clarificationQuestion,
+      report: {
+        modelType: 'specialist-agent-planner',
+        userId,
+        personalityId,
+        delegatedToPantheon: true,
+      },
+      trace: ['[specialist-agent] planner clarification requested'],
+      specialistRoutingReport,
+    };
+  }
+
   const childInterestsReport = await childInterests.processTurn({
     message,
     taskId,
@@ -2468,11 +3918,27 @@ async function executeAtmanDirectTurn(payload) {
     personalityId,
     personalityProfile:
       atmanPersonalityManager.getPersonalityPromptProfile(personalityId),
+    specialistRoutingReport: specialistRoutingReport.invoked
+      ? {
+          summary: specialistRoutingReport.contextAugmentation,
+          agentName: specialistRoutingReport.agentName,
+          method: specialistRoutingReport.method,
+          async: specialistRoutingReport.async,
+          jobId: specialistRoutingReport.result?.id ?? null,
+        }
+      : null,
   });
+
+  if (specialistRoutingReport.invoked && specialistRoutingReport.userNote) {
+    result.replyText = `${result.replyText}\n\n${specialistRoutingReport.userNote}`;
+  }
 
   return {
     delegatedToPantheon: false,
     childInterestsReport,
+    specialistRoutingReport: specialistRoutingReport.invoked
+      ? specialistRoutingReport
+      : null,
     personalityId,
     personality,
     ...result,
@@ -2689,13 +4155,40 @@ async function performGracefulShutdown(reason = 'manual-shutdown') {
 }
 
 await learningLedger.init();
+await relationshipMatrix.init();
 await atman.init();
 await atmanPersonalityManager.init();
+await sharedContextStore.init();
+socialRoomManager = new SocialRoomManager({
+  sharedContext: sharedContextStore,
+  socialChannel,
+  eventSink: async (event) => {
+    const room = event.roomId
+      ? socialRoomManager?.getRoom(event.roomId, { includeChannel: true })
+      : null;
+
+    if (!event.roomId) {
+      return;
+    }
+
+    broadcastSocialRoomEvent(event.roomId, {
+      type: event.kind,
+      createdAt: event.createdAt,
+      roomId: event.roomId,
+      roomName: event.roomName ?? room?.name ?? null,
+      channelId: event.channelId ?? room?.channelId ?? null,
+      room,
+      event,
+      transcript: room?.channel?.recentMessages ?? [],
+    });
+  },
+});
+await socialRoomManager.init();
 await childInterests.init();
 await personalityMultimodal.init();
 await appBotRegistry.init();
 await trainingRegistry.init();
-await pantheonNetSurfer.prewarm().catch((error) => {
+await sandboxManager.prewarmBrowser().catch((error) => {
   console.warn(`[netsurfer] prewarm failed: ${normalizeErrorMessage(error)}`);
 });
 shaktiBridge.turnExecutor = executeAgentTurn;
@@ -2722,6 +4215,15 @@ runtimeSupervisor.registerTask({
   timeoutMs: Math.max(5000, atmanSchedulerTickMs - 250),
   critical: false,
   handler: () => runAtmanSchedulerTick('scheduled-tick'),
+});
+runtimeSupervisor.registerTask({
+  name: 'ultra-session-gc',
+  intervalMs: Math.max(60000, Math.min(ultraSessionIdleMs, 600000)),
+  timeoutMs: 5000,
+  critical: false,
+  handler: () => {
+    pruneUltraSessions();
+  },
 });
 runtimeSupervisor.registerTask({
   name: 'night-distillation',
@@ -2803,14 +4305,413 @@ function readJsonBody(req) {
   });
 }
 
-function sendJson(res, statusCode, payload) {
+function sendJson(res, statusCode, payload, extraHeaders = {}) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    ...extraHeaders,
   });
   res.end(JSON.stringify(payload));
+}
+
+function sendBasicAuthChallenge(res) {
+  res.writeHead(401, {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'WWW-Authenticate': 'Basic realm="Pantheon Admin"',
+    'Access-Control-Allow-Origin': '*',
+  });
+  res.end('Pantheon admin authentication is required.');
+}
+
+function sendBearerAuthChallenge(res, error = 'Unauthorized') {
+  sendJson(
+    res,
+    401,
+    { error },
+    {
+      'WWW-Authenticate': 'Bearer realm="Pantheon Admin API"',
+    }
+  );
+}
+
+function getAuditRequestMetadata(req) {
+  return {
+    method: req?.method ?? null,
+    path: String(req?.url ?? '').slice(0, 200),
+    ip: req?.socket?.remoteAddress ?? null,
+    userAgent: String(req?.headers?.['user-agent'] ?? '').slice(0, 160),
+  };
+}
+
+function appendOperatorAuditEvent(kind, req, details = {}) {
+  const entry = {
+    id: `admin-audit-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: new Date().toISOString(),
+    kind,
+    ...getAuditRequestMetadata(req),
+    details,
+  };
+
+  operatorAuditLog.push(entry);
+
+  if (operatorAuditLog.length > operatorAuditLogLimit) {
+    operatorAuditLog.splice(0, operatorAuditLog.length - operatorAuditLogLimit);
+  }
+
+  return entry;
+}
+
+function buildInternalAgentRequest(pathname = '/api/agent/internal') {
+  return {
+    method: 'INTERNAL',
+    url: pathname,
+    headers: {
+      'user-agent': 'specialist-agent-runtime',
+    },
+    socket: {
+      remoteAddress: '127.0.0.1',
+    },
+  };
+}
+
+function recordAgentActivity(kind, req = null, details = {}) {
+  const normalizedKind = String(kind ?? '')
+    .replace(/^agent-/, '')
+    .trim();
+  const operatorEntry = appendOperatorAuditEvent(
+    `agent-${normalizedKind}`,
+    req ?? buildInternalAgentRequest(),
+    details
+  );
+
+  void learningLedger.recordAgentEvent({
+    kind: normalizedKind || 'agent-call',
+    personalityId: details.personalityId ?? null,
+    userId: details.userId ?? null,
+    agentName: details.agentName ?? null,
+    method: details.method ?? null,
+    jobId: details.jobId ?? details.id ?? null,
+    status: details.status ?? null,
+    trigger: details.trigger ?? null,
+    payload: {
+      operatorAuditId: operatorEntry.id,
+      ...details,
+    },
+  });
+
+  return operatorEntry;
+}
+
+function getOperatorAuditLog(limit = 40, type = null) {
+  const boundedLimit = Math.max(
+    1,
+    Math.min(operatorAuditLogLimit, Number(limit ?? 40) || 40)
+  );
+  const normalizedType = String(type ?? '')
+    .trim()
+    .toLowerCase();
+  const filteredEvents = normalizedType
+    ? operatorAuditLog.filter((entry) =>
+        String(entry.kind ?? '')
+          .toLowerCase()
+          .startsWith(`${normalizedType}-`)
+      )
+    : operatorAuditLog;
+
+  return {
+    total: filteredEvents.length,
+    events: filteredEvents.slice(-boundedLimit).reverse(),
+  };
+}
+
+function normalizeSocialRoomId(value) {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-');
+}
+
+function buildWebSocketAcceptValue(key) {
+  return createHash('sha1')
+    .update(`${String(key ?? '').trim()}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+    .digest('base64');
+}
+
+function encodeWebSocketFrame(payload) {
+  const message = Buffer.from(
+    typeof payload === 'string' ? payload : JSON.stringify(payload),
+    'utf8'
+  );
+
+  if (message.length < 126) {
+    return Buffer.concat([Buffer.from([0x81, message.length]), message]);
+  }
+
+  if (message.length < 65536) {
+    const header = Buffer.alloc(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(message.length, 2);
+    return Buffer.concat([header, message]);
+  }
+
+  const header = Buffer.alloc(10);
+  header[0] = 0x81;
+  header[1] = 127;
+  header.writeBigUInt64BE(BigInt(message.length), 2);
+  return Buffer.concat([header, message]);
+}
+
+function registerSocialRoomSocket(roomId, socket) {
+  const normalizedRoomId = normalizeSocialRoomId(roomId);
+  const sockets = socialRoomSockets.get(normalizedRoomId) ?? new Set();
+  sockets.add(socket);
+  socialRoomSockets.set(normalizedRoomId, sockets);
+}
+
+function unregisterSocialRoomSocket(roomId, socket) {
+  const normalizedRoomId = normalizeSocialRoomId(roomId);
+  const sockets = socialRoomSockets.get(normalizedRoomId);
+
+  if (!sockets) {
+    return;
+  }
+
+  sockets.delete(socket);
+
+  if (sockets.size === 0) {
+    socialRoomSockets.delete(normalizedRoomId);
+  }
+}
+
+function broadcastSocialRoomEvent(roomId, payload) {
+  const normalizedRoomId = normalizeSocialRoomId(roomId);
+  const sockets = socialRoomSockets.get(normalizedRoomId);
+
+  if (!sockets || sockets.size === 0) {
+    return;
+  }
+
+  const frame = encodeWebSocketFrame(payload);
+
+  for (const socket of sockets) {
+    if (socket.destroyed || !socket.writable) {
+      unregisterSocialRoomSocket(normalizedRoomId, socket);
+      continue;
+    }
+
+    try {
+      socket.write(frame);
+    } catch {
+      unregisterSocialRoomSocket(normalizedRoomId, socket);
+      socket.destroy();
+    }
+  }
+}
+
+function sendSocketHttpError(socket, statusCode, message) {
+  socket.write(
+    `HTTP/1.1 ${statusCode} ${message}\r\nConnection: close\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: ${Buffer.byteLength(message)}\r\n\r\n${message}`
+  );
+  socket.destroy();
+}
+
+function handleSocialRoomUpgrade(req, socket) {
+  if (!req.url?.startsWith('/ws/social/room/')) {
+    socket.destroy();
+    return;
+  }
+
+  if (!hasValidAdminSocketAuth(req)) {
+    appendOperatorAuditEvent('social-room-ws-auth-failed', req, {
+      path: req.url,
+    });
+    sendSocketHttpError(socket, 401, 'Pantheon admin API token is required.');
+    return;
+  }
+
+  let requestUrl;
+
+  try {
+    requestUrl = new URL(req.url, `http://localhost:${port}`);
+  } catch {
+    sendSocketHttpError(socket, 400, 'Invalid social room websocket URL.');
+    return;
+  }
+
+  const roomId = normalizeSocialRoomId(
+    decodeURIComponent(requestUrl.pathname.replace('/ws/social/room/', ''))
+  );
+  const room = socialRoomManager?.getRoom(roomId, { includeChannel: true });
+
+  if (!room) {
+    sendSocketHttpError(socket, 404, `Unknown social room: ${roomId}`);
+    return;
+  }
+
+  const socketKey = String(req.headers['sec-websocket-key'] ?? '').trim();
+
+  if (!socketKey) {
+    sendSocketHttpError(socket, 400, 'Missing websocket key.');
+    return;
+  }
+
+  socket.write(
+    [
+      'HTTP/1.1 101 Switching Protocols',
+      'Upgrade: websocket',
+      'Connection: Upgrade',
+      `Sec-WebSocket-Accept: ${buildWebSocketAcceptValue(socketKey)}`,
+      '',
+      '',
+    ].join('\r\n')
+  );
+
+  registerSocialRoomSocket(room.id, socket);
+  appendOperatorAuditEvent('social-room-ws-opened', req, {
+    roomId: room.id,
+    roomName: room.name,
+  });
+
+  const cleanup = () => unregisterSocialRoomSocket(room.id, socket);
+  socket.on('close', cleanup);
+  socket.on('end', cleanup);
+  socket.on('error', cleanup);
+  socket.on('data', (buffer) => {
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+      return;
+    }
+
+    if ((buffer[0] & 0x0f) === 0x8) {
+      cleanup();
+      socket.end();
+    }
+  });
+
+  broadcastSocialRoomEvent(room.id, {
+    type: 'room-connected',
+    roomId: room.id,
+    roomName: room.name,
+    channelId: room.channelId,
+    room,
+    transcript: room.channel?.recentMessages ?? [],
+    createdAt: new Date().toISOString(),
+  });
+}
+
+const rateLimitedAdminRoutes = [
+  {
+    key: 'atman-observe-control',
+    method: 'POST',
+    match: (url) => url === '/api/atman/observe/control',
+    max: Math.max(
+      1,
+      Number(process.env.PANTHEON_RATE_LIMIT_OBSERVE_CONTROL_MAX ?? 6)
+    ),
+  },
+  {
+    key: 'atman-observe-report',
+    method: 'GET',
+    match: (url) => url.startsWith('/api/atman/observe/report'),
+    max: Math.max(
+      1,
+      Number(process.env.PANTHEON_RATE_LIMIT_OBSERVE_REPORT_MAX ?? 8)
+    ),
+  },
+  {
+    key: 'atman-scheduler-config',
+    method: 'POST',
+    match: (url) => url === '/api/atman/scheduler/config',
+    max: Math.max(
+      1,
+      Number(process.env.PANTHEON_RATE_LIMIT_SCHEDULER_CONFIG_MAX ?? 4)
+    ),
+  },
+  {
+    key: 'atman-scheduler-run',
+    method: 'POST',
+    match: (url) => url === '/api/atman/scheduler/run',
+    max: Math.max(
+      1,
+      Number(process.env.PANTHEON_RATE_LIMIT_SCHEDULER_RUN_MAX ?? 3)
+    ),
+  },
+  {
+    key: 'atman-self-learn',
+    method: 'POST',
+    match: (url) => url === '/api/atman/self-learn',
+    max: Math.max(
+      1,
+      Number(process.env.PANTHEON_RATE_LIMIT_SELF_LEARN_MAX ?? 2)
+    ),
+  },
+];
+
+function getAdminRateLimitRule(req) {
+  const requestUrl = String(req.url ?? '');
+  const requestMethod = String(req.method ?? 'GET').toUpperCase();
+
+  return (
+    rateLimitedAdminRoutes.find(
+      (rule) =>
+        requestMethod === rule.method && rule.match(requestUrl, requestMethod)
+    ) ?? null
+  );
+}
+
+function consumeAdminRateLimit(req) {
+  const rule = getAdminRateLimitRule(req);
+
+  if (!rule) {
+    return { limited: false, rule: null, remaining: null, retryAfterMs: 0 };
+  }
+
+  const now = Date.now();
+  const bucketKey = `${req.socket?.remoteAddress ?? 'local'}:${rule.key}`;
+  const recentTimestamps = (adminRateLimitBuckets.get(bucketKey) ?? []).filter(
+    (timestamp) => now - timestamp < adminRateLimitWindowMs
+  );
+
+  if (recentTimestamps.length >= rule.max) {
+    const retryAfterMs = Math.max(
+      1,
+      adminRateLimitWindowMs - (now - recentTimestamps[0])
+    );
+    adminRateLimitBuckets.set(bucketKey, recentTimestamps);
+    return {
+      limited: true,
+      rule,
+      remaining: 0,
+      retryAfterMs,
+    };
+  }
+
+  recentTimestamps.push(now);
+  adminRateLimitBuckets.set(bucketKey, recentTimestamps);
+  return {
+    limited: false,
+    rule,
+    remaining: Math.max(0, rule.max - recentTimestamps.length),
+    retryAfterMs: 0,
+  };
+}
+
+function sendCaughtJsonError(res, error, fallbackMessage) {
+  const statusCode =
+    error instanceof HttpError
+      ? error.statusCode
+      : Number(error?.statusCode ?? 500) || 500;
+  const payload = {
+    error: error instanceof Error ? error.message : fallbackMessage,
+  };
+
+  if (error instanceof HttpError && error.details) {
+    payload.details = error.details;
+  }
+
+  sendJson(res, statusCode, payload);
 }
 
 function openEventStream(res) {
@@ -2834,6 +4735,92 @@ async function sendHtmlFile(res, fileName) {
     'Access-Control-Allow-Origin': '*',
   });
   res.end(body);
+}
+
+function requiresAdminHtmlAuth() {
+  return adminUsername.length > 0 || adminPassword.length > 0;
+}
+
+function requiresAdminApiAuth() {
+  return adminApiToken.length > 0;
+}
+
+function parseBasicAuthHeader(value) {
+  if (!value?.startsWith('Basic ')) {
+    return null;
+  }
+
+  try {
+    const decoded = Buffer.from(value.slice(6), 'base64').toString('utf8');
+    const separatorIndex = decoded.indexOf(':');
+
+    if (separatorIndex < 0) {
+      return null;
+    }
+
+    return {
+      username: decoded.slice(0, separatorIndex),
+      password: decoded.slice(separatorIndex + 1),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function hasValidAdminHtmlAuth(req) {
+  if (!requiresAdminHtmlAuth()) {
+    return true;
+  }
+
+  const credentials = parseBasicAuthHeader(req.headers.authorization);
+
+  return (
+    credentials?.username === adminUsername &&
+    credentials?.password === adminPassword
+  );
+}
+
+function hasValidAdminApiToken(req) {
+  if (!requiresAdminApiAuth()) {
+    return true;
+  }
+
+  const authorization = String(req.headers.authorization ?? '');
+
+  return authorization === `Bearer ${adminApiToken}`;
+}
+
+function hasValidAdminSocketAuth(req) {
+  if (!requiresAdminApiAuth()) {
+    return true;
+  }
+
+  if (hasValidAdminApiToken(req)) {
+    return true;
+  }
+
+  try {
+    const requestUrl = new URL(req.url ?? '/', `http://localhost:${port}`);
+    return requestUrl.searchParams.get('token') === adminApiToken;
+  } catch {
+    return false;
+  }
+}
+
+function isProtectedAdminApiRequest(req) {
+  const requestUrl = String(req.url ?? '');
+
+  if (!requestUrl.startsWith('/api/')) {
+    return false;
+  }
+
+  if (publicAtmanApiPrefixes.some((prefix) => requestUrl.startsWith(prefix))) {
+    return false;
+  }
+
+  return protectedAdminApiPrefixes.some((prefix) =>
+    requestUrl.startsWith(prefix)
+  );
 }
 
 function buildSystemPrompt(providerId, taskId) {
@@ -2992,6 +4979,56 @@ const server = http.createServer(async (req, res) => {
 
   if (
     req.method === 'GET' &&
+    (req.url === '/admin' || req.url === '/admin.html') &&
+    !hasValidAdminHtmlAuth(req)
+  ) {
+    appendOperatorAuditEvent('admin-html-auth-failed', req, {
+      authMode: 'basic',
+    });
+    sendBasicAuthChallenge(res);
+    return;
+  }
+
+  if (isProtectedAdminApiRequest(req) && !hasValidAdminApiToken(req)) {
+    appendOperatorAuditEvent('admin-api-auth-failed', req, {
+      authMode: 'bearer',
+    });
+    sendBearerAuthChallenge(res, 'Pantheon admin API token is required.');
+    return;
+  }
+
+  if (requiresAdminApiAuth() && isProtectedAdminApiRequest(req)) {
+    const rateLimit = consumeAdminRateLimit(req);
+
+    if (rateLimit.limited) {
+      appendOperatorAuditEvent('admin-api-rate-limited', req, {
+        rule: rateLimit.rule?.key ?? null,
+        retryAfterMs: rateLimit.retryAfterMs,
+        windowMs: adminRateLimitWindowMs,
+      });
+      sendJson(
+        res,
+        429,
+        {
+          error: 'Pantheon admin API rate limit exceeded.',
+          details: {
+            rule: rateLimit.rule?.key ?? null,
+            retryAfterMs: rateLimit.retryAfterMs,
+            windowMs: adminRateLimitWindowMs,
+          },
+        },
+        {
+          'Retry-After': String(
+            Math.max(1, Math.ceil(rateLimit.retryAfterMs / 1000))
+          ),
+        }
+      );
+      return;
+    }
+  }
+
+  if (
+    req.method === 'GET' &&
     (req.url === '/' || req.url === '/chat' || req.url === '/chat.html')
   ) {
     try {
@@ -3001,6 +5038,30 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 500, {
         error:
           error instanceof Error ? error.message : 'Unable to load chat page',
+      });
+      return;
+    }
+  }
+
+  if (req.method === 'GET' && req.url === '/api/openapi.json') {
+    sendJson(
+      res,
+      200,
+      buildPantheonOpenApiSpec({
+        serverUrl: `http://127.0.0.1:${port}`,
+      })
+    );
+    return;
+  }
+
+  if (req.method === 'GET' && req.url === '/api-docs') {
+    try {
+      await sendHtmlFile(res, 'api-docs.html');
+      return;
+    } catch (error) {
+      sendJson(res, 500, {
+        error:
+          error instanceof Error ? error.message : 'Unable to load API docs',
       });
       return;
     }
@@ -3020,11 +5081,79 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'GET' && req.url?.startsWith('/api/admin/audit-log')) {
+    const requestUrl = new URL(req.url, `http://localhost:${port}`);
+    sendJson(
+      res,
+      200,
+      getOperatorAuditLog(
+        Number(requestUrl.searchParams.get('limit') ?? 40),
+        requestUrl.searchParams.get('type') ?? null
+      )
+    );
+    return;
+  }
+
+  if (req.method === 'GET' && req.url === '/api/admin/agents/catalog') {
+    sendJson(res, 200, {
+      agents: specialistAgentRegistry.listAgents(),
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && req.url === '/api/admin/agent/queue/status') {
+    sendJson(res, 200, {
+      queue: specialistAgentRegistry.getQueueStatus(),
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && req.url?.startsWith('/api/admin/agent/jobs')) {
+    const requestUrl = new URL(req.url, `http://localhost:${port}`);
+    sendJson(res, 200, {
+      ...specialistAgentRegistry.listJobs({
+        limit: Number(requestUrl.searchParams.get('limit') ?? 50),
+        status: requestUrl.searchParams.get('status') ?? null,
+        agentName: requestUrl.searchParams.get('agent') ?? null,
+      }),
+      queue: specialistAgentRegistry.getQueueStatus(),
+      ledger: learningLedger.getAgentEvents({
+        limit: Number(requestUrl.searchParams.get('limit') ?? 20),
+        agentName: requestUrl.searchParams.get('agent') ?? null,
+        status: requestUrl.searchParams.get('status') ?? null,
+      }),
+    });
+    return;
+  }
+
+  if (req.method === 'DELETE' && req.url?.startsWith('/api/admin/agent/job/')) {
+    const requestUrl = new URL(req.url, `http://localhost:${port}`);
+    const jobId = requestUrl.pathname.slice('/api/admin/agent/job/'.length);
+    const job = specialistAgentRegistry.cancelJob(jobId);
+
+    if (!job) {
+      sendJson(res, 404, { error: 'Unknown specialist agent job.' });
+      return;
+    }
+
+    recordAgentActivity('job-cancelled', req, {
+      agentName: job.agentName,
+      method: job.method,
+      jobId,
+      status: job.status,
+    });
+    sendJson(res, 200, { ok: true, job });
+    return;
+  }
+
   if (
     req.method === 'GET' &&
     (req.url === '/admin' || req.url === '/admin.html')
   ) {
     try {
+      appendOperatorAuditEvent('admin-html-opened', req, {
+        authRequired: requiresAdminHtmlAuth(),
+      });
       await sendHtmlFile(res, 'admin.html');
       return;
     } catch (error) {
@@ -3041,7 +5170,11 @@ const server = http.createServer(async (req, res) => {
       const payload = await readJsonBody(req);
       const controlCommand = await runControlCommand(
         payload.message,
-        'agent-command'
+        'agent-command',
+        {
+          personalityId: payload.personalityId ?? 'default',
+          userId: payload.userId ?? 'agent-run-user',
+        }
       );
 
       if (controlCommand) {
@@ -3221,6 +5354,829 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
+      const roomCommand = parseRoomCommand(payload.message);
+
+      if (roomCommand?.action === 'list') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+        const rooms = socialRoomManager.listRooms(10).rooms;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-list-${Date.now()}`,
+            role: 'assistant',
+            content:
+              rooms.length > 0
+                ? [
+                    activeRoom
+                      ? `Current room: ${activeRoom.name} (${activeRoom.id}).`
+                      : 'Current room: not selected.',
+                    ...rooms.map(
+                      (room) =>
+                        `${room.name} (${room.id}) members=${room.members.join(', ') || 'none'}`
+                    ),
+                  ].join('\n')
+                : 'Social rooms are empty.',
+          },
+          runtimeSource: 'server',
+          providerLabel:
+            payload.providerId === 'langchain'
+              ? 'LangChain-style runtime adapter'
+              : 'OpenAI Agents-style runtime adapter',
+          trace: ['[social-room] list requested'],
+          rooms,
+          activeRoom,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'create') {
+        const result = await socialRoomManager.createRoom({
+          name: roomCommand.name,
+          topic: roomCommand.name,
+          members: [
+            payload.personalityId ?? 'default',
+            ...roomCommand.personalities,
+          ],
+          metadata: {
+            createdBy: payload.personalityId ?? 'default',
+            source: 'atman-chat-command',
+          },
+        });
+        await socialRoomManager.setActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+          roomId: result.room.id,
+        });
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-create-${Date.now()}`,
+            role: 'assistant',
+            content: `Room created: ${result.room.name} (${result.room.id}). Members: ${result.room.members.join(', ')}.`,
+          },
+          runtimeSource: 'server',
+          providerLabel:
+            payload.providerId === 'langchain'
+              ? 'LangChain-style runtime adapter'
+              : 'OpenAI Agents-style runtime adapter',
+          trace: ['[social-room] room created via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-create') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.createCoalition(activeRoom.id, {
+          name: roomCommand.name,
+          leaderId: payload.personalityId ?? 'default',
+          members: [payload.personalityId ?? 'default'],
+        });
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-coalition-create-${Date.now()}`,
+            role: 'assistant',
+            content: `Coalition created: ${roomCommand.name}.`,
+          },
+          runtimeSource: 'server',
+          providerLabel:
+            payload.providerId === 'langchain'
+              ? 'LangChain-style runtime adapter'
+              : 'OpenAI Agents-style runtime adapter',
+          trace: ['[social-room] coalition created via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-join') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.joinCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-coalition-join-${Date.now()}`,
+            role: 'assistant',
+            content: `Joined coalition ${roomCommand.coalitionId}.`,
+          },
+          runtimeSource: 'server',
+          providerLabel:
+            payload.providerId === 'langchain'
+              ? 'LangChain-style runtime adapter'
+              : 'OpenAI Agents-style runtime adapter',
+          trace: ['[social-room] coalition joined via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-leave') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.leaveCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-coalition-leave-${Date.now()}`,
+            role: 'assistant',
+            content: `Left coalition ${roomCommand.coalitionId}.`,
+          },
+          runtimeSource: 'server',
+          providerLabel:
+            payload.providerId === 'langchain'
+              ? 'LangChain-style runtime adapter'
+              : 'OpenAI Agents-style runtime adapter',
+          trace: ['[social-room] coalition left via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-declare') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.declareConflict(activeRoom.id, {
+          initiatorId: payload.personalityId ?? 'default',
+          targetId: roomCommand.targetPersonalityId,
+        });
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-conflict-declare-${Date.now()}`,
+            role: 'assistant',
+            content: `Conflict declared with ${roomCommand.targetPersonalityId}.`,
+          },
+          runtimeSource: 'server',
+          providerLabel:
+            payload.providerId === 'langchain'
+              ? 'LangChain-style runtime adapter'
+              : 'OpenAI Agents-style runtime adapter',
+          trace: ['[social-room] conflict declared via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-resolve') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.resolveConflict(
+          activeRoom.id,
+          roomCommand.conflictId,
+          payload.personalityId ?? 'default'
+        );
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-conflict-resolve-${Date.now()}`,
+            role: 'assistant',
+            content: `Conflict resolved: ${roomCommand.conflictId}.`,
+          },
+          runtimeSource: 'server',
+          providerLabel:
+            payload.providerId === 'langchain'
+              ? 'LangChain-style runtime adapter'
+              : 'OpenAI Agents-style runtime adapter',
+          trace: ['[social-room] conflict resolved via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-create') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.createCoalition(activeRoom.id, {
+          name: roomCommand.name,
+          leaderId: payload.personalityId ?? 'default',
+          members: [payload.personalityId ?? 'default'],
+        });
+        const content = `Coalition created: ${roomCommand.name}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-coalition-create-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] coalition created via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-join') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.joinCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        const content = `Joined coalition ${roomCommand.coalitionId}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-coalition-join-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] coalition joined via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-leave') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.leaveCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        const content = `Left coalition ${roomCommand.coalitionId}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-coalition-leave-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] coalition left via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-declare') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.declareConflict(activeRoom.id, {
+          initiatorId: payload.personalityId ?? 'default',
+          targetId: roomCommand.targetPersonalityId,
+        });
+        const content = `Conflict declared with ${roomCommand.targetPersonalityId}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-conflict-declare-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] conflict declared via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-resolve') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.resolveConflict(
+          activeRoom.id,
+          roomCommand.conflictId,
+          payload.personalityId ?? 'default'
+        );
+        const content = `Conflict resolved: ${roomCommand.conflictId}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-conflict-resolve-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] conflict resolved via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-create') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.createCoalition(activeRoom.id, {
+          name: roomCommand.name,
+          leaderId: payload.personalityId ?? 'default',
+          members: [payload.personalityId ?? 'default'],
+        });
+        const response = `Coalition created: ${roomCommand.name}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-coalition-create-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: [
+            '[social-room] coalition created via personality chat command',
+          ],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-join') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.joinCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        const response = `Joined coalition ${roomCommand.coalitionId}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-coalition-join-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: [
+            '[social-room] coalition joined via personality chat command',
+          ],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-leave') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.leaveCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        const response = `Left coalition ${roomCommand.coalitionId}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-coalition-leave-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: ['[social-room] coalition left via personality chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-declare') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.declareConflict(activeRoom.id, {
+          initiatorId: payload.personalityId ?? 'default',
+          targetId: roomCommand.targetPersonalityId,
+        });
+        const response = `Conflict declared with ${roomCommand.targetPersonalityId}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-conflict-declare-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: [
+            '[social-room] conflict declared via personality chat command',
+          ],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-resolve') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.resolveConflict(
+          activeRoom.id,
+          roomCommand.conflictId,
+          payload.personalityId ?? 'default'
+        );
+        const response = `Conflict resolved: ${roomCommand.conflictId}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-conflict-resolve-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: [
+            '[social-room] conflict resolved via personality chat command',
+          ],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-create') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.createCoalition(activeRoom.id, {
+          name: roomCommand.name,
+          leaderId: payload.personalityId ?? 'default',
+          members: [payload.personalityId ?? 'default'],
+        });
+        const content = `Coalition created: ${roomCommand.name}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-coalition-create-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] coalition created via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-join') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.joinCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        const content = `Joined coalition ${roomCommand.coalitionId}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-coalition-join-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] coalition joined via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-leave') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.leaveCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        const content = `Left coalition ${roomCommand.coalitionId}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-coalition-leave-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] coalition left via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-declare') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.declareConflict(activeRoom.id, {
+          initiatorId: payload.personalityId ?? 'default',
+          targetId: roomCommand.targetPersonalityId,
+        });
+        const content = `Conflict declared with ${roomCommand.targetPersonalityId}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-conflict-declare-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] conflict declared via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-resolve') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.resolveConflict(
+          activeRoom.id,
+          roomCommand.conflictId,
+          payload.personalityId ?? 'default'
+        );
+        const content = `Conflict resolved: ${roomCommand.conflictId}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-conflict-resolve-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] conflict resolved via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'send') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.sendToRoom({
+          roomId: activeRoom.id,
+          userId: payload.userId ?? 'web-user',
+          sourcePersonalityId: payload.personalityId ?? 'default',
+          targetPersonalityId: roomCommand.targetPersonalityId,
+          message: roomCommand.message,
+        });
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-send-${Date.now()}`,
+            role: 'assistant',
+            content:
+              result.deliveries?.length > 0
+                ? result.deliveries
+                    .map(
+                      (delivery) =>
+                        `${delivery.targetPersonalityId}: ${delivery.response}`
+                    )
+                    .join('\n')
+                : 'Room message sent, but no deliveries were produced.',
+          },
+          runtimeSource: 'server',
+          providerLabel:
+            payload.providerId === 'langchain'
+              ? 'LangChain-style runtime adapter'
+              : 'OpenAI Agents-style runtime adapter',
+          trace: ['[social-room] room message sent via chat command'],
+          room: result.room,
+          transcript: result.transcript,
+          deliveries: result.deliveries,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'leave') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room to leave.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.leaveRoom({
+          roomId: activeRoom.id,
+          personalityId: payload.personalityId ?? 'default',
+          userId: payload.userId ?? 'web-user',
+        });
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-leave-${Date.now()}`,
+            role: 'assistant',
+            content: `Left room ${activeRoom.name} (${activeRoom.id}).`,
+          },
+          runtimeSource: 'server',
+          providerLabel:
+            payload.providerId === 'langchain'
+              ? 'LangChain-style runtime adapter'
+              : 'OpenAI Agents-style runtime adapter',
+          trace: ['[social-room] room leave via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
       const rollbackMatch = String(payload.message ?? '')
         .trim()
         .match(/^!rollback\s+(.+)$/u);
@@ -3386,22 +6342,363 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/atman/chat') {
     try {
       const payload = await readJsonBody(req);
+      const roomCommand = parseRoomCommand(payload.message);
+
+      if (roomCommand?.action === 'list') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+        const rooms = socialRoomManager.listRooms(10).rooms;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-list-${Date.now()}`,
+            role: 'assistant',
+            content:
+              rooms.length > 0
+                ? [
+                    activeRoom
+                      ? `Current room: ${activeRoom.name} (${activeRoom.id}).`
+                      : 'Current room: not selected.',
+                    ...rooms.map(
+                      (room) =>
+                        `${room.name} (${room.id}) members=${room.members.join(', ') || 'none'}`
+                    ),
+                  ].join('\n')
+                : 'Social rooms are empty.',
+          },
+          response:
+            rooms.length > 0
+              ? [
+                  activeRoom
+                    ? `Current room: ${activeRoom.name} (${activeRoom.id}).`
+                    : 'Current room: not selected.',
+                  ...rooms.map(
+                    (room) =>
+                      `${room.name} (${room.id}) members=${room.members.join(', ') || 'none'}`
+                  ),
+                ].join('\n')
+              : 'Social rooms are empty.',
+          trace: ['[social-room] list requested'],
+          rooms,
+          activeRoom,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'create') {
+        const result = await socialRoomManager.createRoom({
+          name: roomCommand.name,
+          topic: roomCommand.name,
+          members: [
+            payload.personalityId ?? 'default',
+            ...roomCommand.personalities,
+          ],
+          metadata: {
+            createdBy: payload.personalityId ?? 'default',
+            source: 'atman-chat-command',
+          },
+        });
+        await socialRoomManager.setActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+          roomId: result.room.id,
+        });
+        const content = `Room created: ${result.room.name} (${result.room.id}). Members: ${result.room.members.join(', ')}.`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-create-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] room created via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-create') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.createCoalition(activeRoom.id, {
+          name: roomCommand.name,
+          leaderId: payload.personalityId ?? 'default',
+          members: [payload.personalityId ?? 'default'],
+        });
+        const response = `Coalition created: ${roomCommand.name}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-coalition-create-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: [
+            '[social-room] coalition created via personality chat command',
+          ],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-join') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.joinCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        const response = `Joined coalition ${roomCommand.coalitionId}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-coalition-join-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: [
+            '[social-room] coalition joined via personality chat command',
+          ],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'coalition-leave') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.leaveCoalition(
+          activeRoom.id,
+          roomCommand.coalitionId,
+          payload.personalityId ?? 'default'
+        );
+        const response = `Left coalition ${roomCommand.coalitionId}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-coalition-leave-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: ['[social-room] coalition left via personality chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-declare') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.declareConflict(activeRoom.id, {
+          initiatorId: payload.personalityId ?? 'default',
+          targetId: roomCommand.targetPersonalityId,
+        });
+        const response = `Conflict declared with ${roomCommand.targetPersonalityId}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-conflict-declare-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: [
+            '[social-room] conflict declared via personality chat command',
+          ],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'conflict-resolve') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.resolveConflict(
+          activeRoom.id,
+          roomCommand.conflictId,
+          payload.personalityId ?? 'default'
+        );
+        const response = `Conflict resolved: ${roomCommand.conflictId}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-conflict-resolve-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: [
+            '[social-room] conflict resolved via personality chat command',
+          ],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'send') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.sendToRoom({
+          roomId: activeRoom.id,
+          userId: payload.userId ?? 'web-user',
+          sourcePersonalityId: payload.personalityId ?? 'default',
+          targetPersonalityId: roomCommand.targetPersonalityId,
+          message: roomCommand.message,
+        });
+        const content =
+          result.deliveries?.length > 0
+            ? result.deliveries
+                .map(
+                  (delivery) =>
+                    `${delivery.targetPersonalityId}: ${delivery.response}`
+                )
+                .join('\n')
+            : 'Room message sent, but no deliveries were produced.';
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-send-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] room message sent via chat command'],
+          room: result.room,
+          transcript: result.transcript,
+          deliveries: result.deliveries,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'leave') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room to leave.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.leaveRoom({
+          roomId: activeRoom.id,
+          personalityId: payload.personalityId ?? 'default',
+          userId: payload.userId ?? 'web-user',
+        });
+        const content = `Left room ${activeRoom.name} (${activeRoom.id}).`;
+        sendJson(res, 200, {
+          reply: {
+            id: `assistant-room-leave-${Date.now()}`,
+            role: 'assistant',
+            content,
+          },
+          response: content,
+          trace: ['[social-room] room leave via chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
       const result = await executeAtmanDirectTurn({
         message: payload.message ?? '',
         userId: payload.userId ?? 'web-user',
         personalityId: payload.personalityId ?? 'default',
         history: payload.history ?? [],
       });
+      const {
+        replyText,
+        report,
+        trace,
+        delegatedToPantheon,
+        researchReport,
+        navigationReport,
+        netsurferReport,
+        childInterestsReport,
+        interestsReport,
+        ...extraPayload
+      } = result;
       sendJson(res, 200, {
-        response: result.replyText,
-        report: result.report,
-        trace: result.trace,
-        delegatedToPantheon: result.delegatedToPantheon,
-        researchReport: result.researchReport ?? null,
-        navigationReport: result.navigationReport ?? null,
-        netsurferReport: result.netsurferReport ?? null,
-        childInterestsReport:
-          result.childInterestsReport ?? result.interestsReport ?? null,
+        response: replyText,
+        report,
+        trace,
+        delegatedToPantheon,
+        researchReport: researchReport ?? null,
+        navigationReport: navigationReport ?? null,
+        netsurferReport: netsurferReport ?? null,
+        childInterestsReport: childInterestsReport ?? interestsReport ?? null,
+        ...extraPayload,
       });
       return;
     } catch (error) {
@@ -3416,24 +6713,192 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/atman/personality-chat') {
     try {
       const payload = await readJsonBody(req);
+      const roomCommand = parseRoomCommand(payload.message);
+
+      if (roomCommand) {
+        req.url = '/api/atman/chat';
+      }
+
+      if (roomCommand?.action === 'list') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+        const rooms = socialRoomManager.listRooms(10).rooms;
+        const response =
+          rooms.length > 0
+            ? [
+                activeRoom
+                  ? `Current room: ${activeRoom.name} (${activeRoom.id}).`
+                  : 'Current room: not selected.',
+                ...rooms.map(
+                  (room) =>
+                    `${room.name} (${room.id}) members=${room.members.join(', ') || 'none'}`
+                ),
+              ].join('\n')
+            : 'Social rooms are empty.';
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-list-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: ['[social-room] list requested'],
+          rooms,
+          activeRoom,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'create') {
+        const result = await socialRoomManager.createRoom({
+          name: roomCommand.name,
+          topic: roomCommand.name,
+          members: [
+            payload.personalityId ?? 'default',
+            ...roomCommand.personalities,
+          ],
+          metadata: {
+            createdBy: payload.personalityId ?? 'default',
+            source: 'atman-personality-chat-command',
+          },
+        });
+        await socialRoomManager.setActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+          roomId: result.room.id,
+        });
+        const response = `Room created: ${result.room.name} (${result.room.id}). Members: ${result.room.members.join(', ')}.`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-create-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: ['[social-room] room created via personality chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'send') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room for this user and personality.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.sendToRoom({
+          roomId: activeRoom.id,
+          userId: payload.userId ?? 'web-user',
+          sourcePersonalityId: payload.personalityId ?? 'default',
+          targetPersonalityId: roomCommand.targetPersonalityId,
+          message: roomCommand.message,
+        });
+        const response =
+          result.deliveries?.length > 0
+            ? result.deliveries
+                .map(
+                  (delivery) =>
+                    `${delivery.targetPersonalityId}: ${delivery.response}`
+                )
+                .join('\n')
+            : 'Room message sent, but no deliveries were produced.';
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-send-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: [
+            '[social-room] room message sent via personality chat command',
+          ],
+          room: result.room,
+          transcript: result.transcript,
+          deliveries: result.deliveries,
+        });
+        return;
+      }
+
+      if (roomCommand?.action === 'leave') {
+        const activeRoom = socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? 'web-user',
+          personalityId: payload.personalityId ?? 'default',
+        });
+
+        if (!activeRoom) {
+          sendJson(res, 400, {
+            error: 'No active social room to leave.',
+          });
+          return;
+        }
+
+        const result = await socialRoomManager.leaveRoom({
+          roomId: activeRoom.id,
+          personalityId: payload.personalityId ?? 'default',
+          userId: payload.userId ?? 'web-user',
+        });
+        const response = `Left room ${activeRoom.name} (${activeRoom.id}).`;
+        sendJson(res, 200, {
+          sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
+          personalityId: payload.personalityId ?? 'default',
+          reply: {
+            id: `assistant-room-leave-${Date.now()}`,
+            role: 'assistant',
+            content: response,
+          },
+          response,
+          trace: ['[social-room] room leave via personality chat command'],
+          room: result.room,
+        });
+        return;
+      }
+
       const result = await executeAtmanDirectTurn({
         message: payload.message ?? '',
         userId: payload.userId ?? 'web-user',
         personalityId: payload.personalityId ?? 'default',
         history: payload.history ?? [],
       });
+      const {
+        replyText,
+        report,
+        trace,
+        delegatedToPantheon,
+        researchReport,
+        navigationReport,
+        netsurferReport,
+        childInterestsReport,
+        interestsReport,
+        ...extraPayload
+      } = result;
       sendJson(res, 200, {
         sessionKey: `${payload.personalityId ?? 'default'}:${payload.userId ?? 'web-user'}`,
         personalityId: payload.personalityId ?? 'default',
-        response: result.replyText,
-        report: result.report,
-        trace: result.trace,
-        delegatedToPantheon: result.delegatedToPantheon,
-        researchReport: result.researchReport ?? null,
-        navigationReport: result.navigationReport ?? null,
-        netsurferReport: result.netsurferReport ?? null,
-        childInterestsReport:
-          result.childInterestsReport ?? result.interestsReport ?? null,
+        response: replyText,
+        report,
+        trace,
+        delegatedToPantheon,
+        researchReport: researchReport ?? null,
+        navigationReport: navigationReport ?? null,
+        netsurferReport: netsurferReport ?? null,
+        childInterestsReport: childInterestsReport ?? interestsReport ?? null,
+        ...extraPayload,
       });
       return;
     } catch (error) {
@@ -4724,10 +8189,107 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (
+    req.method === 'GET' &&
+    req.url?.startsWith('/api/atman/observe/status')
+  ) {
+    try {
+      const requestUrl = new URL(req.url, `http://localhost:${port}`);
+      const personalityId =
+        requestUrl.searchParams.get('personalityId') ?? 'default';
+      const { activeAtman } = await getAtmanContext(personalityId);
+      sendJson(res, 200, {
+        personalityId,
+        status: buildObservationStatus(observationState, observationQueue, {
+          capabilities: observationCapabilities,
+        }),
+        atman: activeAtman.getObservationStatus(),
+      });
+      return;
+    } catch (error) {
+      sendJson(res, 500, {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unknown Atman observation status error',
+      });
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/atman/observe/control') {
+    try {
+      const payload = await readJsonBody(req);
+      const result = await applyObservationControl(payload);
+      appendOperatorAuditEvent('admin-observation-control', req, {
+        personalityId: payload.personalityId ?? 'default',
+        action: payload.action ?? null,
+        active: result.status?.active ?? null,
+      });
+      sendJson(res, 200, result);
+      return;
+    } catch (error) {
+      sendCaughtJsonError(
+        res,
+        error,
+        'Unknown Atman observation control error'
+      );
+      return;
+    }
+  }
+
+  if (
+    req.method === 'GET' &&
+    req.url?.startsWith('/api/atman/observe/report')
+  ) {
+    try {
+      const requestUrl = new URL(req.url, `http://localhost:${port}`);
+      const personalityId =
+        requestUrl.searchParams.get('personalityId') ?? 'default';
+      const result = await generateObservationLearningReport({
+        personalityId,
+      });
+      appendOperatorAuditEvent('admin-observation-report', req, {
+        personalityId,
+        reportId: result.report?.id ?? null,
+        questionCount: result.questions?.length ?? 0,
+      });
+      sendJson(res, 200, result);
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown Atman observation report error');
+      return;
+    }
+  }
+
+  if (req.method === 'GET' && req.url?.startsWith('/api/atman/observe/data')) {
+    try {
+      const requestUrl = new URL(req.url, `http://localhost:${port}`);
+      const personalityId =
+        requestUrl.searchParams.get('personalityId') ?? 'default';
+      const { activeAtman } = await getAtmanContext(personalityId);
+      sendJson(res, 200, {
+        personalityId,
+        ...buildObservationDataSnapshot(observationState, observationQueue, {
+          capabilities: observationCapabilities,
+        }),
+        atman: activeAtman.getObservationData(),
+      });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown Atman observation data error');
+      return;
+    }
+  }
+
   if (req.method === 'POST' && req.url === '/api/atman/scheduler/config') {
     try {
       const payload = await readJsonBody(req);
       const personality = await configureAtmanScheduler(payload);
+      appendOperatorAuditEvent('admin-scheduler-config-updated', req, {
+        personalityId: payload.personalityId ?? 'default',
+        enabled: personality.selfLearning?.scheduler?.enabled ?? null,
+      });
       sendJson(res, 200, { personality });
       return;
     } catch (error) {
@@ -4745,22 +8307,28 @@ const server = http.createServer(async (req, res) => {
     try {
       const payload = await readJsonBody(req);
       const result = payload.personalityId
-        ? await runAtmanMonteCarloSelfLearning({
-            personalityId: payload.personalityId,
-            topic: payload.topic,
-            rollouts: payload.rollouts,
-            trigger: 'manual-scheduler-run',
-          })
+        ? await runAtmanSchedulerForPersonality(
+            atmanPersonalityManager.getPersonality(payload.personalityId),
+            'manual-scheduler-run',
+            {
+              topic: payload.topic,
+              rollouts: payload.rollouts,
+              taskPlan: payload.taskPlan ?? undefined,
+            }
+          )
         : await runAtmanSchedulerTick('manual-scheduler-run');
+      appendOperatorAuditEvent('admin-scheduler-run', req, {
+        personalityId: payload.personalityId ?? null,
+        taskCount: Array.isArray(result.tasks)
+          ? result.tasks.length
+          : Array.isArray(result.results)
+            ? result.results.length
+            : 0,
+      });
       sendJson(res, 200, result);
       return;
     } catch (error) {
-      sendJson(res, 500, {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Unknown Atman scheduler run error',
-      });
+      sendCaughtJsonError(res, error, 'Unknown Atman scheduler run error');
       return;
     }
   }
@@ -4768,16 +8336,16 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/atman/self-learn') {
     try {
       const payload = await readJsonBody(req);
-      const result = await runAtmanMonteCarloSelfLearning(payload);
+      const result = await runGuardedAtmanMonteCarloSelfLearning(payload);
+      appendOperatorAuditEvent('admin-self-learn-run', req, {
+        personalityId: payload.personalityId ?? 'default',
+        topic: payload.topic ?? null,
+        rollouts: payload.rollouts ?? null,
+      });
       sendJson(res, 200, result);
       return;
     } catch (error) {
-      sendJson(res, 500, {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Unknown Atman self-learning error',
-      });
+      sendCaughtJsonError(res, error, 'Unknown Atman self-learning error');
       return;
     }
   }
@@ -4805,23 +8373,690 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (
+    req.method === 'GET' &&
+    req.url?.startsWith('/api/personality/shared-context')
+  ) {
+    try {
+      const requestUrl = new URL(req.url, `http://localhost:${port}`);
+      const channelId = requestUrl.searchParams.get('channelId') ?? null;
+
+      if (channelId) {
+        const channel = sharedContextStore.getChannel(channelId);
+        sendJson(
+          res,
+          channel ? 200 : 404,
+          channel
+            ? { channel }
+            : {
+                error: `Unknown shared context channel: ${channelId}`,
+              }
+        );
+        return;
+      }
+
+      sendJson(
+        res,
+        200,
+        sharedContextStore.listChannels(
+          Number(requestUrl.searchParams.get('limit') ?? 20)
+        )
+      );
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown shared context read error');
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/personality/shared-context') {
+    try {
+      const payload = await readJsonBody(req);
+      let channel = await sharedContextStore.upsertChannel({
+        channelId: payload.channelId,
+        members: payload.members ?? [],
+        topic: payload.topic ?? null,
+        metadata: payload.metadata ?? {},
+      });
+
+      if (Array.isArray(payload.facts) && payload.facts.length > 0) {
+        channel = await sharedContextStore.mergeFacts(
+          channel.id,
+          payload.facts,
+          {
+            authorId: payload.authorId ?? 'operator',
+            source: 'operator',
+            topic: payload.topic ?? channel.topic ?? null,
+          }
+        );
+        await learningLedger.recordSharedContextEvent({
+          channelId: channel.id,
+          kind: 'shared-context-facts-merged',
+          actorId: payload.authorId ?? 'operator',
+          factCount: payload.facts.length,
+        });
+      }
+
+      appendOperatorAuditEvent('social-context-updated', req, {
+        channelId: channel.id,
+        topic: channel.topic ?? null,
+        memberCount: channel.members.length,
+        factCount: channel.facts.length,
+      });
+      sendJson(res, 200, { ok: true, channel });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown shared context update error');
+      return;
+    }
+  }
+
+  if (
+    req.method === 'GET' &&
+    req.url?.startsWith('/api/personality/relationships')
+  ) {
+    try {
+      const requestUrl = new URL(req.url, `http://localhost:${port}`);
+      const personalityId = requestUrl.searchParams.get('personality') ?? '';
+
+      if (!personalityId) {
+        sendJson(res, 400, {
+          error: 'Relationship read requires personality query parameter.',
+        });
+        return;
+      }
+
+      sendJson(
+        res,
+        200,
+        relationshipMatrix.listForPersonality(
+          personalityId,
+          Number(requestUrl.searchParams.get('limit') ?? 20)
+        )
+      );
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown relationship read error');
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/personality/relationships') {
+    try {
+      const payload = await readJsonBody(req);
+      const relation = await relationshipMatrix.set(payload);
+      appendOperatorAuditEvent('social-relationship-updated', req, {
+        sourcePersonalityId: relation.sourcePersonalityId,
+        targetPersonalityId: relation.targetPersonalityId,
+        trust: relation.trust,
+        affection: relation.affection,
+        dominance: relation.dominance,
+      });
+      sendJson(res, 200, { ok: true, relation });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown relationship update error');
+      return;
+    }
+  }
+
+  if (req.method === 'GET' && req.url?.startsWith('/api/personality/rooms')) {
+    try {
+      const requestUrl = new URL(req.url, `http://localhost:${port}`);
+      const roomPathMatch = requestUrl.pathname.match(
+        /^\/api\/personality\/rooms\/([a-z0-9_-]+)$/i
+      );
+      const roomId =
+        requestUrl.searchParams.get('roomId') ?? roomPathMatch?.[1] ?? null;
+      const userId = requestUrl.searchParams.get('userId') ?? '';
+      const personalityId = requestUrl.searchParams.get('personalityId') ?? '';
+
+      if (roomId) {
+        const room = socialRoomManager.getRoom(roomId, {
+          includeChannel: true,
+        });
+        sendJson(
+          res,
+          room ? 200 : 404,
+          room ? { room } : { error: `Unknown social room: ${roomId}` }
+        );
+        return;
+      }
+
+      sendJson(res, 200, {
+        ...socialRoomManager.listRooms(
+          Number(requestUrl.searchParams.get('limit') ?? 20)
+        ),
+        activeRoom:
+          userId && personalityId
+            ? socialRoomManager.getActiveRoom({ userId, personalityId })
+            : null,
+        status: socialRoomManager.getStatus(),
+      });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown social room read error');
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/personality/rooms/create') {
+    try {
+      const payload = await readJsonBody(req);
+      const creatorId =
+        payload.personalityId ?? payload.sourcePersonalityId ?? 'default';
+      const members = [
+        creatorId,
+        ...(Array.isArray(payload.members) ? payload.members : []),
+      ];
+      const result = await socialRoomManager.createRoom({
+        roomId: payload.roomId,
+        name: payload.name,
+        topic: payload.topic ?? payload.name ?? null,
+        members,
+        metadata: {
+          createdBy: creatorId,
+          ...(payload.metadata ?? {}),
+        },
+      });
+
+      if (payload.userId) {
+        await socialRoomManager.setActiveRoom({
+          userId: payload.userId,
+          personalityId: creatorId,
+          roomId: result.room.id,
+        });
+      }
+
+      appendOperatorAuditEvent('social-room-created', req, {
+        roomId: result.room.id,
+        roomName: result.room.name,
+        memberCount: result.room.members.length,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown social room create error');
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/personality/rooms/join') {
+    try {
+      const payload = await readJsonBody(req);
+      const personalityId =
+        payload.personalityId ?? payload.sourcePersonalityId;
+      const result = await socialRoomManager.addMembers(payload.roomId, [
+        personalityId,
+      ]);
+
+      if (payload.userId && personalityId) {
+        await socialRoomManager.setActiveRoom({
+          userId: payload.userId,
+          personalityId,
+          roomId: payload.roomId,
+        });
+      }
+
+      appendOperatorAuditEvent('social-room-joined', req, {
+        roomId: payload.roomId,
+        personalityId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown social room join error');
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/personality/rooms/leave') {
+    try {
+      const payload = await readJsonBody(req);
+      const personalityId =
+        payload.personalityId ?? payload.sourcePersonalityId;
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId,
+        })?.id;
+      const result = await socialRoomManager.leaveRoom({
+        roomId,
+        personalityId,
+        userId: payload.userId ?? '',
+      });
+      appendOperatorAuditEvent('social-room-left', req, {
+        roomId,
+        personalityId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown social room leave error');
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/personality/rooms/delete') {
+    try {
+      const payload = await readJsonBody(req);
+      const result = await socialRoomManager.deleteRoom(payload.roomId);
+      appendOperatorAuditEvent('social-room-deleted', req, {
+        roomId: payload.roomId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown social room delete error');
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/personality/rooms/message') {
+    try {
+      const payload = await readJsonBody(req);
+      const sourcePersonalityId =
+        payload.sourcePersonalityId ?? payload.personalityId;
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId: sourcePersonalityId,
+        })?.id;
+      const result = await socialRoomManager.sendToRoom({
+        ...payload,
+        roomId,
+        sourcePersonalityId,
+      });
+      appendOperatorAuditEvent('social-room-message', req, {
+        roomId: result.roomId,
+        roomName: result.roomName,
+        sourcePersonalityId,
+        deliveryCount: result.deliveries?.length ?? 0,
+      });
+      sendJson(res, 200, result);
+      return;
+    } catch (error) {
+      sendCaughtJsonError(res, error, 'Unknown social room message error');
+      return;
+    }
+  }
+
+  if (
+    req.method === 'POST' &&
+    req.url === '/api/personality/rooms/coalition/create'
+  ) {
+    try {
+      const payload = await readJsonBody(req);
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        })?.id;
+      const result = await socialRoomManager.createCoalition(roomId, {
+        id: payload.coalitionId,
+        name: payload.name,
+        goal: payload.goal,
+        leaderId: payload.personalityId ?? payload.sourcePersonalityId,
+        members: payload.members ?? [
+          payload.personalityId ?? payload.sourcePersonalityId,
+        ],
+      });
+      appendOperatorAuditEvent('social-room-coalition-created', req, {
+        roomId,
+        coalitionId: payload.coalitionId ?? payload.name,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(
+        res,
+        error,
+        'Unknown social room coalition create error'
+      );
+      return;
+    }
+  }
+
+  if (
+    req.method === 'POST' &&
+    req.url === '/api/personality/rooms/coalition/join'
+  ) {
+    try {
+      const payload = await readJsonBody(req);
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        })?.id;
+      const result = await socialRoomManager.joinCoalition(
+        roomId,
+        payload.coalitionId,
+        payload.personalityId ?? payload.sourcePersonalityId
+      );
+      appendOperatorAuditEvent('social-room-coalition-joined', req, {
+        roomId,
+        coalitionId: payload.coalitionId,
+        personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(
+        res,
+        error,
+        'Unknown social room coalition join error'
+      );
+      return;
+    }
+  }
+
+  if (
+    req.method === 'POST' &&
+    req.url === '/api/personality/rooms/coalition/leave'
+  ) {
+    try {
+      const payload = await readJsonBody(req);
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        })?.id;
+      const result = await socialRoomManager.leaveCoalition(
+        roomId,
+        payload.coalitionId,
+        payload.personalityId ?? payload.sourcePersonalityId
+      );
+      appendOperatorAuditEvent('social-room-coalition-left', req, {
+        roomId,
+        coalitionId: payload.coalitionId,
+        personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(
+        res,
+        error,
+        'Unknown social room coalition leave error'
+      );
+      return;
+    }
+  }
+
+  if (
+    req.method === 'POST' &&
+    req.url === '/api/personality/rooms/coalition/delete'
+  ) {
+    try {
+      const payload = await readJsonBody(req);
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        })?.id;
+      const result = await socialRoomManager.deleteCoalition(
+        roomId,
+        payload.coalitionId
+      );
+      appendOperatorAuditEvent('social-room-coalition-deleted', req, {
+        roomId,
+        coalitionId: payload.coalitionId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(
+        res,
+        error,
+        'Unknown social room coalition delete error'
+      );
+      return;
+    }
+  }
+
+  const coalitionMemberRouteMatch = req.url?.match(
+    /^\/api\/personality\/rooms\/coalition\/([a-z0-9_-]+)\/(add|remove|delete)$/i
+  );
+
+  if (req.method === 'POST' && coalitionMemberRouteMatch) {
+    try {
+      const [, coalitionId, action] = coalitionMemberRouteMatch;
+      const payload = await readJsonBody(req);
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        })?.id;
+
+      if (action === 'add') {
+        const result = await socialRoomManager.joinCoalition(
+          roomId,
+          coalitionId,
+          payload.personalityId ?? payload.sourcePersonalityId
+        );
+        appendOperatorAuditEvent('social-room-coalition-joined', req, {
+          roomId,
+          coalitionId,
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        });
+        sendJson(res, 200, { ok: true, ...result });
+        return;
+      }
+
+      if (action === 'remove') {
+        const result = await socialRoomManager.leaveCoalition(
+          roomId,
+          coalitionId,
+          payload.personalityId ?? payload.sourcePersonalityId
+        );
+        appendOperatorAuditEvent('social-room-coalition-left', req, {
+          roomId,
+          coalitionId,
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        });
+        sendJson(res, 200, { ok: true, ...result });
+        return;
+      }
+
+      const result = await socialRoomManager.deleteCoalition(
+        roomId,
+        coalitionId
+      );
+      appendOperatorAuditEvent('social-room-coalition-deleted', req, {
+        roomId,
+        coalitionId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(
+        res,
+        error,
+        'Unknown social room coalition path action error'
+      );
+      return;
+    }
+  }
+
+  if (
+    req.method === 'POST' &&
+    req.url === '/api/personality/rooms/conflict/declare'
+  ) {
+    try {
+      const payload = await readJsonBody(req);
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        })?.id;
+      const result = await socialRoomManager.declareConflict(roomId, {
+        initiatorId: payload.personalityId ?? payload.sourcePersonalityId,
+        targetId: payload.targetPersonalityId,
+        reason: payload.reason,
+      });
+      appendOperatorAuditEvent('social-room-conflict-declared', req, {
+        roomId,
+        initiatorId: payload.personalityId ?? payload.sourcePersonalityId,
+        targetId: payload.targetPersonalityId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(
+        res,
+        error,
+        'Unknown social room conflict declare error'
+      );
+      return;
+    }
+  }
+
+  if (
+    req.method === 'POST' &&
+    req.url === '/api/personality/rooms/conflict/resolve'
+  ) {
+    try {
+      const payload = await readJsonBody(req);
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        })?.id;
+      const result = await socialRoomManager.resolveConflict(
+        roomId,
+        payload.conflictId,
+        payload.personalityId ?? payload.sourcePersonalityId
+      );
+      appendOperatorAuditEvent('social-room-conflict-resolved', req, {
+        roomId,
+        conflictId: payload.conflictId,
+        resolverId: payload.personalityId ?? payload.sourcePersonalityId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(
+        res,
+        error,
+        'Unknown social room conflict resolve error'
+      );
+      return;
+    }
+  }
+
+  const conflictResolveRouteMatch = req.url?.match(
+    /^\/api\/personality\/rooms\/conflict\/([a-z0-9_-]+)\/resolve$/i
+  );
+
+  if (req.method === 'POST' && conflictResolveRouteMatch) {
+    try {
+      const [, conflictId] = conflictResolveRouteMatch;
+      const payload = await readJsonBody(req);
+      const roomId =
+        payload.roomId ??
+        socialRoomManager.getActiveRoom({
+          userId: payload.userId ?? '',
+          personalityId: payload.personalityId ?? payload.sourcePersonalityId,
+        })?.id;
+      const result = await socialRoomManager.resolveConflict(
+        roomId,
+        conflictId,
+        payload.personalityId ?? payload.sourcePersonalityId
+      );
+      appendOperatorAuditEvent('social-room-conflict-resolved', req, {
+        roomId,
+        conflictId,
+        resolverId: payload.personalityId ?? payload.sourcePersonalityId,
+      });
+      sendJson(res, 200, { ok: true, ...result });
+      return;
+    } catch (error) {
+      sendCaughtJsonError(
+        res,
+        error,
+        'Unknown social room conflict resolve path error'
+      );
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/personality/talk') {
+    let payload = null;
+    try {
+      payload = await readJsonBody(req);
+      const result = await socialChannel.talk(payload);
+      appendOperatorAuditEvent('social-talk', req, {
+        channelId: result.channel?.id ?? null,
+        sourcePersonalityId: result.sourcePersonalityId ?? null,
+        targetPersonalityIds: result.targetPersonalityIds ?? [],
+        topic: result.topic ?? null,
+        deliveryCount: result.deliveries?.length ?? 0,
+      });
+      sendJson(res, 200, result);
+      return;
+    } catch (error) {
+      if (Number(error?.statusCode) === 429) {
+        appendOperatorAuditEvent('social-talk-rate-limited', req, {
+          sourcePersonalityId:
+            payload?.sourcePersonalityId ??
+            payload?.personalityId ??
+            payload?.from ??
+            null,
+          targetPersonalityId:
+            payload?.targetPersonalityId ?? payload?.to ?? null,
+          channelId: payload?.channelId ?? null,
+          error:
+            error instanceof Error
+              ? error.message
+              : 'Social talk rate limit exceeded',
+        });
+      }
+      sendCaughtJsonError(res, error, 'Unknown personality talk error');
+      return;
+    }
+  }
+
   if (req.method === 'GET' && req.url === '/api/atman/media/status') {
-    sendJson(res, 200, personalityMultimodal.getStatus());
+    sendJson(res, 200, {
+      ...personalityMultimodal.getStatus(),
+      cache: personalityMultimodal.getCacheStatus(),
+      queue: multimodalQueue.getStatus(),
+    });
     return;
   }
 
   if (req.method === 'GET' && req.url?.startsWith('/api/atman/media/tasks')) {
     const requestUrl = new URL(req.url, `http://localhost:${port}`);
     const limit = Number(requestUrl.searchParams.get('limit') ?? 40);
-    sendJson(res, 200, { tasks: personalityMultimodal.getTasks(limit) });
+    sendJson(res, 200, {
+      tasks: personalityMultimodal.getTasks(limit),
+      queueJobs: multimodalQueue.getStatus(limit).recentJobs,
+    });
     return;
   }
 
   if (req.method === 'POST' && req.url === '/api/atman/media/cancel') {
     try {
       const payload = await readJsonBody(req);
-      const task = personalityMultimodal.cancelTask(payload.taskId);
-      sendJson(res, task ? 200 : 404, { task });
+      const queueJob = multimodalQueue.cancelJob(
+        payload.jobId ?? payload.taskId
+      );
+      const task = queueJob
+        ? null
+        : personalityMultimodal.cancelTask(payload.taskId ?? payload.jobId);
+      sendJson(queueJob || task ? res : res, queueJob || task ? 200 : 404, {
+        queueJob,
+        task,
+      });
       return;
     } catch (error) {
       sendJson(res, 500, {
@@ -4969,7 +9204,7 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, { artifact });
       return;
     } catch (error) {
-      sendJson(res, 500, {
+      sendJson(res, Number(error?.statusCode ?? 500), {
         error:
           error instanceof Error
             ? error.message
@@ -4991,6 +9226,84 @@ const server = http.createServer(async (req, res) => {
           error instanceof Error
             ? error.message
             : 'Unknown Atman video description error',
+      });
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url === '/api/multimodal/generate') {
+    try {
+      const payload = await readJsonBody(req);
+      const generation = await multimodalQueue.requestGeneration(payload);
+      sendJson(res, generation.async ? 202 : 200, generation);
+      return;
+    } catch (error) {
+      sendJson(res, 500, {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unknown multimodal generation error',
+      });
+      return;
+    }
+  }
+
+  if (
+    req.method === 'GET' &&
+    req.url?.startsWith('/api/multimodal/queue/status')
+  ) {
+    const requestUrl = new URL(req.url, `http://localhost:${port}`);
+    const jobId = String(requestUrl.searchParams.get('jobId') ?? '').trim();
+    const limit = Number(requestUrl.searchParams.get('limit') ?? 20);
+    sendJson(
+      res,
+      200,
+      jobId
+        ? { job: multimodalQueue.getJob(jobId) }
+        : {
+            queue: multimodalQueue.getStatus(limit),
+          }
+    );
+    return;
+  }
+
+  if (req.method === 'POST' && req.url === '/api/multimodal/queue/cancel') {
+    try {
+      const payload = await readJsonBody(req);
+      const job = multimodalQueue.cancelJob(payload.jobId);
+      sendJson(res, job ? 200 : 404, { job });
+      return;
+    } catch (error) {
+      sendJson(res, 500, {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unknown multimodal queue cancel error',
+      });
+      return;
+    }
+  }
+
+  if (req.method === 'GET' && req.url === '/api/multimodal/cache/status') {
+    sendJson(res, 200, {
+      cache: personalityMultimodal.getCacheStatus(),
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && req.url === '/api/multimodal/cache/clear') {
+    try {
+      const payload = await readJsonBody(req);
+      sendJson(res, 200, {
+        cache: personalityMultimodal.clearCache(payload ?? {}),
+      });
+      return;
+    } catch (error) {
+      sendJson(res, 500, {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unknown multimodal cache clear error',
       });
       return;
     }
@@ -5267,11 +9580,15 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && req.url === '/api/netsurfer/status') {
     try {
-      sendJson(res, 200, await pantheonNetSurfer.snapshot());
+      const snapshot = await sandboxManager.browserSnapshot();
+      sendJson(res, 200, {
+        ...snapshot,
+        sandbox: sandboxManager.getStatus().browser,
+      });
       return;
     } catch (error) {
       sendJson(res, 200, {
-        ...pantheonNetSurfer.getStatus(),
+        ...sandboxManager.getStatus().browser,
         error: error instanceof Error ? error.message : 'NetSurfer unavailable',
       });
       return;
@@ -5281,14 +9598,83 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url?.startsWith('/api/netsurfer/logs')) {
     const requestUrl = new URL(req.url, `http://localhost:${port}`);
     const limit = Number(requestUrl.searchParams.get('limit') ?? 60);
-    sendJson(res, 200, { logs: pantheonNetSurfer.getLogs(limit) });
+    sendJson(res, 200, { logs: await sandboxManager.browserLogs(limit) });
     return;
+  }
+
+  if (req.method === 'GET' && req.url === '/api/sandbox/status') {
+    sendJson(res, 200, sandboxManager.getStatus());
+    return;
+  }
+
+  if (req.method === 'GET' && req.url?.startsWith('/api/sandbox/logs')) {
+    const requestUrl = new URL(req.url, `http://localhost:${port}`);
+    const limit = Number(requestUrl.searchParams.get('limit') ?? 60);
+    sendJson(res, 200, {
+      logs: sandboxManager.getLogs(limit),
+    });
+    return;
+  }
+
+  if (req.method === 'POST' && req.url?.startsWith('/api/sandbox/restart')) {
+    try {
+      const requestUrl = new URL(req.url, `http://localhost:${port}`);
+      const payload = await readJsonBody(req).catch(() => ({}));
+      const worker =
+        requestUrl.searchParams.get('worker') ?? payload.worker ?? 'browser';
+      const status = await sandboxManager.restartWorker(worker);
+      appendOperatorAuditEvent('sandbox-control', req, {
+        action: 'restart',
+        worker,
+      });
+      sendJson(res, 200, {
+        ok: true,
+        worker,
+        status,
+      });
+      return;
+    } catch (error) {
+      sendJson(res, 500, {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unknown sandbox restart error',
+      });
+      return;
+    }
+  }
+
+  if (req.method === 'POST' && req.url?.startsWith('/api/sandbox/crash')) {
+    try {
+      const requestUrl = new URL(req.url, `http://localhost:${port}`);
+      const payload = await readJsonBody(req).catch(() => ({}));
+      const worker =
+        requestUrl.searchParams.get('worker') ?? payload.worker ?? 'browser';
+      const result = await sandboxManager.crashWorker(worker);
+      appendOperatorAuditEvent('sandbox-control', req, {
+        action: 'crash',
+        worker,
+      });
+      sendJson(res, 200, result);
+      return;
+    } catch (error) {
+      sendJson(res, 500, {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unknown sandbox crash error',
+      });
+      return;
+    }
   }
 
   if (req.method === 'POST' && req.url === '/api/netsurfer/navigate') {
     try {
       const payload = await readJsonBody(req);
-      const result = await pantheonNetSurfer.navigate(payload);
+      const result = await sandboxManager.runBrowserRequest(
+        'navigate',
+        payload
+      );
       sendJson(res, 200, result);
       return;
     } catch (error) {
@@ -5305,7 +9691,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/netsurfer/search') {
     try {
       const payload = await readJsonBody(req);
-      const result = await pantheonNetSurfer.search(payload);
+      const result = await sandboxManager.runBrowserRequest('search', payload);
       sendJson(res, 200, result);
       return;
     } catch (error) {
@@ -5322,7 +9708,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/netsurfer/click') {
     try {
       const payload = await readJsonBody(req);
-      const result = await pantheonNetSurfer.click(payload);
+      const result = await sandboxManager.runBrowserRequest('click', payload);
       sendJson(res, 200, result);
       return;
     } catch (error) {
@@ -5339,7 +9725,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/netsurfer/type') {
     try {
       const payload = await readJsonBody(req);
-      const result = await pantheonNetSurfer.typeText(payload);
+      const result = await sandboxManager.runBrowserRequest('type', payload);
       sendJson(res, 200, result);
       return;
     } catch (error) {
@@ -5356,7 +9742,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/api/netsurfer/scroll') {
     try {
       const payload = await readJsonBody(req);
-      const result = await pantheonNetSurfer.scroll(payload);
+      const result = await sandboxManager.runBrowserRequest('scroll', payload);
       sendJson(res, 200, result);
       return;
     } catch (error) {
@@ -5373,6 +9759,97 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && req.url === '/api/learning/state') {
     sendJson(res, 200, learningLedger.getSnapshot());
     return;
+  }
+
+  if (req.method === 'GET' && req.url === '/api/agent/catalog') {
+    sendJson(res, 200, {
+      agents: specialistAgentRegistry.listAgents(),
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && req.url?.startsWith('/api/agent/job/')) {
+    const requestUrl = new URL(req.url, `http://localhost:${port}`);
+    const jobId = requestUrl.pathname.slice('/api/agent/job/'.length);
+    const job = specialistAgentRegistry.getJobResult(jobId);
+
+    if (!job) {
+      sendJson(res, 404, { error: 'Unknown specialist agent job.' });
+      return;
+    }
+
+    sendJson(res, 200, { ok: true, job });
+    return;
+  }
+
+  if (req.method === 'DELETE' && req.url?.startsWith('/api/agent/job/')) {
+    const requestUrl = new URL(req.url, `http://localhost:${port}`);
+    const jobId = requestUrl.pathname.slice('/api/agent/job/'.length);
+    const job = specialistAgentRegistry.cancelJob(jobId);
+
+    if (!job) {
+      sendJson(res, 404, { error: 'Unknown specialist agent job.' });
+      return;
+    }
+
+    recordAgentActivity('job-cancelled', req, {
+      jobId,
+      status: job.status,
+    });
+    sendJson(res, 200, { ok: true, job });
+    return;
+  }
+
+  if (req.method === 'POST' && req.url?.startsWith('/api/agent/')) {
+    try {
+      const requestUrl = new URL(req.url, `http://localhost:${port}`);
+      const match = requestUrl.pathname.match(
+        /^\/api\/agent\/([a-z0-9_-]+)\/([a-zA-Z0-9_]+)$/u
+      );
+
+      if (!match) {
+        sendJson(res, 404, { error: 'Unknown specialist agent route.' });
+        return;
+      }
+
+      const [, agentName, method] = match;
+      const payload = await readJsonBody(req).catch(() => ({}));
+      const wantsAsync =
+        requestUrl.searchParams.get('async') === 'true' ||
+        payload.async === true;
+      const result = await specialistAgentRegistry.execute(
+        agentName,
+        method,
+        payload.params ?? payload,
+        {
+          source: 'api',
+          requestPath: requestUrl.pathname,
+          async: wantsAsync,
+        }
+      );
+
+      recordAgentActivity(
+        result?.status === 'queued' ? 'job-queued' : 'specialist-executed',
+        req,
+        {
+          agentName,
+          method,
+          async: wantsAsync,
+          jobId: result?.id ?? null,
+          status: result?.status ?? 'completed',
+        }
+      );
+      sendJson(res, 200, { ok: true, result });
+      return;
+    } catch (error) {
+      sendJson(res, Number(error?.statusCode ?? 500), {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Unknown specialist agent execution error',
+      });
+      return;
+    }
   }
 
   if (
@@ -5600,6 +10077,15 @@ const server = http.createServer(async (req, res) => {
   sendJson(res, 404, { error: 'Not found' });
 });
 
+server.on('upgrade', (req, socket) => {
+  if (req.url?.startsWith('/ws/social/room/')) {
+    handleSocialRoomUpgrade(req, socket);
+    return;
+  }
+
+  socket.destroy();
+});
+
 server.on('clientError', (error, socket) => {
   runtimeState.lastFatalError = {
     source: 'client-error',
@@ -5650,12 +10136,16 @@ server.listen(port, () => {
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => {
-    performGracefulShutdown(signal.toLowerCase()).catch((error) => {
-      console.error(
-        `Graceful shutdown failed after ${signal}: ${normalizeErrorMessage(error)}`
-      );
-      process.exitCode = 1;
-    });
+    performGracefulShutdown(signal.toLowerCase())
+      .then(() => {
+        process.exit(0);
+      })
+      .catch((error) => {
+        console.error(
+          `Graceful shutdown failed after ${signal}: ${normalizeErrorMessage(error)}`
+        );
+        process.exit(1);
+      });
   });
 }
 
@@ -5675,10 +10165,14 @@ process.on('uncaughtException', (error) => {
     message: normalizeErrorMessage(error),
   };
   console.error('Uncaught exception:', error);
-  performGracefulShutdown('uncaught-exception').catch((shutdownError) => {
-    console.error(
-      `Graceful shutdown after uncaught exception failed: ${normalizeErrorMessage(shutdownError)}`
-    );
-    process.exitCode = 1;
-  });
+  performGracefulShutdown('uncaught-exception')
+    .then(() => {
+      process.exit(1);
+    })
+    .catch((shutdownError) => {
+      console.error(
+        `Graceful shutdown after uncaught exception failed: ${normalizeErrorMessage(shutdownError)}`
+      );
+      process.exit(1);
+    });
 });

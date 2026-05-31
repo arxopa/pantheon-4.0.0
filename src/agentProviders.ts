@@ -10,14 +10,23 @@ export type AgentProviderAdapter = {
 };
 
 export function getProviderAdapter(providerId: string): AgentProviderAdapter {
-  const integration = repoIntegrations.find((item) => item.id === providerId) ?? repoIntegrations[0];
-  const blueprint = providerBlueprints.find((item) => item.id === providerId) ?? providerBlueprints[0];
+  const integration =
+    repoIntegrations.find((item) => item.id === providerId) ??
+    repoIntegrations[0];
+  const blueprint =
+    providerBlueprints.find((item) => item.id === providerId) ??
+    providerBlueprints[0];
+
+  const installCommand =
+    integration.id === 'ollama-local'
+      ? 'curl -fsSL https://ollama.com/install.sh | sh'
+      : `npm install ${integration.npmPackages.join(' ')}`;
 
   return {
     integration,
     blueprint,
     summary: `${integration.name}: ${integration.role}`,
-    installCommand: `npm install ${integration.npmPackages.join(' ')}`,
+    installCommand,
     runtimeHints: [
       blueprint.orchestrationStyle,
       blueprint.linguisticStrategy,
@@ -27,5 +36,7 @@ export function getProviderAdapter(providerId: string): AgentProviderAdapter {
 }
 
 export function getAllInstallPackages() {
-  return Array.from(new Set(repoIntegrations.flatMap((item) => item.npmPackages)));
+  return Array.from(
+    new Set(repoIntegrations.flatMap((item) => item.npmPackages))
+  );
 }

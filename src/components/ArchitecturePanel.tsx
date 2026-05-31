@@ -18,7 +18,9 @@ function ArchitecturePanel() {
               <span className="turn-badge">{block.id}</span>
               <div>
                 <strong>{block.name}</strong>
-                {block.deity ? <p className="deity-tag">{block.deity}</p> : null}
+                {block.deity ? (
+                  <p className="deity-tag">{block.deity}</p>
+                ) : null}
               </div>
             </div>
             <p>{block.role}</p>
@@ -39,7 +41,9 @@ function ArchitecturePanel() {
               </div>
             </dl>
             <div className="interface-row">
-              {block.folder ? <span className="chip">{block.folder}</span> : null}
+              {block.folder ? (
+                <span className="chip">{block.folder}</span>
+              ) : null}
               {block.interfaces.map((item) => (
                 <span key={item} className="chip">
                   {item}

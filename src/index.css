@@ -1,11 +1,23 @@
 :root {
   color: #f9f2e3;
   background:
-    radial-gradient(circle at top left, rgba(247, 104, 55, 0.3), transparent 32%),
-    radial-gradient(circle at right top, rgba(89, 201, 178, 0.24), transparent 28%),
-    radial-gradient(circle at center, rgba(255, 214, 153, 0.08), transparent 48%),
+    radial-gradient(
+      circle at top left,
+      rgba(247, 104, 55, 0.3),
+      transparent 32%
+    ),
+    radial-gradient(
+      circle at right top,
+      rgba(89, 201, 178, 0.24),
+      transparent 28%
+    ),
+    radial-gradient(
+      circle at center,
+      rgba(255, 214, 153, 0.08),
+      transparent 48%
+    ),
     linear-gradient(140deg, #120f10 0%, #24171a 44%, #122127 100%);
-  font-family: "Avenir Next Condensed", "IBM Plex Sans", "Segoe UI", sans-serif;
+  font-family: 'Avenir Next Condensed', 'IBM Plex Sans', 'Segoe UI', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -82,14 +94,14 @@ body {
   grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.8fr);
   grid-template-rows: auto auto auto auto auto auto auto;
   grid-template-areas:
-    "architecture trace"
-    "linguistic trace"
-    "deep trace"
-    "ledger trace"
-    "protocol trace"
-    "runtime trace"
-    "console console"
-    "tasks tasks";
+    'architecture trace'
+    'linguistic trace'
+    'deep trace'
+    'ledger trace'
+    'protocol trace'
+    'runtime trace'
+    'console console'
+    'tasks tasks';
   gap: 20px;
   margin: 0 auto;
   max-width: 1480px;
@@ -99,7 +111,11 @@ body {
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(180deg, rgba(255, 245, 232, 0.05), rgba(255, 255, 255, 0.02));
+  background: linear-gradient(
+    180deg,
+    rgba(255, 245, 232, 0.05),
+    rgba(255, 255, 255, 0.02)
+  );
   border-radius: 28px;
   box-shadow: 0 26px 90px rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(20px);
@@ -107,10 +123,15 @@ body {
 }
 
 .panel::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(255, 176, 125, 0.08), transparent 42%, rgba(89, 201, 178, 0.08));
+  background: linear-gradient(
+    135deg,
+    rgba(255, 176, 125, 0.08),
+    transparent 42%,
+    rgba(89, 201, 178, 0.08)
+  );
   pointer-events: none;
 }
 
@@ -251,7 +272,7 @@ body {
   border-radius: 18px;
   background: rgba(8, 16, 19, 0.86);
   color: #9df0c8;
-  font-family: "IBM Plex Mono", "SFMono-Regular", monospace;
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', monospace;
   font-size: 0.92rem;
 }
 
@@ -347,7 +368,10 @@ body {
   font: inherit;
   padding: 12px 14px;
   text-align: left;
-  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease;
 }
 
 .selector-pill:hover,
@@ -357,7 +381,11 @@ body {
 }
 
 .selector-pill-active {
-  background: linear-gradient(135deg, rgba(247, 104, 55, 0.24), rgba(89, 201, 178, 0.16));
+  background: linear-gradient(
+    135deg,
+    rgba(247, 104, 55, 0.24),
+    rgba(89, 201, 178, 0.16)
+  );
   border-color: rgba(255, 176, 125, 0.4);
 }
 
@@ -404,11 +432,19 @@ body {
 }
 
 .action-button-secondary {
-  background: linear-gradient(135deg, rgba(89, 201, 178, 0.18), rgba(89, 201, 178, 0.08));
+  background: linear-gradient(
+    135deg,
+    rgba(89, 201, 178, 0.18),
+    rgba(89, 201, 178, 0.08)
+  );
 }
 
 .action-button-warning {
-  background: linear-gradient(135deg, rgba(247, 104, 55, 0.22), rgba(247, 104, 55, 0.08));
+  background: linear-gradient(
+    135deg,
+    rgba(247, 104, 55, 0.22),
+    rgba(247, 104, 55, 0.08)
+  );
 }
 
 .action-button-ghost {
@@ -761,15 +797,15 @@ body {
   .workspace-grid {
     grid-template-columns: 1fr;
     grid-template-areas:
-      "architecture"
-      "trace"
-        "linguistic"
-      "deep"
-      "ledger"
-      "protocol"
-      "runtime"
-      "console"
-      "tasks";
+      'architecture'
+      'trace'
+      'linguistic'
+      'deep'
+      'ledger'
+      'protocol'
+      'runtime'
+      'console'
+      'tasks';
   }
 
   .block-grid,

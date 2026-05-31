@@ -1,7 +1,7 @@
 import { useReducer } from 'react';
 
-import ArchitecturePanel from './components/ArchitecturePanel';
 import AgentConsole from './components/AgentConsole';
+import ArchitecturePanel from './components/ArchitecturePanel';
 import DeepLearningPanel from './components/DeepLearningPanel';
 import FactMemoryPanel from './components/FactMemoryPanel';
 import IntegrationPanel from './components/IntegrationPanel';
@@ -12,6 +12,7 @@ import RuntimeControlPanel from './components/RuntimeControlPanel';
 import TaskConfigurator from './components/TaskConfigurator';
 import TracePanel from './components/TracePanel';
 import { architectureSignals } from './data/agentModel';
+import { getProviderAdapter } from './agentProviders';
 import {
   agentRuntimeReducer,
   createCheckpointLabel,
@@ -23,10 +24,13 @@ import {
   createProviderTraceEntry,
   getTaskProfile,
 } from './agentRuntime';
-import { getProviderAdapter } from './agentProviders';
 
 function App() {
-  const [runtime, dispatch] = useReducer(agentRuntimeReducer, undefined, createInitialRuntimeState);
+  const [runtime, dispatch] = useReducer(
+    agentRuntimeReducer,
+    undefined,
+    createInitialRuntimeState
+  );
   const activeTask = getTaskProfile(runtime.selectedTaskId);
   const activeProvider = getProviderAdapter(runtime.selectedProviderId);
 
@@ -41,23 +45,35 @@ function App() {
   };
 
   const handleAdvancePhase = () => {
-    const nextCycleIndex = runtime.phase === 'idle' ? runtime.cycleIndex + 1 : runtime.cycleIndex;
-    const nextPhase = runtime.phase === 'commit' || runtime.phase === 'rollback' ? 'idle' : undefined;
-    const phaseForEntry = nextPhase ?? (runtime.phase === 'idle'
-      ? 'request'
-      : runtime.phase === 'request'
-        ? 'freeze'
-        : runtime.phase === 'freeze'
-          ? 'test'
-          : runtime.phase === 'test'
-            ? 'commit'
-            : 'idle');
+    const nextCycleIndex =
+      runtime.phase === 'idle' ? runtime.cycleIndex + 1 : runtime.cycleIndex;
+    const nextPhase =
+      runtime.phase === 'commit' || runtime.phase === 'rollback'
+        ? 'idle'
+        : undefined;
+    const phaseForEntry =
+      nextPhase ??
+      (runtime.phase === 'idle'
+        ? 'request'
+        : runtime.phase === 'request'
+          ? 'freeze'
+          : runtime.phase === 'freeze'
+            ? 'test'
+            : runtime.phase === 'test'
+              ? 'commit'
+              : 'idle');
 
     dispatch({
       type: 'advance-phase',
-      traceEntry: createPhaseTraceEntry(nextCycleIndex, phaseForEntry, activeTask),
+      traceEntry: createPhaseTraceEntry(
+        nextCycleIndex,
+        phaseForEntry,
+        activeTask
+      ),
       checkpoint:
-        phaseForEntry === 'request' ? createCheckpointLabel(nextCycleIndex, activeTask) : undefined,
+        phaseForEntry === 'request'
+          ? createCheckpointLabel(nextCycleIndex, activeTask)
+          : undefined,
     });
   };
 
@@ -113,10 +129,11 @@ function App() {
           <p className="eyebrow">Pantheon / Child Of Gods</p>
           <h1>Пантеон: ребенок богов с защищенным контрольным ядром</h1>
           <p className="hero-text">
-            Система строится вокруг защищенного управляющего ядра, адаптивного вычислительного
-            контура и глубинного самообучения. Новый слой Mandala добавляет восприятие опыта,
-            смысловое кодирование, рефлексивную критику, контролируемое обновление,
-            самостоятельный нет-серфинг Пантеона и долговременную дистилляцию памяти под
+            Система строится вокруг защищенного управляющего ядра, адаптивного
+            вычислительного контура и глубинного самообучения. Новый слой
+            Mandala добавляет восприятие опыта, смысловое кодирование,
+            рефлексивную критику, контролируемое обновление, самостоятельный
+            нет-серфинг Пантеона и долговременную дистилляцию памяти под
             наблюдением Control Core и Trace Sentinel.
           </p>
         </div>
@@ -152,7 +169,10 @@ function App() {
           activeTask={activeTask}
         />
         <FactMemoryPanel />
-        <TaskConfigurator activeTask={activeTask} onSelectTask={handleSelectTask} />
+        <TaskConfigurator
+          activeTask={activeTask}
+          onSelectTask={handleSelectTask}
+        />
         <IntegrationPanel
           selectedProviderId={runtime.selectedProviderId}
           onSelectProvider={handleSelectProvider}

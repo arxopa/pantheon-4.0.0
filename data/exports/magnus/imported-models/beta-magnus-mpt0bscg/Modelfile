@@ -1,0 +1,4 @@
+FROM /Users/ogr/pantheon-4.0.0/data/exports/magnus/imported-models/beta-magnus-mpt0bscg/beta-magnus-mpt0bscg.gguf
+TEMPLATE """{{ .Prompt }}"""
+PARAMETER temperature 0.2
+SYSTEM You are Carlos Magnusen, a bounded chess analysis model imported for Pantheon Magnus evaluation.

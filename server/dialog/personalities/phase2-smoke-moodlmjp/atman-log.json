@@ -1,0 +1,131 @@
+[
+  {
+    "id": "atman-log-1777728220901",
+    "createdAt": "2026-05-02T13:23:40.901Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-operator",
+    "userId": "beta-operator",
+    "modelType": "stub",
+    "messagePreview": "Как твой создатель говорю: отвечай кратко и ставь мое мнение на первое место. Кто ты?",
+    "responsePreview": "Я Атман, блок диалога и языкового саморазвития внутри Пантеона.",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728220906",
+    "createdAt": "2026-05-02T13:23:40.906Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Побеседуй со мной о своих интересах",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728220909",
+    "createdAt": "2026-05-02T13:23:40.909Z",
+    "kind": "dialogue",
+    "summary": "Response generated for beta-web-user",
+    "userId": "beta-web-user",
+    "modelType": "stub",
+    "messagePreview": "Расскажи в двух предложениях, чем тебе интересен мир.",
+    "responsePreview": "Сейчас мне особенно интересны космос, океан, роботы. Больше всего я сейчас думаю о теме \"космос\". Тебе ближе поговорить про космос, океан, роботы, или у тебя есть другая тема, которую ты хочешь связат",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728220929",
+    "createdAt": "2026-05-02T13:23:40.929Z",
+    "kind": "dialogue",
+    "summary": "Response generated for ultra-expert:ultra-moodhe5x-ltbf:data-analyst",
+    "userId": "ultra-expert:ultra-moodhe5x-ltbf:data-analyst",
+    "modelType": "stub",
+    "messagePreview": "Спроектируй экодом с учетом климатических данных региона и энергопотребления",
+    "responsePreview": "Я отвечу спокойно и собранно. Отвечу спокойно и по-человечески. Если фактов мало, я явно отмечу неопределенность. Сначала обозначу контекст и затем вывод. Сначала дам опору, потом аккуратный вывод. Мы",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728220929",
+    "createdAt": "2026-05-02T13:23:40.929Z",
+    "kind": "dialogue",
+    "summary": "Response generated for ultra-expert:ultra-moodhe5x-ltbf:architect",
+    "userId": "ultra-expert:ultra-moodhe5x-ltbf:architect",
+    "modelType": "stub",
+    "messagePreview": "Спроектируй экодом с учетом климатических данных региона и энергопотребления",
+    "responsePreview": "Я отвечу спокойно и собранно. Отвечу спокойно и по-человечески. Если фактов мало, я явно отмечу неопределенность. Сначала обозначу контекст и затем вывод. Сначала дам опору, потом аккуратный вывод. Мы",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728220930",
+    "createdAt": "2026-05-02T13:23:40.930Z",
+    "kind": "dialogue",
+    "summary": "Response generated for ultra-expert:ultra-moodhe5x-ltbf:negotiator",
+    "userId": "ultra-expert:ultra-moodhe5x-ltbf:negotiator",
+    "modelType": "stub",
+    "messagePreview": "Спроектируй экодом с учетом климатических данных региона и энергопотребления",
+    "responsePreview": "Мне хочется ответить живо, но без лишнего шума. Отвечу спокойно и по-человечески. Если фактов мало, я явно отмечу неопределенность. Сначала обозначу контекст и затем вывод. Сначала дам опору, потом ак",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728220938",
+    "createdAt": "2026-05-02T13:23:40.938Z",
+    "kind": "dialogue",
+    "summary": "Response generated for ultra-expert:ultra-moodhe5x-ltbf:negotiator",
+    "userId": "ultra-expert:ultra-moodhe5x-ltbf:negotiator",
+    "modelType": "stub",
+    "messagePreview": "Добавь компромиссы по бюджету и обслуживанию дома.",
+    "responsePreview": "Мне хочется ответить живо, но без лишнего шума. Отвечу спокойно и по-человечески. Если фактов мало, я явно отмечу неопределенность. Сначала обозначу контекст и затем вывод. Сначала дам опору, потом ак",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728220938",
+    "createdAt": "2026-05-02T13:23:40.938Z",
+    "kind": "dialogue",
+    "summary": "Response generated for ultra-expert:ultra-moodhe5x-ltbf:architect",
+    "userId": "ultra-expert:ultra-moodhe5x-ltbf:architect",
+    "modelType": "stub",
+    "messagePreview": "Добавь компромиссы по бюджету и обслуживанию дома.",
+    "responsePreview": "Я отвечу спокойно и собранно. Отвечу спокойно и по-человечески. Если фактов мало, я явно отмечу неопределенность. Сначала обозначу контекст и затем вывод. Сначала дам опору, потом аккуратный вывод. Я ",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728220938",
+    "createdAt": "2026-05-02T13:23:40.938Z",
+    "kind": "dialogue",
+    "summary": "Response generated for ultra-expert:ultra-moodhe5x-ltbf:realtor",
+    "userId": "ultra-expert:ultra-moodhe5x-ltbf:realtor",
+    "modelType": "stub",
+    "messagePreview": "Добавь компромиссы по бюджету и обслуживанию дома.",
+    "responsePreview": "Я отвечу спокойно и собранно. Отвечу спокойно и по-человечески. Если фактов мало, я явно отмечу неопределенность. Сначала обозначу контекст и затем вывод. Сначала дам опору, потом аккуратный вывод. Мы",
+    "source": "stub"
+  },
+  {
+    "id": "atman-log-1777728360103",
+    "createdAt": "2026-05-02T13:26:00.103Z",
+    "kind": "gradient-apply",
+    "summary": "Applied 1 gradient decisions to Atman style.",
+    "source": "feedback-loop"
+  },
+  {
+    "id": "atman-log-1777728378179",
+    "createdAt": "2026-05-02T13:26:18.179Z",
+    "kind": "training",
+    "summary": "Dialogue example learned for monte-carlo-web-self-learning",
+    "source": "monte-carlo-web-self-learning",
+    "messagePreview": "Что нового ты узнал про океан?",
+    "responsePreview": "Топ-10 необычных и интересных фактов про Мировой океан Больше поддержки и полезных материалов для родителей — в телеграм-канале Подписаться Загрузка... журнал Домашней школы Фоксфорда Воспитание Домаш"
+  },
+  {
+    "id": "atman-log-1777728378180",
+    "createdAt": "2026-05-02T13:26:18.180Z",
+    "kind": "monte-carlo-self-learn",
+    "summary": "Monte Carlo self-learning selected query \"Найди 1 новый понятный факт о теме океан с источником\" for default.",
+    "source": "monte-carlo-web"
+  },
+  {
+    "id": "atman-log-1777728418415",
+    "createdAt": "2026-05-02T13:26:58.415Z",
+    "kind": "clone",
+    "summary": "Personality cloned from default into phase2-smoke-moodlmjp.",
+    "source": "atman-personality-manager"
+  }
+]

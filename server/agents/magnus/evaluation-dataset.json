@@ -1,0 +1,356 @@
+{
+  "version": "phase-5-2026-05-29",
+  "title": "Carlos Magnusen Evaluation Dataset",
+  "positions": [
+    {
+      "id": "eval-tac-01",
+      "category": "tactics",
+      "fen": "7k/6Q1/6K1/8/8/8/8/8 w - - 0 1",
+      "bestMove": "g7g8",
+      "difficulty": 1
+    },
+    {
+      "id": "eval-tac-02",
+      "category": "tactics",
+      "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+      "bestMove": "d1d8",
+      "difficulty": 1
+    },
+    {
+      "id": "eval-tac-03",
+      "category": "tactics",
+      "fen": "4k3/8/3q4/8/3N4/8/4K3/8 w - - 0 1",
+      "bestMove": "d4f5",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-tac-04",
+      "category": "tactics",
+      "fen": "4k3/8/8/8/2n5/8/4B3/4K2R w K - 0 1",
+      "bestMove": "e2b5",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-tac-05",
+      "category": "tactics",
+      "fen": "4k3/8/8/8/3N4/8/4B3/4K1q1 w - - 0 1",
+      "bestMove": "d4f3",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-tac-06",
+      "category": "tactics",
+      "fen": "6k1/6pp/8/8/8/5Q2/5PPP/6K1 w - - 0 1",
+      "bestMove": "f3a8",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-tac-07",
+      "category": "tactics",
+      "fen": "r3k2r/pppq1ppp/2npbn2/4p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w kq - 0 1",
+      "bestMove": "c4e6",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-tac-08",
+      "category": "tactics",
+      "fen": "r1bq1rk1/ppp2ppp/2np1n2/4p3/2BPP3/2P2N2/PP3PPP/RNBQ1RK1 w - - 0 1",
+      "bestMove": "c4f7",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-tac-09",
+      "category": "tactics",
+      "fen": "6k1/5ppp/8/8/8/6Q1/5PPP/5RK1 w - - 0 1",
+      "bestMove": "g3b8",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-tac-10",
+      "category": "tactics",
+      "fen": "r2q1rk1/pp1n1ppp/2pbpn2/3p4/2PP4/2N1PN2/PPQ1BPPP/R1B2RK1 b - - 0 1",
+      "bestMove": "d6h2",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-str-01",
+      "category": "strategy",
+      "fen": "r1bq1rk1/pp3ppp/2n1pn2/2bp4/3P4/2N1PN2/PPQ2PPP/R1B2RK1 w - - 0 1",
+      "bestMove": "c3e2",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-str-02",
+      "category": "strategy",
+      "fen": "2rq1rk1/pp3ppp/2n1pn2/3p4/2PP4/2N1PN2/PP3PPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "c4c5",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-str-03",
+      "category": "strategy",
+      "fen": "2r2rk1/pp2bppp/2n1pn2/3p4/3P4/2P1PN2/PP1NBPPP/2RR2K1 w - - 0 1",
+      "bestMove": "c1c2",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-str-04",
+      "category": "strategy",
+      "fen": "r4rk1/pp3ppp/2n1pn2/2bp4/3P4/2P1PN2/PP3PPP/R1B1R1K1 w - - 0 1",
+      "bestMove": "e1e3",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-str-05",
+      "category": "strategy",
+      "fen": "2r2rk1/1p2bppp/p1n1pn2/3p4/3P4/1PN1PN2/PB3PPP/2RR2K1 w - - 0 1",
+      "bestMove": "a2a4",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-str-06",
+      "category": "strategy",
+      "fen": "r2q1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP3PPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "a2a3",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-str-07",
+      "category": "strategy",
+      "fen": "r1bq1rk1/pp1n1ppp/2p1pn2/3p4/3P4/2N1PN2/PPQ2PPP/R1B2RK1 w - - 0 1",
+      "bestMove": "b2b3",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-str-08",
+      "category": "strategy",
+      "fen": "r2q1rk1/ppp2ppp/2n2n2/3pp3/3PP3/2P2N2/PP1N1PPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "d4e5",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-str-09",
+      "category": "strategy",
+      "fen": "r1bq1rk1/pp3ppp/2n1pn2/2bp4/3PP3/2N2N2/PP3PPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "e4e5",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-str-10",
+      "category": "strategy",
+      "fen": "2r2rk1/pp2bppp/2n1pn2/3p4/3P4/2P1PN2/PP1N1PPP/2RQ1RK1 w - - 0 1",
+      "bestMove": "d1e2",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-sac-01",
+      "category": "sacrifices",
+      "fen": "r1bq1rk1/ppp2ppp/2np1n2/4p3/2BPP3/2P2N2/PP3PPP/RNBQ1RK1 w - - 0 1",
+      "bestMove": "c4h7",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-sac-02",
+      "category": "sacrifices",
+      "fen": "r1bqkbnr/pppp1Npp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 0 4",
+      "bestMove": "e8f7",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-sac-03",
+      "category": "sacrifices",
+      "fen": "6k1/5ppp/8/8/8/5Q2/5PPP/5RK1 w - - 0 1",
+      "bestMove": "f1f8",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-sac-04",
+      "category": "sacrifices",
+      "fen": "6k1/5ppp/8/8/8/6Q1/5PPP/6K1 w - - 0 1",
+      "bestMove": "g3b8",
+      "difficulty": 5
+    },
+    {
+      "id": "eval-sac-05",
+      "category": "sacrifices",
+      "fen": "r2q1rk1/pp2bppp/2n1pn2/2pp4/3P4/2P1PN2/PP1NBPPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "f1e1",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-prs-01",
+      "category": "pressure",
+      "fen": "r2q1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PP3PPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "c4c5",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-prs-02",
+      "category": "pressure",
+      "fen": "3r1rk1/pp2bppp/2n1pn2/3p4/3P4/2P1PN2/PP1NBPPP/3R1RK1 w - - 0 1",
+      "bestMove": "f1d1",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-prs-03",
+      "category": "pressure",
+      "fen": "2r2rk1/pp2bppp/2n1pn2/3p4/3P4/2P1PN2/PP1NBPPP/2RR2K1 w - - 0 1",
+      "bestMove": "c1c2",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-prs-04",
+      "category": "pressure",
+      "fen": "r2q1rk1/ppp2ppp/2n2n2/3pp3/3PP3/2P2N2/PP1N1PPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "d4e5",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-prs-05",
+      "category": "pressure",
+      "fen": "r1bq1rk1/pp3ppp/2n1pn2/2bp4/3PP3/2N2N2/PP3PPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "e4e5",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-end-01",
+      "category": "endgame",
+      "fen": "8/8/8/3k4/8/4K3/4P3/8 w - - 0 1",
+      "bestMove": "e3d3",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-end-02",
+      "category": "endgame",
+      "fen": "8/8/8/8/2k5/2P5/3K4/8 w - - 0 1",
+      "bestMove": "d2e3",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-end-03",
+      "category": "endgame",
+      "fen": "8/8/8/2k5/2p5/2P5/2P5/2K5 w - - 0 1",
+      "bestMove": "c3c4",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-end-04",
+      "category": "endgame",
+      "fen": "8/8/8/8/3k4/3P4/4K3/8 w - - 0 1",
+      "bestMove": "e2d2",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-end-05",
+      "category": "endgame",
+      "fen": "8/8/8/3k4/3p4/3P4/4K3/8 w - - 0 1",
+      "bestMove": "e2d2",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-end-06",
+      "category": "endgame",
+      "fen": "8/8/8/8/1k6/1P6/2K5/8 w - - 0 1",
+      "bestMove": "b3b4",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-end-07",
+      "category": "endgame",
+      "fen": "8/8/8/3k4/3P4/8/3R4/3K4 w - - 0 1",
+      "bestMove": "d2d3",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-end-08",
+      "category": "endgame",
+      "fen": "8/8/8/3k4/8/8/4R3/3K4 w - - 0 1",
+      "bestMove": "e2e5",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-end-09",
+      "category": "endgame",
+      "fen": "7k/8/6K1/6R1/8/8/8/8 w - - 0 1",
+      "bestMove": "g5h5",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-end-10",
+      "category": "endgame",
+      "fen": "6k1/8/6K1/8/8/8/5R2/8 w - - 0 1",
+      "bestMove": "f2f8",
+      "difficulty": 2
+    },
+    {
+      "id": "eval-adv-01",
+      "category": "advanced",
+      "fen": "r2q1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N1PN2/PPQ2PPP/R1B2RK1 w - - 0 1",
+      "bestMove": "a2a3",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-adv-02",
+      "category": "advanced",
+      "fen": "8/8/8/3k4/3P4/4K3/8/8 w - - 0 1",
+      "bestMove": "e3d3",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-adv-03",
+      "category": "advanced",
+      "fen": "r2q1rk1/pp2bppp/2n1pn2/2pp4/3P4/2P1PN2/PP1NBPPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "b2b4",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-adv-04",
+      "category": "advanced",
+      "fen": "r1bq1rk1/pp3ppp/2n1pn2/2bp4/3PP3/2N2N2/PP3PPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "e4e5",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-adv-05",
+      "category": "advanced",
+      "fen": "6k1/5ppp/8/8/8/6Q1/5PPP/6RK w - - 0 1",
+      "bestMove": "g3b8",
+      "difficulty": 5
+    },
+    {
+      "id": "eval-adv-06",
+      "category": "advanced",
+      "fen": "r1bq1rk1/pp1n1ppp/2p1pn2/3p4/3P4/2N1PN2/PPQ2PPP/R1B2RK1 w - - 0 1",
+      "bestMove": "b2b3",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-adv-07",
+      "category": "advanced",
+      "fen": "8/8/8/8/2k5/2P5/3K4/8 w - - 0 1",
+      "bestMove": "d2e3",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-adv-08",
+      "category": "advanced",
+      "fen": "2r2rk1/pp2bppp/2n1pn2/2pp4/3P4/2P1PN2/PP1NBPPP/2RR2K1 w - - 0 1",
+      "bestMove": "a1b1",
+      "difficulty": 4
+    },
+    {
+      "id": "eval-adv-09",
+      "category": "advanced",
+      "fen": "r2q1rk1/pp2bppp/2n1pn2/3p4/3P4/2PBPN2/PP3PPP/R1BQ1RK1 w - - 0 1",
+      "bestMove": "c3d2",
+      "difficulty": 3
+    },
+    {
+      "id": "eval-adv-10",
+      "category": "advanced",
+      "fen": "2r2rk1/pp2bppp/2n1pn2/3p4/3P4/2P1PN2/PP1NBPPP/2RR2K1 w - - 0 1",
+      "bestMove": "c1c2",
+      "difficulty": 5
+    }
+  ]
+}

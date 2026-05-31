@@ -7,8 +7,8 @@ import type {
   AgentExecutionMode,
   AgentExecutionResponse,
   AtmanReport,
-  LinguisticProfile,
   LearningReport,
+  LinguisticProfile,
   NavigationRun,
   NetSurferRun,
   ResearchRun,
@@ -31,20 +31,35 @@ const initialMessages: AgentChatMessage[] = [
   },
 ];
 
-function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsoleProps) {
+function AgentConsole({
+  providerId,
+  providerLabel,
+  activeTask,
+}: AgentConsoleProps) {
   const [messages, setMessages] = useState<AgentChatMessage[]>(initialMessages);
   const [traceLines, setTraceLines] = useState<string[]>([]);
   const [mode, setMode] = useState<AgentExecutionMode>('auto');
-  const [draft, setDraft] = useState('Собери безопасный план интеграции нового вычислительного кластера для аналитической задачи.');
+  const [draft, setDraft] = useState(
+    'Собери безопасный план интеграции нового вычислительного кластера для аналитической задачи.'
+  );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastRuntime, setLastRuntime] = useState<string>('not started');
-  const [learningReport, setLearningReport] = useState<LearningReport | null>(null);
-  const [linguisticProfile, setLinguisticProfile] = useState<LinguisticProfile | null>(null);
-  const [researchReport, setResearchReport] = useState<ResearchRun | null>(null);
-  const [validationReport, setValidationReport] = useState<ValidationRun | null>(null);
-  const [navigationReport, setNavigationReport] = useState<NavigationRun | null>(null);
-  const [netsurferReport, setNetSurferReport] = useState<NetSurferRun | null>(null);
+  const [learningReport, setLearningReport] = useState<LearningReport | null>(
+    null
+  );
+  const [linguisticProfile, setLinguisticProfile] =
+    useState<LinguisticProfile | null>(null);
+  const [researchReport, setResearchReport] = useState<ResearchRun | null>(
+    null
+  );
+  const [validationReport, setValidationReport] =
+    useState<ValidationRun | null>(null);
+  const [navigationReport, setNavigationReport] =
+    useState<NavigationRun | null>(null);
+  const [netsurferReport, setNetSurferReport] = useState<NetSurferRun | null>(
+    null
+  );
   const [atmanReport, setAtmanReport] = useState<AtmanReport | null>(null);
   const [feedbackPending, setFeedbackPending] = useState(false);
   const [feedbackStatus, setFeedbackStatus] = useState<string | null>(null);
@@ -90,7 +105,10 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
       setFeedbackStatus(null);
       setLastRuntime(`${response.providerLabel} / ${response.runtimeSource}`);
     } catch (requestError) {
-      const nextError = requestError instanceof Error ? requestError.message : 'Unknown runtime error';
+      const nextError =
+        requestError instanceof Error
+          ? requestError.message
+          : 'Unknown runtime error';
       setError(nextError);
     } finally {
       setPending(false);
@@ -98,13 +116,20 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
   };
 
   const handleFeedback = async (sentiment: 'positive' | 'negative') => {
-    const latestAssistantMessage = [...messages].reverse().find((message) => message.role === 'assistant');
+    const latestAssistantMessage = [...messages]
+      .reverse()
+      .find((message) => message.role === 'assistant');
     const latestAssistantIndex = latestAssistantMessage
-      ? messages.findIndex((message) => message.id === latestAssistantMessage.id)
+      ? messages.findIndex(
+          (message) => message.id === latestAssistantMessage.id
+        )
       : -1;
-    const relatedUserMessage = latestAssistantIndex > 0
-      ? [...messages.slice(0, latestAssistantIndex)].reverse().find((message) => message.role === 'user') ?? null
-      : null;
+    const relatedUserMessage =
+      latestAssistantIndex > 0
+        ? ([...messages.slice(0, latestAssistantIndex)]
+            .reverse()
+            .find((message) => message.role === 'user') ?? null)
+        : null;
 
     if (!latestAssistantMessage || feedbackPending) {
       return;
@@ -121,7 +146,9 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
         sentiment,
         reason:
           feedbackReason.trim() ||
-          (sentiment === 'positive' ? 'user-approved-response' : 'user-marked-response-as-incorrect'),
+          (sentiment === 'positive'
+            ? 'user-approved-response'
+            : 'user-marked-response-as-incorrect'),
         userMessage: relatedUserMessage?.content,
         assistantMessage: latestAssistantMessage.content,
         autoCreateTest: sentiment === 'positive',
@@ -130,15 +157,25 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
       setFeedbackReason('');
       if (result.autoApply) {
         setFeedbackStatus(
-          `Обратная связь сохранена. Auto-apply: applied ${result.autoApply.appliedCount}, rejected ${result.autoApply.rejectedCount}, pending ${result.autoApply.pendingAfter}.`,
+          `Обратная связь сохранена. Auto-apply: applied ${result.autoApply.appliedCount}, rejected ${result.autoApply.rejectedCount}, pending ${result.autoApply.pendingAfter}.`
         );
       } else if (result.generatedTestCase) {
-        setFeedbackStatus(`Положительная обратная связь сохранена и создан regression test ${result.generatedTestCase.id}.`);
+        setFeedbackStatus(
+          `Положительная обратная связь сохранена и создан regression test ${result.generatedTestCase.id}.`
+        );
       } else {
-        setFeedbackStatus(sentiment === 'positive' ? 'Положительная обратная связь сохранена.' : 'Отрицательная обратная связь сохранена.');
+        setFeedbackStatus(
+          sentiment === 'positive'
+            ? 'Положительная обратная связь сохранена.'
+            : 'Отрицательная обратная связь сохранена.'
+        );
       }
     } catch (feedbackError) {
-      setFeedbackStatus(feedbackError instanceof Error ? feedbackError.message : 'Не удалось сохранить обратную связь.');
+      setFeedbackStatus(
+        feedbackError instanceof Error
+          ? feedbackError.message
+          : 'Не удалось сохранить обратную связь.'
+      );
     } finally {
       setFeedbackPending(false);
     }
@@ -155,7 +192,11 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
       </div>
 
       <div className="console-toolbar">
-        <div className="task-selector" role="tablist" aria-label="Execution mode">
+        <div
+          className="task-selector"
+          role="tablist"
+          aria-label="Execution mode"
+        >
           {(['auto', 'server', 'local'] as AgentExecutionMode[]).map((item) => (
             <button
               key={item}
@@ -183,7 +224,10 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
       <div className="console-grid">
         <div className="console-thread">
           {messages.map((message) => (
-            <article key={message.id} className={`message-bubble message-${message.role}`}>
+            <article
+              key={message.id}
+              className={`message-bubble message-${message.role}`}
+            >
               <span className="message-role">{message.role}</span>
               <p>{message.content}</p>
             </article>
@@ -215,17 +259,23 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
                 </article>
                 <article className="runtime-stat">
                   <span>Shiva Gate</span>
-                  <strong>{learningReport.policy.approved ? 'approved' : 'manual review'}</strong>
+                  <strong>
+                    {learningReport.policy.approved
+                      ? 'approved'
+                      : 'manual review'}
+                  </strong>
                 </article>
                 <article className="runtime-stat">
                   <span>Memory Shards</span>
                   <strong>{learningReport.memoryShards.length}</strong>
                 </article>
               </div>
-              <p className="learning-report-copy">{learningReport.policy.reason}</p>
               <p className="learning-report-copy">
-                Error journal: {learningReport.errorJournal.length} entries. Rollback checkpoint:{' '}
-                {learningReport.policy.rollbackCheckpoint}
+                {learningReport.policy.reason}
+              </p>
+              <p className="learning-report-copy">
+                Error journal: {learningReport.errorJournal.length} entries.
+                Rollback checkpoint: {learningReport.policy.rollbackCheckpoint}
               </p>
 
               {linguisticProfile ? (
@@ -246,10 +296,14 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
                     </article>
                     <article className="runtime-stat">
                       <span>Clarify</span>
-                      <strong>{linguisticProfile.needsClarification ? 'yes' : 'no'}</strong>
+                      <strong>
+                        {linguisticProfile.needsClarification ? 'yes' : 'no'}
+                      </strong>
                     </article>
                   </div>
-                  <p className="learning-report-copy">{linguisticProfile.resonanceHint}</p>
+                  <p className="learning-report-copy">
+                    {linguisticProfile.resonanceHint}
+                  </p>
                 </div>
               ) : null}
 
@@ -266,7 +320,9 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
                       <strong>{researchReport.sourceCount}</strong>
                     </article>
                   </div>
-                  <p className="learning-report-copy">{researchReport.summary}</p>
+                  <p className="learning-report-copy">
+                    {researchReport.summary}
+                  </p>
                 </div>
               ) : null}
 
@@ -287,7 +343,9 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
                       <strong>{navigationReport.blockedCount}</strong>
                     </article>
                   </div>
-                  <p className="learning-report-copy">{navigationReport.summary}</p>
+                  <p className="learning-report-copy">
+                    {navigationReport.summary}
+                  </p>
                 </div>
               ) : null}
 
@@ -305,16 +363,28 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
                     </article>
                     <article className="runtime-stat">
                       <span>Installed</span>
-                      <strong>{netsurferReport.installed ? 'yes' : 'no'}</strong>
+                      <strong>
+                        {netsurferReport.installed ? 'yes' : 'no'}
+                      </strong>
                     </article>
                     <article className="runtime-stat">
                       <span>Page</span>
                       <strong>{netsurferReport.pageTitle ?? 'n/a'}</strong>
                     </article>
                   </div>
-                  <p className="learning-report-copy">{netsurferReport.summary}</p>
-                  {netsurferReport.url ? <p className="learning-report-copy">URL: {netsurferReport.url}</p> : null}
-                  {netsurferReport.error ? <p className="learning-report-copy">Error: {netsurferReport.error}</p> : null}
+                  <p className="learning-report-copy">
+                    {netsurferReport.summary}
+                  </p>
+                  {netsurferReport.url ? (
+                    <p className="learning-report-copy">
+                      URL: {netsurferReport.url}
+                    </p>
+                  ) : null}
+                  {netsurferReport.error ? (
+                    <p className="learning-report-copy">
+                      Error: {netsurferReport.error}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -339,7 +409,11 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
                       <strong>{atmanReport.weights.warmth}</strong>
                     </article>
                   </div>
-                  <p className="learning-report-copy">Atman хранит диалоговую память в ключе {atmanReport.memoryKey} и постепенно меняет стиль через gradients.</p>
+                  <p className="learning-report-copy">
+                    Atman хранит диалоговую память в ключе{' '}
+                    {atmanReport.memoryKey} и постепенно меняет стиль через
+                    gradients.
+                  </p>
                 </div>
               ) : null}
 
@@ -360,7 +434,9 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
                       <strong>{validationReport.factMatchCount}</strong>
                     </article>
                   </div>
-                  <p className="learning-report-copy">{validationReport.summary}</p>
+                  <p className="learning-report-copy">
+                    {validationReport.summary}
+                  </p>
                   {validationReport.failureReasons.length > 0 ? (
                     <div className="learning-list">
                       {validationReport.failureReasons.map((reason) => (
@@ -387,7 +463,12 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
           rows={4}
         />
         <div className="action-bar">
-          <button type="button" className="action-button" onClick={handleSend} disabled={pending}>
+          <button
+            type="button"
+            className="action-button"
+            onClick={handleSend}
+            disabled={pending}
+          >
             {pending ? 'Выполнение...' : 'Отправить в агент'}
           </button>
           <button
@@ -413,7 +494,9 @@ function AgentConsole({ providerId, providerLabel, activeTask }: AgentConsolePro
           onChange={(event) => setFeedbackReason(event.target.value)}
           placeholder="Причина оценки: что было верно или что именно пошло не так"
         />
-        {feedbackStatus ? <p className="learning-report-copy">{feedbackStatus}</p> : null}
+        {feedbackStatus ? (
+          <p className="learning-report-copy">{feedbackStatus}</p>
+        ) : null}
         {error ? <p className="console-error">{error}</p> : null}
       </div>
     </section>

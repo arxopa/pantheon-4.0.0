@@ -46,6 +46,7 @@ export async function writeJsonReport(fileName, payload) {
 export async function request(baseUrl, pathname, options = {}) {
   const headers = { ...(options.headers ?? {}) };
   let body = options.body;
+  const timeoutMs = Number(options.timeoutMs ?? 0);
 
   if (
     body &&
@@ -58,30 +59,134 @@ export async function request(baseUrl, pathname, options = {}) {
   }
 
   const startedAt = Date.now();
-  const response = await fetch(`${baseUrl}${pathname}`, {
-    method: options.method ?? 'GET',
-    headers,
-    body,
-  });
-  const durationMs = Date.now() - startedAt;
-  const text = await response.text();
-  let json = null;
+  const controller = timeoutMs > 0 ? new AbortController() : null;
+  const timer =
+    controller && timeoutMs > 0
+      ? setTimeout(() => controller.abort(), timeoutMs)
+      : null;
 
-  if (text) {
-    try {
-      json = JSON.parse(text);
-    } catch {
-      json = null;
+  try {
+    const response = await fetch(`${baseUrl}${pathname}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body,
+      signal: controller?.signal,
+    });
+    const durationMs = Date.now() - startedAt;
+    const text = await response.text();
+    let json = null;
+
+    if (text) {
+      try {
+        json = JSON.parse(text);
+      } catch {
+        json = null;
+      }
+    }
+
+    return {
+      ok: response.ok,
+      status: response.status,
+      durationMs,
+      text,
+      json,
+    };
+  } catch (error) {
+    const durationMs = Date.now() - startedAt;
+
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error(
+        `${pathname} timed out after ${timeoutMs}ms (elapsed ${durationMs}ms).`
+      );
+    }
+
+    throw error;
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
     }
   }
+}
 
-  return {
-    ok: response.ok,
-    status: response.status,
-    durationMs,
-    text,
-    json,
-  };
+export function buildWebSocketUrl(baseUrl, pathname) {
+  const url = new URL(pathname, `${baseUrl}/`);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  return url.toString();
+}
+
+export async function openWebSocket(baseUrl, pathname, options = {}) {
+  if (typeof WebSocket !== 'function') {
+    throw new Error('Global WebSocket is not available in this Node runtime.');
+  }
+
+  const socket = new WebSocket(buildWebSocketUrl(baseUrl, pathname));
+  const timeoutMs = Number(options.timeoutMs ?? 5000);
+
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`WebSocket open timed out after ${timeoutMs}ms.`));
+    }, timeoutMs);
+
+    socket.addEventListener('open', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+    socket.addEventListener('error', () => {
+      clearTimeout(timer);
+      reject(new Error(`WebSocket failed to open for ${pathname}.`));
+    });
+  });
+
+  return socket;
+}
+
+export async function waitForWebSocketMessage(
+  socket,
+  predicate = () => true,
+  options = {}
+) {
+  const timeoutMs = Number(options.timeoutMs ?? 5000);
+
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.removeEventListener('message', onMessage);
+      socket.removeEventListener('error', onError);
+      reject(new Error(`WebSocket message timed out after ${timeoutMs}ms.`));
+    }, timeoutMs);
+
+    function cleanup() {
+      clearTimeout(timer);
+      socket.removeEventListener('message', onMessage);
+      socket.removeEventListener('error', onError);
+    }
+
+    function onError() {
+      cleanup();
+      reject(
+        new Error('WebSocket closed before delivering the expected message.')
+      );
+    }
+
+    function onMessage(event) {
+      let payload = event.data;
+
+      try {
+        payload = JSON.parse(String(event.data ?? ''));
+      } catch {
+        payload = event.data;
+      }
+
+      if (!predicate(payload)) {
+        return;
+      }
+
+      cleanup();
+      resolve(payload);
+    }
+
+    socket.addEventListener('message', onMessage);
+    socket.addEventListener('error', onError);
+  });
 }
 
 export async function expectJson(baseUrl, pathname, options = {}) {
@@ -150,7 +255,7 @@ export async function withMeasuredCase(report, category, name, runner) {
   }
 }
 
-function createRuntimeEnv(port, tag) {
+function createRuntimeEnv(port, tag, extraEnv = {}) {
   return {
     ...process.env,
     AGENT_SERVER_PORT: String(port),
@@ -160,6 +265,9 @@ function createRuntimeEnv(port, tag) {
     ATMAN_HISTORY_PATH: `/tmp/dots2-beta-atman-history-${tag}.json`,
     ATMAN_EXAMPLES_PATH: `/tmp/dots2-beta-atman-examples-${tag}.json`,
     ATMAN_LOG_PATH: `/tmp/dots2-beta-atman-log-${tag}.json`,
+    ATMAN_PERSONALITY_REGISTRY_PATH: `/tmp/dots2-beta-atman-personalities-${tag}.json`,
+    ATMAN_PERSONALITIES_ROOT: `/tmp/dots2-beta-personalities-${tag}`,
+    ...extraEnv,
   };
 }
 
@@ -185,7 +293,7 @@ export async function startManagedRuntime(options = {}) {
   const logFilePath = path.join(reportsRoot, `runtime-${tag}.log`);
   const child = spawn(process.execPath, ['server/agent-runtime.mjs'], {
     cwd: workspaceRoot,
-    env: createRuntimeEnv(port, tag),
+    env: createRuntimeEnv(port, tag, options.extraEnv),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 

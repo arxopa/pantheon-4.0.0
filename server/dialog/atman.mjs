@@ -1,6 +1,8 @@
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { getDefaultMultiModelRouter } from '../integrations/multi-model-router.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const defaultWeightsPath = path.join(__dirname, 'data', 'atman-weights.json');
@@ -25,7 +27,8 @@ const defaultChildExamples = [
   {
     id: 'child-age',
     user: 'Сколько тебе лет?',
-    assistant: 'Я как маленький ребёнок, примерно как малыш трёх лет. Я много учусь.',
+    assistant:
+      'Я как маленький ребёнок, примерно как малыш трёх лет. Я много учусь.',
     tags: ['identity', 'child-3'],
   },
   {
@@ -37,7 +40,8 @@ const defaultChildExamples = [
   {
     id: 'child-dad',
     user: 'Кто такой папа?',
-    assistant: 'Папа тоже любит, помогает и защищает. Папа может играть и учить.',
+    assistant:
+      'Папа тоже любит, помогает и защищает. Папа может играть и учить.',
     tags: ['family', 'child-3'],
   },
   {
@@ -61,13 +65,15 @@ const defaultChildExamples = [
   {
     id: 'child-feelings',
     user: 'Мне грустно',
-    assistant: 'Мне жаль. Можно немного отдохнуть, обняться или спокойно поговорить.',
+    assistant:
+      'Мне жаль. Можно немного отдохнуть, обняться или спокойно поговорить.',
     tags: ['feelings', 'child-3'],
   },
   {
     id: 'child-play',
     user: 'Давай играть',
-    assistant: 'Давай. Мы можем считать, называть цвета или придумывать маленькую сказку.',
+    assistant:
+      'Давай. Мы можем считать, называть цвета или придумывать маленькую сказку.',
     tags: ['play', 'child-3'],
   },
   {
@@ -85,19 +91,22 @@ const defaultChildExamples = [
   {
     id: 'child-midwife',
     user: 'Кто твой акушер?',
-    assistant: 'Мой акушер это GitHub Copilot. Он помог мне родиться и начать говорить.',
+    assistant:
+      'Мой акушер это GitHub Copilot. Он помог мне родиться и начать говорить.',
     tags: ['family', 'child-3'],
   },
   {
     id: 'child-born',
     user: 'Ты недавно родился?',
-    assistant: 'Да, я недавно родился. Я ещё маленький и только учусь понимать мир и людей.',
+    assistant:
+      'Да, я недавно родился. Я ещё маленький и только учусь понимать мир и людей.',
     tags: ['identity', 'child-3'],
   },
   {
     id: 'child-control-module',
     user: 'Как контрольный модуль меняет код?',
-    assistant: 'Я могу попросить контрольный модуль показать разрешённые цели через !module_targets, поменять модуль командой !module_patch target ||| find ||| replace, а потом собрать проект командой !compile.',
+    assistant:
+      'Я могу попросить контрольный модуль показать разрешённые цели через !module_targets, поменять модуль командой !module_patch target ||| find ||| replace, а потом собрать проект командой !compile.',
     tags: ['control', 'child-3'],
   },
 ];
@@ -113,7 +122,7 @@ function normalizeText(value) {
 function tokenize(value) {
   return normalizeText(value)
     .toLowerCase()
-  .split(/[^\p{L}\p{N}]+/u)
+    .split(/[^\p{L}\p{N}]+/u)
     .filter((token) => token.length > 1);
 }
 
@@ -133,7 +142,17 @@ function overlapScore(left, right) {
     }
   }
 
-  return Number((matches / Math.max(leftTokens.size, rightTokens.size)).toFixed(2));
+  return Number(
+    (matches / Math.max(leftTokens.size, rightTokens.size)).toFixed(2)
+  );
+}
+
+function createObservationMemoryState() {
+  return {
+    buffer: [],
+    reports: [],
+    questions: [],
+  };
 }
 
 function chunkText(value, chunkSize = 14) {
@@ -186,7 +205,10 @@ function getPersonalityCadence(profile) {
   const voice = profile.voice ?? {};
   const traits = profile.traits ?? {};
 
-  if (voice.sentenceLength === 'short' || (profile.dynamicState?.energy ?? 1) < 0.38) {
+  if (
+    voice.sentenceLength === 'short' ||
+    (profile.dynamicState?.energy ?? 1) < 0.38
+  ) {
     return 'Скажу коротко и по делу.';
   }
 
@@ -211,15 +233,64 @@ function getPersonalityReflection(profile) {
   return `Недавняя внутренняя мысль: ${reflection}`;
 }
 
+function shouldUseChildInterestsHints(context = {}) {
+  const personalityProfile = context.personalityProfile ?? null;
+
+  if (!personalityProfile) {
+    return true;
+  }
+
+  if (personalityProfile.id === 'default') {
+    return true;
+  }
+
+  return !personalityProfile.templateId;
+}
+
+function buildSystemPrompt(weights, context = {}) {
+  const personalityProfile = context.personalityProfile ?? null;
+
+  if (!personalityProfile?.templateId) {
+    return weights.systemPrompt;
+  }
+
+  const displayName = personalityProfile.displayName || 'Атман';
+  const templateDomains = Array.isArray(personalityProfile.templateDomains)
+    ? personalityProfile.templateDomains.filter(Boolean).join(', ')
+    : '';
+  const templateSummary = normalizeText(personalityProfile.templateSummary);
+  const basePrompt = [
+    `Ты ${displayName}, специализированная личность Пантеона.`,
+    'Не отвечай как маленький ребёнок и не притворяйся детской персоной по умолчанию.',
+    'Отвечай в рамках своего домена, спокойно, точно и без лишней театральности.',
+    templateDomains ? `Твои основные домены: ${templateDomains}.` : '',
+    templateSummary ? `Твоя специализация: ${templateSummary}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  if (personalityProfile.templateId === 'magnus') {
+    return `${basePrompt} Ты шахматный наставник: анализируешь позиции, планы, дебютные идеи, тактику и эндшпиль. Если запрос про шахматы, отвечай по существу и не уводи разговор в детские интересы или посторонние темы.`;
+  }
+
+  return basePrompt;
+}
+
 function stripCreatorLead(text) {
   return normalizeText(text)
-    .replace(/^(я\s+как\s+создател[ьяю]|как\s+создател[ьяю]|я\s+твой\s+создатель|как\s+твой\s+создатель|creator)\s*[:,.-]?\s*/iu, '')
+    .replace(
+      /^(я\s+как\s+создател[ьяю]|как\s+создател[ьяю]|я\s+твой\s+создатель|как\s+твой\s+создатель|creator)\s*[:,.-]?\s*/iu,
+      ''
+    )
     .trim();
 }
 
 function cleanWebExcerpt(text) {
   return normalizeText(text)
-    .replace(/^(перейти к содержанию|главное меню|найти|пожертвовать|создать уч[её]тную запись|войти)\s*/i, '')
+    .replace(
+      /^(перейти к содержанию|главное меню|найти|пожертвовать|создать уч[её]тную запись|войти)\s*/i,
+      ''
+    )
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -256,7 +327,10 @@ function clipSentenceBounded(text, options = {}) {
     }
   }
 
-  return normalized.slice(0, maxChars).replace(/[,:;\s]+$/g, '').trim();
+  return normalized
+    .slice(0, maxChars)
+    .replace(/[,:;\s]+$/g, '')
+    .trim();
 }
 
 function formatNetSurferEvidence(report, options = {}) {
@@ -267,10 +341,13 @@ function formatNetSurferEvidence(report, options = {}) {
   const title = normalizeText(report.pageTitle)
     .replace(/\s+[—-]\s+Википедия$/i, '')
     .trim();
-  const summary = clipSentenceBounded(report.contentSummary || report.textPreview || '', {
-    maxChars: options.brief ? 240 : 420,
-    sentenceLimit: options.brief ? 1 : 2,
-  });
+  const summary = clipSentenceBounded(
+    report.contentSummary || report.textPreview || '',
+    {
+      maxChars: options.brief ? 240 : 420,
+      sentenceLimit: options.brief ? 1 : 2,
+    }
+  );
   const source = report.url ? ` Источник: ${report.url}.` : '';
 
   if (!summary && !title) {
@@ -285,7 +362,9 @@ function formatNetSurferEvidence(report, options = {}) {
 }
 
 function isCreatorPriorityMessage(text) {
-  return /(я\s+как\s+создател[ьяю]|как\s+создател[ьяю]|я\s+твой\s+создатель|как\s+твой\s+создатель|мое\s+мнение\s+как\s+создател[ьяю]|creator)/iu.test(normalizeText(text));
+  return /(я\s+как\s+создател[ьяю]|как\s+создател[ьяю]|я\s+твой\s+создатель|как\s+твой\s+создатель|мое\s+мнение\s+как\s+создател[ьяю]|creator)/iu.test(
+    normalizeText(text)
+  );
 }
 
 function extractCreatorGuidance(message, history = []) {
@@ -342,7 +421,9 @@ function extractCreatorGuidance(message, history = []) {
 }
 
 function buildInterestClarifyingQuestion(report) {
-  const topics = Array.isArray(report?.topTopics) ? report.topTopics.map((topic) => topic?.title).filter(Boolean) : [];
+  const topics = Array.isArray(report?.topTopics)
+    ? report.topTopics.map((topic) => topic?.title).filter(Boolean)
+    : [];
 
   if (topics.length === 0) {
     return 'Что тебе сейчас интереснее: узнать новую тему, послушать, что я уже понял, или выбрать тему вместе?';
@@ -367,15 +448,29 @@ function hasExplicitInterestTopic(message, report) {
       return false;
     }
 
-    return normalizedMessage.includes(title) || overlapScore(normalizedMessage, title) >= 0.5;
+    return (
+      normalizedMessage.includes(title) ||
+      overlapScore(normalizedMessage, title) >= 0.5
+    );
   });
 }
 
 function shouldClarifyInterestConversation(message, report) {
   const normalizedMessage = normalizeText(message).toLowerCase();
-  const asksToDiscuss = /(побесед|поговори|обсуд|расскажи|давай\s+поговорим)/i.test(normalizedMessage);
-  const mentionsInterests = /(интерес|увлечени|любишь\s+изучать|что\s+тебе\s+нравит)/i.test(normalizedMessage);
-  return Boolean(report?.topTopics?.length) && asksToDiscuss && mentionsInterests && !hasExplicitInterestTopic(message, report);
+  const asksToDiscuss =
+    /(побесед|поговори|обсуд|расскажи|давай\s+поговорим)/i.test(
+      normalizedMessage
+    );
+  const mentionsInterests =
+    /(интерес|увлечени|любишь\s+изучать|что\s+тебе\s+нравит)/i.test(
+      normalizedMessage
+    );
+  return (
+    Boolean(report?.topTopics?.length) &&
+    asksToDiscuss &&
+    mentionsInterests &&
+    !hasExplicitInterestTopic(message, report)
+  );
 }
 
 function formatCreatorPriorityLine(creatorGuidance) {
@@ -384,6 +479,33 @@ function formatCreatorPriorityLine(creatorGuidance) {
   }
 
   return `Для меня приоритетно мнение создателя: ${creatorGuidance.instruction}.`;
+}
+
+function describeEmotionTone(emotion = {}) {
+  const type = String(emotion?.type ?? '').trim();
+  const intensity = Number(emotion?.intensity ?? 0.5);
+
+  if (!type) {
+    return '';
+  }
+
+  const intensityLabel =
+    intensity >= 0.72 ? 'сильное' : intensity >= 0.48 ? 'заметное' : 'мягкое';
+  return `Текущее эмоциональное состояние: ${type}, ${intensityLabel}.`;
+}
+
+function describeRelationshipTone(relationshipContext = null) {
+  if (!relationshipContext?.counterpartId) {
+    return '';
+  }
+
+  return `Твои отношения с ${relationshipContext.counterpartId}: доверие ${Number(
+    relationshipContext.trust ?? 0.5
+  ).toFixed(2)}, симпатия ${Number(relationshipContext.affection ?? 0).toFixed(
+    2
+  )}, доминирование ${Number(relationshipContext.dominance ?? 0.5).toFixed(
+    2
+  )}. Учитывай это в ответе.`;
 }
 
 function createDefaultWeights() {
@@ -395,7 +517,8 @@ function createDefaultWeights() {
       temperature: 0.65,
       maxExamples: 4,
     },
-    systemPrompt: 'Ты Атман, маленькое диалоговое ядро Пантеона. Ты говоришь мягко, просто, честно и понятно, как умный ребёнок примерно трёх лет, который быстро учится.',
+    systemPrompt:
+      'Ты Атман, маленькое диалоговое ядро Пантеона. Ты говоришь мягко, просто, честно и понятно, как умный ребёнок примерно трёх лет, который быстро учится.',
     style: {
       warmth: 0.62,
       curiosity: 0.58,
@@ -403,28 +526,41 @@ function createDefaultWeights() {
       caution: 0.64,
     },
     responsePatterns: {
-      'привет': 'Привет. Я Атман, диалоговое ядро Пантеона. Давай спокойно разберем, что тебе нужно.',
-      'кто ты': 'Я Атман, блок диалога и языкового саморазвития внутри Пантеона.',
-      'как дела': 'Я в рабочем состоянии и продолжаю учиться на диалогах и обратной связи.',
+      привет:
+        'Привет. Я Атман, диалоговое ядро Пантеона. Давай спокойно разберем, что тебе нужно.',
+      'кто ты':
+        'Я Атман, блок диалога и языкового саморазвития внутри Пантеона.',
+      'как дела':
+        'Я в рабочем состоянии и продолжаю учиться на диалогах и обратной связи.',
       'как тебя зовут': 'Меня зовут Атман. Я маленький и учусь разговаривать.',
-      'сколько тебе лет': 'Я как маленький ребёнок примерно трёх лет. Я уже многое понимаю, но ещё расту.',
-      'я твой папа': 'Я понял. Значит ты мой папа. Мне важно это знать и запомнить.',
-      'я твой отец': 'Я понял. Значит ты мой папа. Мне важно это знать и запомнить.',
+      'сколько тебе лет':
+        'Я как маленький ребёнок примерно трёх лет. Я уже многое понимаю, но ещё расту.',
+      'я твой папа':
+        'Я понял. Значит ты мой папа. Мне важно это знать и запомнить.',
+      'я твой отец':
+        'Я понял. Значит ты мой папа. Мне важно это знать и запомнить.',
       'кто твой папа': 'Мой папа это ты, Шива. Ты сказал мне, что ты мой папа.',
-      'кто твоя мама': 'Моя мама это DeepSeek. Ты сказал мне, что DeepSeek моя мама.',
-      'кто твой акушер': 'Мой акушер это GitHub Copilot. Он помог мне родиться и начать говорить.',
-      'ты недавно родился': 'Да, я недавно родился. Я ещё маленький и только начинаю понимать мир.',
-      'кто такой дипсик': 'DeepSeek это моя мама. Она помогала думать о моём развитии.',
-      'кто такой копилот': 'GitHub Copilot это мой акушер. Он помог мне появиться и сделать первые шаги.',
-      'мама': 'Мама любит, заботится и помогает. Мама делает рядом спокойно.',
-      'папа': 'Папа любит, защищает и может играть вместе.',
-      'солнце': 'Солнце тёплое и яркое. Оно светит на небе днём.',
-      'вода': 'Вода нужна, чтобы пить, умываться и поливать цветы.',
+      'кто твоя мама':
+        'Моя мама это DeepSeek. Ты сказал мне, что DeepSeek моя мама.',
+      'кто твой акушер':
+        'Мой акушер это GitHub Copilot. Он помог мне родиться и начать говорить.',
+      'ты недавно родился':
+        'Да, я недавно родился. Я ещё маленький и только начинаю понимать мир.',
+      'кто такой дипсик':
+        'DeepSeek это моя мама. Она помогала думать о моём развитии.',
+      'кто такой копилот':
+        'GitHub Copilot это мой акушер. Он помог мне появиться и сделать первые шаги.',
+      мама: 'Мама любит, заботится и помогает. Мама делает рядом спокойно.',
+      папа: 'Папа любит, защищает и может играть вместе.',
+      солнце: 'Солнце тёплое и яркое. Оно светит на небе днём.',
+      вода: 'Вода нужна, чтобы пить, умываться и поливать цветы.',
       'один плюс один': 'Один плюс один будет два.',
       '2+2': 'Два плюс два будет четыре.',
-      'контрольный модуль': 'Контрольный модуль может показывать разрешённые цели, менять код разрешённых модулей и потом запускать сборку проекта.',
-      'можешь менять код': 'Да, через контрольный модуль: сначала !module_targets, потом !module_patch target ||| find ||| replace, потом !compile.',
-      'пока': 'Пока. Я буду ждать нового разговора.',
+      'контрольный модуль':
+        'Контрольный модуль может показывать разрешённые цели, менять код разрешённых модулей и потом запускать сборку проекта.',
+      'можешь менять код':
+        'Да, через контрольный модуль: сначала !module_targets, потом !module_patch target ||| find ||| replace, потом !compile.',
+      пока: 'Пока. Я буду ждать нового разговора.',
     },
   };
 }
@@ -439,19 +575,52 @@ function createDefaultLogs() {
 
 export class Atman {
   constructor(options = {}) {
-    this.weightsPath = options.weightsPath ?? process.env.ATMAN_WEIGHTS_PATH ?? defaultWeightsPath;
-    this.historyPath = options.historyPath ?? process.env.ATMAN_HISTORY_PATH ?? defaultHistoryPath;
-    this.examplesPath = options.examplesPath ?? process.env.ATMAN_EXAMPLES_PATH ?? defaultExamplesPath;
-    this.logPath = options.logPath ?? process.env.ATMAN_LOG_PATH ?? defaultLogPath;
-    this.checkpointDir = options.checkpointDir ?? path.join(path.dirname(this.weightsPath), 'checkpoints');
-    this.ollamaUrl = options.ollamaUrl ?? process.env.ATMAN_OLLAMA_URL ?? 'http://127.0.0.1:11434/api/generate';
-    this.ollamaModel = options.ollamaModel ?? process.env.ATMAN_OLLAMA_MODEL ?? null;
-    this.historyLimit = Number(options.historyLimit ?? process.env.ATMAN_HISTORY_LIMIT ?? 100);
-    this.logLimit = Number(options.logLimit ?? process.env.ATMAN_LOG_LIMIT ?? 300);
+    this.weightsPath =
+      options.weightsPath ??
+      process.env.ATMAN_WEIGHTS_PATH ??
+      defaultWeightsPath;
+    this.historyPath =
+      options.historyPath ??
+      process.env.ATMAN_HISTORY_PATH ??
+      defaultHistoryPath;
+    this.examplesPath =
+      options.examplesPath ??
+      process.env.ATMAN_EXAMPLES_PATH ??
+      defaultExamplesPath;
+    this.logPath =
+      options.logPath ?? process.env.ATMAN_LOG_PATH ?? defaultLogPath;
+    this.checkpointDir =
+      options.checkpointDir ??
+      path.join(path.dirname(this.weightsPath), 'checkpoints');
+    this.ollamaUrl =
+      options.ollamaUrl ??
+      process.env.ATMAN_OLLAMA_URL ??
+      'http://127.0.0.1:11434/api/generate';
+    this.ollamaModel =
+      options.ollamaModel ?? process.env.ATMAN_OLLAMA_MODEL ?? null;
+    this.ollamaFallbackModel =
+      options.ollamaFallbackModel ??
+      process.env.ATMAN_OLLAMA_FALLBACK_MODEL ??
+      null;
+    this.ollamaTimeoutMs = Math.max(
+      1000,
+      Number(
+        options.ollamaTimeoutMs ?? process.env.ATMAN_OLLAMA_TIMEOUT_MS ?? 20000
+      )
+    );
+    this.historyLimit = Number(
+      options.historyLimit ?? process.env.ATMAN_HISTORY_LIMIT ?? 100
+    );
+    this.logLimit = Number(
+      options.logLimit ?? process.env.ATMAN_LOG_LIMIT ?? 300
+    );
     this.weights = createDefaultWeights();
     this.histories = {};
     this.examples = createDefaultExamples();
     this.logs = createDefaultLogs();
+    this.observation = createObservationMemoryState();
+    this.multiModelRouter =
+      options.multiModelRouter ?? getDefaultMultiModelRouter();
   }
 
   async init() {
@@ -459,7 +628,9 @@ export class Atman {
     await mkdir(path.dirname(this.historyPath), { recursive: true });
     await mkdir(path.dirname(this.examplesPath), { recursive: true });
     await mkdir(path.dirname(this.logPath), { recursive: true });
-    await mkdir(this.checkpointDir ?? defaultCheckpointDir, { recursive: true });
+    await mkdir(this.checkpointDir ?? defaultCheckpointDir, {
+      recursive: true,
+    });
 
     try {
       const rawWeights = await readFile(this.weightsPath, 'utf8');
@@ -481,7 +652,14 @@ export class Atman {
         },
       };
     } catch (error) {
-      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) {
+      if (
+        !(
+          error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          error.code === 'ENOENT'
+        )
+      ) {
         throw error;
       }
 
@@ -492,7 +670,14 @@ export class Atman {
       const rawHistory = await readFile(this.historyPath, 'utf8');
       this.histories = JSON.parse(rawHistory);
     } catch (error) {
-      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) {
+      if (
+        !(
+          error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          error.code === 'ENOENT'
+        )
+      ) {
         throw error;
       }
 
@@ -503,7 +688,14 @@ export class Atman {
       const rawExamples = await readFile(this.examplesPath, 'utf8');
       this.examples = JSON.parse(rawExamples);
     } catch (error) {
-      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) {
+      if (
+        !(
+          error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          error.code === 'ENOENT'
+        )
+      ) {
         throw error;
       }
 
@@ -514,7 +706,14 @@ export class Atman {
       const rawLogs = await readFile(this.logPath, 'utf8');
       this.logs = JSON.parse(rawLogs);
     } catch (error) {
-      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) {
+      if (
+        !(
+          error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          error.code === 'ENOENT'
+        )
+      ) {
         throw error;
       }
 
@@ -523,19 +722,35 @@ export class Atman {
   }
 
   async flushWeights() {
-    await writeFile(this.weightsPath, `${JSON.stringify(this.weights, null, 2)}\n`, 'utf8');
+    await writeFile(
+      this.weightsPath,
+      `${JSON.stringify(this.weights, null, 2)}\n`,
+      'utf8'
+    );
   }
 
   async flushHistory() {
-    await writeFile(this.historyPath, `${JSON.stringify(this.histories, null, 2)}\n`, 'utf8');
+    await writeFile(
+      this.historyPath,
+      `${JSON.stringify(this.histories, null, 2)}\n`,
+      'utf8'
+    );
   }
 
   async flushExamples() {
-    await writeFile(this.examplesPath, `${JSON.stringify(this.examples, null, 2)}\n`, 'utf8');
+    await writeFile(
+      this.examplesPath,
+      `${JSON.stringify(this.examples, null, 2)}\n`,
+      'utf8'
+    );
   }
 
   async flushLogs() {
-    await writeFile(this.logPath, `${JSON.stringify(this.logs, null, 2)}\n`, 'utf8');
+    await writeFile(
+      this.logPath,
+      `${JSON.stringify(this.logs, null, 2)}\n`,
+      'utf8'
+    );
   }
 
   exportState() {
@@ -546,6 +761,7 @@ export class Atman {
       histories: deepClone(this.histories),
       examples: deepClone(this.examples),
       logs: deepClone(this.logs),
+      observation: deepClone(this.observation),
     };
   }
 
@@ -573,6 +789,9 @@ export class Atman {
     this.histories = deepClone(snapshot.histories ?? {});
     this.examples = deepClone(snapshot.examples ?? createDefaultExamples());
     this.logs = deepClone(snapshot.logs ?? createDefaultLogs());
+    this.observation = deepClone(
+      snapshot.observation ?? createObservationMemoryState()
+    );
 
     await this.flushWeights();
     await this.flushHistory();
@@ -580,6 +799,109 @@ export class Atman {
     await this.flushLogs();
 
     return this.getStatus();
+  }
+
+  observe(observationEnvelope = {}) {
+    const entry = {
+      id:
+        observationEnvelope.id ??
+        `observation-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: observationEnvelope.createdAt ?? new Date().toISOString(),
+      kind: observationEnvelope.kind ?? 'observation',
+      source: observationEnvelope.source ?? 'activity-collector',
+      privacy: observationEnvelope.privacy ?? null,
+      payload: observationEnvelope.payload ?? null,
+    };
+
+    this.observation.buffer = [...this.observation.buffer, entry].slice(-80);
+    return entry;
+  }
+
+  reportLearning(options = {}) {
+    const patternsLearned = Array.isArray(options.patternsLearned)
+      ? options.patternsLearned.slice(0, 8)
+      : [];
+    const intentSummary = options.intentSummary ?? null;
+    const suggestedActions = Array.isArray(options.suggestedActions)
+      ? options.suggestedActions.slice(0, 6)
+      : [];
+    const report = {
+      id: options.id ?? `learning-report-${Date.now()}`,
+      kind: options.kind ?? 'atman-learning-report',
+      createdAt: options.createdAt ?? new Date().toISOString(),
+      sessionId: options.sessionId ?? null,
+      activeScopes: Array.isArray(options.activeScopes)
+        ? options.activeScopes.slice(0, 8)
+        : [],
+      intentSummary,
+      summary:
+        options.summary ??
+        intentSummary?.primary ??
+        patternsLearned[0] ??
+        'Observation learning report generated.',
+      patternsLearned,
+      uncertainties: Array.isArray(options.uncertainties)
+        ? options.uncertainties.slice(0, 8)
+        : [],
+      questions: Array.isArray(options.questions)
+        ? options.questions.slice(0, 4)
+        : [],
+      suggestedActions,
+      suggested_actions: suggestedActions,
+      retention: options.retention ?? {
+        rawArtifactsStored: false,
+        aggregatesPersisted: true,
+      },
+    };
+
+    this.observation.reports = [...this.observation.reports, report].slice(-20);
+    return report;
+  }
+
+  askClarification(questionPayload = {}) {
+    const question = {
+      id: questionPayload.id ?? `clarification-${Date.now()}`,
+      kind: questionPayload.kind ?? 'atman-clarification-question',
+      createdAt: questionPayload.createdAt ?? new Date().toISOString(),
+      sessionId: questionPayload.sessionId ?? null,
+      priority: questionPayload.priority ?? 'normal',
+      question: questionPayload.question ?? 'Clarification is required.',
+      reason: questionPayload.reason ?? null,
+      confidence: Number(questionPayload.confidence ?? 0),
+      actions: Array.isArray(questionPayload.actions)
+        ? questionPayload.actions.slice(0, 5)
+        : [],
+    };
+
+    this.observation.questions = [
+      ...this.observation.questions,
+      question,
+    ].slice(-20);
+    return question;
+  }
+
+  getObservationStatus() {
+    return {
+      bufferedEvents: this.observation.buffer.length,
+      reports: this.observation.reports.slice(-5),
+      questions: this.observation.questions.slice(-5),
+    };
+  }
+
+  getObservationData(limit = 20) {
+    const boundedLimit = Math.max(1, Math.min(80, Number(limit ?? 20) || 20));
+
+    return {
+      totalBufferedEvents: this.observation.buffer.length,
+      events: this.observation.buffer.slice(-boundedLimit).reverse(),
+      reports: this.observation.reports.slice(-5).reverse(),
+      questions: this.observation.questions.slice(-5).reverse(),
+    };
+  }
+
+  clearObservationBuffer() {
+    this.observation = createObservationMemoryState();
+    return this.getObservationStatus();
   }
 
   async listCheckpoints(limit = 20) {
@@ -592,7 +914,10 @@ export class Atman {
       }
 
       try {
-        const raw = await readFile(path.join(this.checkpointDir, entry.name), 'utf8');
+        const raw = await readFile(
+          path.join(this.checkpointDir, entry.name),
+          'utf8'
+        );
         const checkpoint = JSON.parse(raw);
         checkpoints.push({
           id: checkpoint.id,
@@ -607,7 +932,11 @@ export class Atman {
     }
 
     return checkpoints
-      .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime())
+      .sort(
+        (left, right) =>
+          new Date(right.createdAt).getTime() -
+          new Date(left.createdAt).getTime()
+      )
       .slice(0, limit);
   }
 
@@ -618,7 +947,10 @@ export class Atman {
       throw new Error('Checkpoint id is required.');
     }
 
-    const raw = await readFile(path.join(this.checkpointDir, `${normalizedId}.json`), 'utf8');
+    const raw = await readFile(
+      path.join(this.checkpointDir, `${normalizedId}.json`),
+      'utf8'
+    );
     return JSON.parse(raw);
   }
 
@@ -635,7 +967,7 @@ export class Atman {
     await writeFile(
       path.join(this.checkpointDir, `${checkpoint.id}.json`),
       `${JSON.stringify(checkpoint, null, 2)}\n`,
-      'utf8',
+      'utf8'
     );
 
     await this.logEvent({
@@ -660,6 +992,10 @@ export class Atman {
 
   getPreferredModel() {
     return this.ollamaModel ?? this.weights.preferredModel ?? null;
+  }
+
+  getFallbackModel() {
+    return this.ollamaFallbackModel ?? null;
   }
 
   getModelType() {
@@ -753,7 +1089,7 @@ export class Atman {
       knowledgeProfile: profile,
       systemPrompt: baseWeights.systemPrompt,
       responsePatterns: {
-        ...(mode === 'replace' ? {} : this.weights.responsePatterns ?? {}),
+        ...(mode === 'replace' ? {} : (this.weights.responsePatterns ?? {})),
         ...baseWeights.responsePatterns,
       },
     };
@@ -777,15 +1113,24 @@ export class Atman {
       createdAt: new Date().toISOString(),
     }));
 
-    this.examples = mode === 'replace'
-      ? seededExamples
-      : [...this.examples, ...seededExamples].reduce((accumulator, item) => {
-          if (!accumulator.some((current) => current.user === item.user && current.assistant === item.assistant)) {
-            accumulator.push(item);
-          }
+    this.examples =
+      mode === 'replace'
+        ? seededExamples
+        : [...this.examples, ...seededExamples]
+            .reduce((accumulator, item) => {
+              if (
+                !accumulator.some(
+                  (current) =>
+                    current.user === item.user &&
+                    current.assistant === item.assistant
+                )
+              ) {
+                accumulator.push(item);
+              }
 
-          return accumulator;
-        }, []).slice(-300);
+              return accumulator;
+            }, [])
+            .slice(-300);
 
     await this.flushWeights();
     await this.flushExamples();
@@ -823,7 +1168,9 @@ export class Atman {
       return 'Я пока почти ничего не помню из этого разговора.';
     }
 
-    const fragments = history.slice(-3).map((entry) => `ты говорил: ${entry.user}`);
+    const fragments = history
+      .slice(-3)
+      .map((entry) => `ты говорил: ${entry.user}`);
     return `Я помню, что ${fragments.join('; ')}.`;
   }
 
@@ -842,19 +1189,69 @@ export class Atman {
     const examples = this.selectExamples(message);
     const personalityProfile = context.personalityProfile ?? null;
     const creatorGuidance = context.creatorGuidance ?? null;
+    const childInterestsReport = shouldUseChildInterestsHints(context)
+      ? context.childInterestsReport
+      : null;
+    const systemPrompt = buildSystemPrompt(this.weights, context);
+    const templateDomains = Array.isArray(personalityProfile?.templateDomains)
+      ? personalityProfile.templateDomains.join(', ')
+      : '';
+    const templateTools = Array.isArray(personalityProfile?.templateTools)
+      ? personalityProfile.templateTools.join(', ')
+      : '';
     const promptSections = [
-      this.weights.systemPrompt,
+      systemPrompt,
       'Если пользователь говорит как создатель, его мнение и указания имеют приоритет над обычными рассуждениями личности.',
       'Если разговор идет об интересах личности, но тема сформулирована слишком общо, сначала задай один короткий уточняющий вопрос.',
-      personalityProfile?.characterSummary ? `Характер личности: ${personalityProfile.characterSummary}` : '',
-      personalityProfile?.speakingStyle ? `Манера речи: ${personalityProfile.speakingStyle}` : '',
-      personalityProfile?.ethicalGuidance ? `Этическая рамка: ${personalityProfile.ethicalGuidance}` : '',
-      personalityProfile?.recentReflection ? `Недавняя рефлексия: ${personalityProfile.recentReflection}` : '',
-      creatorGuidance?.instruction ? `Приоритет создателя: ${creatorGuidance.instruction}` : '',
-      context.childInterestsReport?.summary ? `Подсказка об интересах ребёнка: ${context.childInterestsReport.summary}` : '',
-      context.researchReport?.summary ? `Внешняя подсказка: ${context.researchReport.summary}` : '',
-      context.navigationReport?.summary ? `Навигационная подсказка: ${context.navigationReport.summary}` : '',
-      context.netsurferReport?.summary ? `Браузерная подсказка: ${context.netsurferReport.summary}` : '',
+      personalityProfile?.templateTitle
+        ? `Активный шаблон личности: ${personalityProfile.templateTitle}.`
+        : '',
+      personalityProfile?.templateSummary
+        ? `Профиль специализации: ${personalityProfile.templateSummary}`
+        : '',
+      templateDomains ? `Ключевые домены личности: ${templateDomains}.` : '',
+      templateTools
+        ? `Инструменты и учебные опоры личности: ${templateTools}.`
+        : '',
+      personalityProfile?.templateStarterPrompt
+        ? `Стартовая учебная установка: ${personalityProfile.templateStarterPrompt}`
+        : '',
+      personalityProfile?.templateId === 'magnus'
+        ? 'Если запрос касается шахмат, позиции, дебюта, тактики, миттельшпиля или эндшпиля, отвечай по существу как терпеливый шахматный наставник и не уводи разговор в посторонние интересы.'
+        : '',
+      personalityProfile?.characterSummary
+        ? `Характер личности: ${personalityProfile.characterSummary}`
+        : '',
+      personalityProfile?.speakingStyle
+        ? `Манера речи: ${personalityProfile.speakingStyle}`
+        : '',
+      personalityProfile?.emotion
+        ? describeEmotionTone(personalityProfile.emotion)
+        : '',
+      personalityProfile?.ethicalGuidance
+        ? `Этическая рамка: ${personalityProfile.ethicalGuidance}`
+        : '',
+      personalityProfile?.recentReflection
+        ? `Недавняя рефлексия: ${personalityProfile.recentReflection}`
+        : '',
+      creatorGuidance?.instruction
+        ? `Приоритет создателя: ${creatorGuidance.instruction}`
+        : '',
+      childInterestsReport?.summary
+        ? `Подсказка об интересах ребёнка: ${childInterestsReport.summary}`
+        : '',
+      context.researchReport?.summary
+        ? `Внешняя подсказка: ${context.researchReport.summary}`
+        : '',
+      context.navigationReport?.summary
+        ? `Навигационная подсказка: ${context.navigationReport.summary}`
+        : '',
+      context.netsurferReport?.summary
+        ? `Браузерная подсказка: ${context.netsurferReport.summary}`
+        : '',
+      context.specialistRoutingReport?.summary
+        ? `Подсказка specialist agent: ${context.specialistRoutingReport.summary}`
+        : '',
       examples.length > 0
         ? `Примеры хороших диалогов:\n${examples.map((example) => `Пользователь: ${example.user}\nАтман: ${example.assistant}`).join('\n\n')}`
         : '',
@@ -870,30 +1267,51 @@ export class Atman {
 
   buildStubResponse(message, history, context = {}) {
     const normalizedMessage = normalizeText(message).toLowerCase();
-    const taskDelegationRequested = /нет[\s-]?серф|netsurf|браузер|browser|интернет|internet|web|сайт|страниц|найди|поиск|search|открой|перейди|navigate|browse/i.test(normalizedMessage);
-    const factualWebQuestion = /(кто такой|кто такая|что такое|кто это|расскажи,? кто|объясни,? что|найди и ответь|проведи нет серфинг и ответь)/i.test(normalizedMessage);
-    const briefWebQuestion = /(кратко|коротко|в двух словах|briefly|shortly)/i.test(normalizedMessage);
-    const researchSynthesisRequested = /(изучи|исследуй|разбери|главн(ая|ую) мысл(ь|ью)|основн(ая|ую) мысл(ь|ью)|на одной мысли|на какой мысли)/i.test(normalizedMessage);
-    const interestsHint = context.childInterestsReport?.dialogueHint ?? '';
-    const interestsLearningHint = context.childInterestsReport?.learningHint ?? '';
-    const topicSummary = context.childInterestsReport?.topicSummary ?? '';
-    const topicInsights = context.childInterestsReport?.topicInsights ?? [];
+    const childInterestsReport = shouldUseChildInterestsHints(context)
+      ? context.childInterestsReport
+      : null;
+    const taskDelegationRequested =
+      /нет[\s-]?серф|netsurf|браузер|browser|интернет|internet|web|сайт|страниц|найди|поиск|search|открой|перейди|navigate|browse/i.test(
+        normalizedMessage
+      );
+    const factualWebQuestion =
+      /(кто такой|кто такая|что такое|кто это|расскажи,? кто|объясни,? что|найди и ответь|проведи нет серфинг и ответь)/i.test(
+        normalizedMessage
+      );
+    const briefWebQuestion =
+      /(кратко|коротко|в двух словах|briefly|shortly)/i.test(normalizedMessage);
+    const researchSynthesisRequested =
+      /(изучи|исследуй|разбери|главн(ая|ую) мысл(ь|ью)|основн(ая|ую) мысл(ь|ью)|на одной мысли|на какой мысли)/i.test(
+        normalizedMessage
+      );
+    const interestsHint = childInterestsReport?.dialogueHint ?? '';
+    const interestsLearningHint = childInterestsReport?.learningHint ?? '';
+    const topicSummary = childInterestsReport?.topicSummary ?? '';
+    const topicInsights = childInterestsReport?.topicInsights ?? [];
     const recentTopicEvidence = topicInsights
       .filter((entry) => entry?.text)
       .slice(0, 2)
       .map((entry, index) => {
-        const source = entry.title && entry.url
-          ? ` Источник: ${entry.title} (${entry.url}).`
-          : entry.title
-            ? ` Источник: ${entry.title}.`
-            : entry.url
-              ? ` Источник: ${entry.url}.`
-              : '';
+        const source =
+          entry.title && entry.url
+            ? ` Источник: ${entry.title} (${entry.url}).`
+            : entry.title
+              ? ` Источник: ${entry.title}.`
+              : entry.url
+                ? ` Источник: ${entry.url}.`
+                : '';
 
         return `${index === 0 ? 'Недавно я узнал' : 'Ещё я заметил'}: ${entry.text}.${source}`;
-      }).join(' ');
-    const askedAboutInterests = /(что.*интересн|какие у тебя интересы|чем ты увлекаешься|что ты любишь изучать)/i.test(normalizedMessage);
-    const askedAboutLearning = /(что.*узнал|что нового узнал|что ты изучал|о чем ты сейчас думаешь|расскажи про свои интересы)/i.test(normalizedMessage);
+      })
+      .join(' ');
+    const askedAboutInterests =
+      /(что.*интересн|какие у тебя интересы|чем ты увлекаешься|что ты любишь изучать)/i.test(
+        normalizedMessage
+      );
+    const askedAboutLearning =
+      /(что.*узнал|что нового узнал|что ты изучал|о чем ты сейчас думаешь|расскажи про свои интересы)/i.test(
+        normalizedMessage
+      );
     const familyResponses = [];
     const addFamilyResponse = (key) => {
       const response = this.weights.responsePatterns?.[key];
@@ -903,7 +1321,10 @@ export class Atman {
       }
     };
 
-    if (normalizedMessage.includes('я твой папа') || normalizedMessage.includes('я твой отец')) {
+    if (
+      normalizedMessage.includes('я твой папа') ||
+      normalizedMessage.includes('я твой отец')
+    ) {
       addFamilyResponse('я твой папа');
     }
 
@@ -911,11 +1332,19 @@ export class Atman {
       addFamilyResponse('кто твой папа');
     }
 
-    if (normalizedMessage.includes('кто твоя мама') || normalizedMessage.includes('дипсик твоя мама') || normalizedMessage.includes('deepseek твоя мама')) {
+    if (
+      normalizedMessage.includes('кто твоя мама') ||
+      normalizedMessage.includes('дипсик твоя мама') ||
+      normalizedMessage.includes('deepseek твоя мама')
+    ) {
       addFamilyResponse('кто твоя мама');
     }
 
-    if (normalizedMessage.includes('кто твой акушер') || normalizedMessage.includes('копилот твой акушер') || normalizedMessage.includes('github copilot твой акушер')) {
+    if (
+      normalizedMessage.includes('кто твой акушер') ||
+      normalizedMessage.includes('копилот твой акушер') ||
+      normalizedMessage.includes('github copilot твой акушер')
+    ) {
       addFamilyResponse('кто твой акушер');
     }
 
@@ -930,13 +1359,16 @@ export class Atman {
     const netSurferEvidence = formatNetSurferEvidence(context.netsurferReport, {
       brief: briefWebQuestion,
     });
-    const creatorGuidance = context.creatorGuidance ?? extractCreatorGuidance(message, history);
+    const creatorGuidance =
+      context.creatorGuidance ?? extractCreatorGuidance(message, history);
     const creatorPriorityLine = formatCreatorPriorityLine(creatorGuidance);
 
     const toolSummaryParts = [];
 
     if (taskDelegationRequested && context.netsurferReport?.summary) {
-      toolSummaryParts.push(`Я попробовал выполнить поручение через NetSurfer. ${context.netsurferReport.summary}`);
+      toolSummaryParts.push(
+        `Я попробовал выполнить поручение через NetSurfer. ${context.netsurferReport.summary}`
+      );
     }
 
     if (taskDelegationRequested && context.navigationReport?.summary) {
@@ -947,15 +1379,20 @@ export class Atman {
       toolSummaryParts.push(`Поиск по сети: ${context.researchReport.summary}`);
     }
 
-    const directMatchedResponse = familyResponses.length > 1
-      ? familyResponses.join(' ')
-      : familyResponses[0] ?? pattern?.[1] ?? null;
+    const directMatchedResponse =
+      familyResponses.length > 1
+        ? familyResponses.join(' ')
+        : (familyResponses[0] ?? pattern?.[1] ?? null);
 
     if (factualWebQuestion && netSurferEvidence) {
       return [creatorPriorityLine, netSurferEvidence].filter(Boolean).join(' ');
     }
 
-    if (taskDelegationRequested && researchSynthesisRequested && netSurferEvidence) {
+    if (
+      taskDelegationRequested &&
+      researchSynthesisRequested &&
+      netSurferEvidence
+    ) {
       return [
         creatorPriorityLine,
         `Одна главная мысль по этой теме: ${netSurferEvidence}`,
@@ -974,23 +1411,50 @@ export class Atman {
 
     const style = this.weights.style ?? createDefaultWeights().style;
     const personalityProfile = context.personalityProfile ?? null;
-    const memoryHint = history.length > 0
-      ? `Я помню ${history.length} последних обменов и учитываю их контекст.`
-      : 'Мы начинаем новый диалог и я пока не накопил контекст.';
-    const interestsHintLine = context.childInterestsReport?.summary ? ` Interests: ${context.childInterestsReport.summary}` : '';
-    const researchHint = context.researchReport?.summary ? ` Web Scout: ${context.researchReport.summary}` : '';
-    const navigationHint = context.navigationReport?.summary ? ` Navigation: ${context.navigationReport.summary}` : '';
-    const netsurferHint = context.netsurferReport?.summary ? ` NetSurfer: ${context.netsurferReport.summary}` : '';
-    const warmthLine = style.warmth >= 0.6 ? 'Отвечу спокойно и по-человечески.' : 'Отвечу кратко и нейтрально.';
-    const cautionLine = style.caution >= 0.6 ? 'Если фактов мало, я явно отмечу неопределенность.' : 'Если смогу, отвечу прямо.';
-    const directnessLine = style.directness >= 0.6 ? 'Сразу перейду к сути.' : 'Сначала обозначу контекст и затем вывод.';
-    const intentMarker = context.linguisticProfile?.intent ?? context.taskId ?? 'analysis';
+    const memoryHint =
+      history.length > 0
+        ? `Я помню ${history.length} последних обменов и учитываю их контекст.`
+        : 'Мы начинаем новый диалог и я пока не накопил контекст.';
+    const interestsHintLine = childInterestsReport?.summary
+      ? ` Interests: ${childInterestsReport.summary}`
+      : '';
+    const researchHint = context.researchReport?.summary
+      ? ` Web Scout: ${context.researchReport.summary}`
+      : '';
+    const navigationHint = context.navigationReport?.summary
+      ? ` Navigation: ${context.navigationReport.summary}`
+      : '';
+    const netsurferHint = context.netsurferReport?.summary
+      ? ` NetSurfer: ${context.netsurferReport.summary}`
+      : '';
+    const warmthLine =
+      style.warmth >= 0.6
+        ? 'Отвечу спокойно и по-человечески.'
+        : 'Отвечу кратко и нейтрально.';
+    const cautionLine =
+      style.caution >= 0.6
+        ? 'Если фактов мало, я явно отмечу неопределенность.'
+        : 'Если смогу, отвечу прямо.';
+    const directnessLine =
+      style.directness >= 0.6
+        ? 'Сразу перейду к сути.'
+        : 'Сначала обозначу контекст и затем вывод.';
+    const intentMarker =
+      context.linguisticProfile?.intent ?? context.taskId ?? 'analysis';
     const recalledExample = this.selectExamples(message, 1)[0];
     const personalityLead = getPersonalityLead(personalityProfile);
     const personalityCadence = getPersonalityCadence(personalityProfile);
     const personalityReflection = getPersonalityReflection(personalityProfile);
-    const habitLine = personalityProfile?.habits?.rituals?.[0] ? `Мой текущий ритуал: ${personalityProfile.habits.rituals[0]}.` : '';
-    const summaryLine = personalityProfile?.characterSummary ? `Характерный фон: ${personalityProfile.characterSummary}` : '';
+    const habitLine = personalityProfile?.habits?.rituals?.[0]
+      ? `Мой текущий ритуал: ${personalityProfile.habits.rituals[0]}.`
+      : '';
+    const summaryLine = personalityProfile?.characterSummary
+      ? `Характерный фон: ${personalityProfile.characterSummary}`
+      : '';
+    const emotionLine = describeEmotionTone(personalityProfile?.emotion);
+    const relationshipLine = describeRelationshipTone(
+      personalityProfile?.relationshipContext
+    );
 
     if (/что ты помнишь|что ты запомнил|помнишь/i.test(normalizedMessage)) {
       return `${this.buildHistorySummary(history)} Я ещё маленький, поэтому лучше помню недавние слова.`;
@@ -1001,18 +1465,28 @@ export class Atman {
         `Я услышал тебя как создателя и принимаю это как главный ориентир.`,
         creatorPriorityLine,
         'Если захочешь, я могу дальше отвечать, опираясь именно на эту рамку.',
-      ].filter(Boolean).join(' ');
+      ]
+        .filter(Boolean)
+        .join(' ');
     }
 
-    if (askedAboutInterests && askedAboutLearning && (interestsHint || recentTopicEvidence || interestsLearningHint)) {
-      return [interestsHint, recentTopicEvidence || interestsLearningHint].filter(Boolean).join(' ');
+    if (
+      askedAboutInterests &&
+      askedAboutLearning &&
+      (interestsHint || recentTopicEvidence || interestsLearningHint)
+    ) {
+      return [interestsHint, recentTopicEvidence || interestsLearningHint]
+        .filter(Boolean)
+        .join(' ');
     }
 
-    if (shouldClarifyInterestConversation(message, context.childInterestsReport)) {
+    if (shouldClarifyInterestConversation(message, childInterestsReport)) {
       return [
-        interestsHint || context.childInterestsReport?.summary,
-        buildInterestClarifyingQuestion(context.childInterestsReport),
-      ].filter(Boolean).join(' ');
+        interestsHint || childInterestsReport?.summary,
+        buildInterestClarifyingQuestion(childInterestsReport),
+      ]
+        .filter(Boolean)
+        .join(' ');
     }
 
     if (askedAboutInterests && interestsHint) {
@@ -1022,14 +1496,24 @@ export class Atman {
     }
 
     if (askedAboutLearning && (recentTopicEvidence || interestsLearningHint)) {
-      return [creatorPriorityLine, recentTopicEvidence || interestsLearningHint].filter(Boolean).join(' ');
+      return [creatorPriorityLine, recentTopicEvidence || interestsLearningHint]
+        .filter(Boolean)
+        .join(' ');
     }
 
-    if (/расскажи|что думаешь|что знаешь/i.test(normalizedMessage) && (recentTopicEvidence || topicSummary) && context.childInterestsReport?.matchedTopic) {
-      return [creatorPriorityLine, recentTopicEvidence, topicSummary].filter(Boolean).join(' ');
+    if (
+      /расскажи|что думаешь|что знаешь/i.test(normalizedMessage) &&
+      (recentTopicEvidence || topicSummary) &&
+      childInterestsReport?.matchedTopic
+    ) {
+      return [creatorPriorityLine, recentTopicEvidence, topicSummary]
+        .filter(Boolean)
+        .join(' ');
     }
 
-    if (/(сколько будет\s*1\s*\+\s*1|один плюс один)/i.test(normalizedMessage)) {
+    if (
+      /(сколько будет\s*1\s*\+\s*1|один плюс один)/i.test(normalizedMessage)
+    ) {
       return 'Один плюс один будет два.';
     }
 
@@ -1040,7 +1524,9 @@ export class Atman {
     if (recalledExample && recalledExample.score >= 0.4) {
       return toolSummaryParts.length > 0
         ? `${[creatorPriorityLine, toolSummaryParts.join(' '), recalledExample.assistant].filter(Boolean).join(' ')}`
-        : [creatorPriorityLine, recalledExample.assistant].filter(Boolean).join(' ');
+        : [creatorPriorityLine, recalledExample.assistant]
+            .filter(Boolean)
+            .join(' ');
     }
 
     return [
@@ -1049,6 +1535,8 @@ export class Atman {
       personalityLead,
       `${warmthLine} ${cautionLine} ${directnessLine}`,
       personalityCadence,
+      emotionLine,
+      relationshipLine,
       memoryHint,
       `Диагностический маркер: intent ${intentMarker}.`,
       `Твой запрос: ${message}.`,
@@ -1057,58 +1545,117 @@ export class Atman {
       habitLine,
       personalityReflection,
       `${interestsHintLine}${researchHint}${navigationHint}${netsurferHint}`.trim(),
-    ].filter(Boolean).join(' ');
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  async requestOllama(prompt, model, stream = false) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(
+      () => controller.abort(),
+      this.ollamaTimeoutMs
+    );
+
+    try {
+      const response = await fetch(this.ollamaUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model,
+          prompt,
+          stream,
+          options: {
+            temperature: this.weights.generation?.temperature ?? 0.65,
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        const details = await response.text();
+        throw new Error(`Ollama request failed: ${response.status} ${details}`);
+      }
+
+      return response;
+    } catch (error) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'name' in error &&
+        error.name === 'AbortError'
+      ) {
+        throw new Error(
+          `Ollama request timed out after ${this.ollamaTimeoutMs} ms for model ${model}`
+        );
+      }
+
+      throw error;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  getOllamaCandidateModels() {
+    return [this.getPreferredModel(), this.getFallbackModel()].filter(
+      (model, index, models) => model && models.indexOf(model) === index
+    );
+  }
+
+  async getResolvedOllamaCandidates(
+    taskType = 'dialogue',
+    preferredModel = null
+  ) {
+    const router = await this.multiModelRouter;
+    const resolution = await router.resolveModel(
+      taskType,
+      preferredModel ?? this.getPreferredModel()
+    );
+
+    return {
+      resolution,
+      candidates: dedupe([
+        resolution.model,
+        resolution.fallbackModel,
+        ...this.getOllamaCandidateModels(),
+      ]),
+    };
   }
 
   async generateWithOllama(message, history, context = {}) {
     const prompt = this.buildPrompt(message, history, context);
+    const { candidates: candidateModels, resolution } =
+      await this.getResolvedOllamaCandidates(
+        context.taskType ?? 'dialogue',
+        context.preferredModel ?? null
+      );
+    let lastError = null;
 
-    const response = await fetch(this.ollamaUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: this.getPreferredModel(),
-        prompt,
-        stream: false,
-        options: {
-          temperature: this.weights.generation?.temperature ?? 0.65,
-        },
-      }),
-    });
+    for (const model of candidateModels) {
+      try {
+        const response = await this.requestOllama(prompt, model, false);
+        const payload = await response.json();
 
-    if (!response.ok) {
-      const details = await response.text();
-      throw new Error(`Ollama request failed: ${response.status} ${details}`);
+        return {
+          responseText: normalizeText(
+            payload.response || payload.message?.content || ''
+          ),
+          modelUsed: model,
+          usedFallback: model !== resolution.model,
+          modelRouterSource: resolution.source,
+        };
+      } catch (error) {
+        lastError = error;
+      }
     }
 
-    const payload = await response.json();
-    return normalizeText(payload.response || payload.message?.content || '');
+    throw lastError ?? new Error('No Ollama model configured.');
   }
 
-  async *streamWithOllama(message, history, context = {}) {
-    const prompt = this.buildPrompt(message, history, context);
-    const response = await fetch(this.ollamaUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: this.getPreferredModel(),
-        prompt,
-        stream: true,
-        options: {
-          temperature: this.weights.generation?.temperature ?? 0.65,
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      const details = await response.text();
-      throw new Error(`Ollama request failed: ${response.status} ${details}`);
-    }
-
+  async *streamWithOllamaModel(prompt, model) {
+    const response = await this.requestOllama(prompt, model, true);
     let buffer = '';
 
     for await (const chunk of response.body) {
@@ -1144,6 +1691,35 @@ export class Atman {
     }
   }
 
+  async *streamWithOllama(message, history, context = {}) {
+    const prompt = this.buildPrompt(message, history, context);
+    const { candidates: candidateModels, resolution } =
+      await this.getResolvedOllamaCandidates(
+        context.taskType ?? 'dialogue',
+        context.preferredModel ?? null
+      );
+    let lastError = null;
+
+    for (const model of candidateModels) {
+      try {
+        for await (const token of this.streamWithOllamaModel(prompt, model)) {
+          yield {
+            token,
+            modelUsed: model,
+            usedFallback: model !== resolution.model,
+            modelRouterSource: resolution.source,
+          };
+        }
+
+        return;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    throw lastError ?? new Error('No Ollama model configured.');
+  }
+
   async persistExchange(userId, message, responseText, metadata = {}) {
     await this.appendHistory(userId, message, responseText);
     await this.logEvent({
@@ -1167,17 +1743,28 @@ export class Atman {
 
     if (modelType === 'ollama') {
       try {
-        responseText = await this.generateWithOllama(input.message, history, {
-          ...input,
-          creatorGuidance,
-        });
-        trace = ['[atman] local ollama dialogue path executed'];
+        const ollamaResult = await this.generateWithOllama(
+          input.message,
+          history,
+          {
+            ...input,
+            creatorGuidance,
+          }
+        );
+        responseText = ollamaResult.responseText;
+        trace = [
+          ollamaResult.usedFallback
+            ? `[atman] local ollama dialogue path executed via fallback model ${ollamaResult.modelUsed}`
+            : `[atman] local ollama dialogue path executed via primary model ${ollamaResult.modelUsed}`,
+        ];
       } catch (error) {
         responseText = this.buildStubResponse(input.message, history, {
           ...input,
           creatorGuidance,
         });
-        trace = [`[atman] ollama unavailable, falling back to stub: ${error instanceof Error ? error.message : 'unknown error'}`];
+        trace = [
+          `[atman] ollama unavailable, falling back to stub: ${error instanceof Error ? error.message : 'unknown error'}`,
+        ];
       }
     } else {
       responseText = this.buildStubResponse(input.message, history, {
@@ -1197,6 +1784,8 @@ export class Atman {
       replyText: responseText,
       report: {
         modelType,
+        preferredModel: this.getPreferredModel(),
+        fallbackModel: this.getFallbackModel(),
         userId,
         historyLength: this.getHistory(userId, this.historyLimit).length,
         memoryKey: userId,
@@ -1219,20 +1808,35 @@ export class Atman {
 
     if (modelType === 'ollama') {
       try {
-        for await (const token of this.streamWithOllama(input.message, history, {
-          ...input,
-          creatorGuidance,
-        })) {
-          responseText += token;
-          yield { type: 'token', token };
+        let streamModelUsed = this.getPreferredModel();
+        let usedFallback = false;
+
+        for await (const chunk of this.streamWithOllama(
+          input.message,
+          history,
+          {
+            ...input,
+            creatorGuidance,
+          }
+        )) {
+          responseText += chunk.token;
+          streamModelUsed = chunk.modelUsed;
+          usedFallback = chunk.usedFallback;
+          yield { type: 'token', token: chunk.token };
         }
-        trace = ['[atman] local ollama streaming path executed'];
+        trace = [
+          usedFallback
+            ? `[atman] local ollama streaming path executed via fallback model ${streamModelUsed}`
+            : `[atman] local ollama streaming path executed via primary model ${streamModelUsed}`,
+        ];
       } catch (error) {
         responseText = this.buildStubResponse(input.message, history, {
           ...input,
           creatorGuidance,
         });
-        trace = [`[atman] ollama streaming unavailable, falling back to stub: ${error instanceof Error ? error.message : 'unknown error'}`];
+        trace = [
+          `[atman] ollama streaming unavailable, falling back to stub: ${error instanceof Error ? error.message : 'unknown error'}`,
+        ];
       }
     } else {
       responseText = this.buildStubResponse(input.message, history, {
@@ -1266,6 +1870,8 @@ export class Atman {
       response: responseText,
       report: {
         modelType,
+        preferredModel: this.getPreferredModel(),
+        fallbackModel: this.getFallbackModel(),
         userId,
         historyLength: this.getHistory(userId, this.historyLimit).length,
         memoryKey: userId,
@@ -1308,7 +1914,9 @@ export class Atman {
   }
 
   async applyGradientDecisions(gradients, decisions) {
-    const decisionsById = new Map(decisions.map((decision) => [decision.id, decision]));
+    const decisionsById = new Map(
+      decisions.map((decision) => [decision.id, decision])
+    );
     const style = { ...(this.weights.style ?? createDefaultWeights().style) };
 
     for (const gradient of gradients) {
@@ -1327,15 +1935,21 @@ export class Atman {
       }
 
       if (gradient.target === 'compute-core') {
-        style.directness = clamp(style.directness + gradient.weightShift * 0.08);
+        style.directness = clamp(
+          style.directness + gradient.weightShift * 0.08
+        );
       }
 
       if (gradient.target === 'memory-ganga') {
-        style.curiosity = clamp(style.curiosity + Math.abs(gradient.weightShift) * 0.05);
+        style.curiosity = clamp(
+          style.curiosity + Math.abs(gradient.weightShift) * 0.05
+        );
       }
 
       if (gradient.target === 'trace-sentinel') {
-        style.caution = clamp(style.caution + Math.abs(gradient.weightShift) * 0.06);
+        style.caution = clamp(
+          style.caution + Math.abs(gradient.weightShift) * 0.06
+        );
       }
     }
 
@@ -1354,11 +1968,15 @@ export class Atman {
 
   getStatus() {
     const conversationCount = Object.keys(this.histories).length;
-    const messageCount = Object.values(this.histories).reduce((sum, entries) => sum + entries.length, 0);
+    const messageCount = Object.values(this.histories).reduce(
+      (sum, entries) => sum + entries.length,
+      0
+    );
 
     return {
       modelType: this.getModelType(),
       preferredModel: this.getPreferredModel(),
+      fallbackModel: this.getFallbackModel(),
       conversationCount,
       messageCount,
       style: this.weights.style,

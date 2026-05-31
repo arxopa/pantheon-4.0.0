@@ -10,15 +10,25 @@ export class Rishi {
     const recentJournal = ledgerSnapshot.errorJournal.slice(-5);
     const recentFeedback = ledgerSnapshot.feedbackEvents.slice(-8);
     const recentFeedbackGradients = ledgerSnapshot.feedbackGradients.slice(-8);
-    const recentValidationIncidents = ledgerSnapshot.validationIncidents.slice(-6);
-    const recentAppliedFeedbackGradients = recentFeedbackGradients.filter((gradient) => gradient.applicationStatus === 'applied');
-    const recentPendingFeedbackGradients = recentFeedbackGradients.filter((gradient) => gradient.applicationStatus === 'pending');
+    const recentValidationIncidents =
+      ledgerSnapshot.validationIncidents.slice(-6);
+    const recentAppliedFeedbackGradients = recentFeedbackGradients.filter(
+      (gradient) => gradient.applicationStatus === 'applied'
+    );
+    const recentPendingFeedbackGradients = recentFeedbackGradients.filter(
+      (gradient) => gradient.applicationStatus === 'pending'
+    );
     const recentResearchRuns = ledgerSnapshot.researchRuns.slice(-3);
     const recentValidationRuns = ledgerSnapshot.validationRuns.slice(-3);
     const recentNavigationRuns = ledgerSnapshot.navigationRuns.slice(-3);
     const recentNetSurferRuns = (ledgerSnapshot.netsurferRuns ?? []).slice(-3);
     const recentBenchmarks = ledgerSnapshot.benchmarkRuns.slice(-3);
-    const gradients = this.buildGradients(recentCycles, recentJournal, recentAppliedFeedbackGradients, recentValidationIncidents);
+    const gradients = this.buildGradients(
+      recentCycles,
+      recentJournal,
+      recentAppliedFeedbackGradients,
+      recentValidationIncidents
+    );
     const insights = this.buildInsights(
       recentCycles,
       recentJournal,
@@ -31,7 +41,7 @@ export class Rishi {
       recentValidationRuns,
       recentNavigationRuns,
       recentNetSurferRuns,
-      recentBenchmarks,
+      recentBenchmarks
     );
     const resonance = this.assessResonance(
       recentCycles,
@@ -42,15 +52,21 @@ export class Rishi {
       recentAppliedFeedbackGradients,
       recentValidationIncidents,
       recentValidationRuns,
-      recentBenchmarks,
+      recentBenchmarks
     );
 
     return {
       generatedAt: new Date().toISOString(),
       gradients,
       insights,
-      recommendedAction: this.pickRecommendation(gradients, insights, recentPendingFeedbackGradients.length),
-      rollbackReady: recentCycles.every((cycle) => Boolean(cycle.policy.rollbackCheckpoint)),
+      recommendedAction: this.pickRecommendation(
+        gradients,
+        insights,
+        recentPendingFeedbackGradients.length
+      ),
+      rollbackReady: recentCycles.every((cycle) =>
+        Boolean(cycle.policy.rollbackCheckpoint)
+      ),
       resonanceScore: resonance.score,
       resonanceBand: resonance.band,
       informationSources: this.listInformationSources(ledgerSnapshot),
@@ -63,16 +79,25 @@ export class Rishi {
         recentValidationIncidents,
         recentNavigationRuns,
         recentNetSurferRuns,
-        recentBenchmarks,
+        recentBenchmarks
       ),
     };
   }
 
   buildGradients(cycles, journal, feedbackGradients, validationIncidents) {
-    const computePressure = cycles.filter((cycle) => cycle.candidatePatch.target === 'compute-core').length;
-    const memoryPressure = cycles.filter((cycle) => cycle.candidatePatch.target === 'memory-ganga').length;
-    const criticPressure = journal.filter((entry) => entry.severity !== 'info').length;
-    const feedbackShift = feedbackGradients.reduce((sum, gradient) => sum + gradient.weightShift, 0);
+    const computePressure = cycles.filter(
+      (cycle) => cycle.candidatePatch.target === 'compute-core'
+    ).length;
+    const memoryPressure = cycles.filter(
+      (cycle) => cycle.candidatePatch.target === 'memory-ganga'
+    ).length;
+    const criticPressure = journal.filter(
+      (entry) => entry.severity !== 'info'
+    ).length;
+    const feedbackShift = feedbackGradients.reduce(
+      (sum, gradient) => sum + gradient.weightShift,
+      0
+    );
     const validationPressure = validationIncidents.length;
     const validationGradientShift = feedbackGradients
       .filter((gradient) => gradient.source === 'validation')
@@ -88,25 +113,61 @@ export class Rishi {
       {
         id: 'rishi-compute-gradient',
         target: 'compute-core',
-        weightShift: Number((computePressure * 0.08 - criticPressure * 0.03 + feedbackShift * 0.4 - validationPressure * 0.05).toFixed(2)),
-        rationale: 'Сдвиг отражает частоту candidate patches Compute Core, critic-сигналы и явную пользовательскую обратную связь.',
+        weightShift: Number(
+          (
+            computePressure * 0.08 -
+            criticPressure * 0.03 +
+            feedbackShift * 0.4 -
+            validationPressure * 0.05
+          ).toFixed(2)
+        ),
+        rationale:
+          'Сдвиг отражает частоту candidate patches Compute Core, critic-сигналы и явную пользовательскую обратную связь.',
       },
       {
         id: 'rishi-memory-gradient',
         target: 'memory-ganga',
-        weightShift: Number((memoryPressure * 0.11 + journal.length * 0.02 + negativeFeedbackShift * 0.5 + validationGradientShift * 0.3).toFixed(2)),
-        rationale: 'Рост веса памяти при накоплении циклов дистилляции, журнала ошибок и причин отрицательной оценки.',
+        weightShift: Number(
+          (
+            memoryPressure * 0.11 +
+            journal.length * 0.02 +
+            negativeFeedbackShift * 0.5 +
+            validationGradientShift * 0.3
+          ).toFixed(2)
+        ),
+        rationale:
+          'Рост веса памяти при накоплении циклов дистилляции, журнала ошибок и причин отрицательной оценки.',
       },
       {
         id: 'rishi-policy-gradient',
         target: 'trace-sentinel',
-        weightShift: Number((criticPressure * 0.07 + positiveFeedbackShift * 0.15 + validationPressure * 0.16).toFixed(2)),
-        rationale: 'Trace Sentinel получает повышенный вес при деградации и закрепляет подтвержденные пользователем режимы.',
+        weightShift: Number(
+          (
+            criticPressure * 0.07 +
+            positiveFeedbackShift * 0.15 +
+            validationPressure * 0.16
+          ).toFixed(2)
+        ),
+        rationale:
+          'Trace Sentinel получает повышенный вес при деградации и закрепляет подтвержденные пользователем режимы.',
       },
     ];
   }
 
-  buildInsights(cycles, journal, nightlyRuns, feedbackEvents, pendingFeedbackGradients, appliedFeedbackGradients, validationIncidents, researchRuns, validationRuns, navigationRuns, netsurferRuns, benchmarkRuns) {
+  buildInsights(
+    cycles,
+    journal,
+    nightlyRuns,
+    feedbackEvents,
+    pendingFeedbackGradients,
+    appliedFeedbackGradients,
+    validationIncidents,
+    researchRuns,
+    validationRuns,
+    navigationRuns,
+    netsurferRuns,
+    benchmarkRuns
+  ) {
     const lastCycle = cycles.at(-1);
     const lastNightly = nightlyRuns.at(-1);
     const lastBenchmark = benchmarkRuns.at(-1);
@@ -131,8 +192,12 @@ export class Rishi {
       insights.push({
         id: 'rishi-critical-journal',
         kind: 'degradation',
-        summary: 'Rishi обнаружил критический critic-signal в журнале самообучения.',
-        evidence: journal.filter((entry) => entry.severity === 'critical').map((entry) => entry.issue).join(' '),
+        summary:
+          'Rishi обнаружил критический critic-signal в журнале самообучения.',
+        evidence: journal
+          .filter((entry) => entry.severity === 'critical')
+          .map((entry) => entry.issue)
+          .join(' '),
       });
     }
 
@@ -140,19 +205,25 @@ export class Rishi {
       insights.push({
         id: 'rishi-nightly',
         kind: 'opportunity',
-        summary: 'Последний night distillation дал материал для нового memory shard.',
+        summary:
+          'Последний night distillation дал материал для нового memory shard.',
         evidence: lastNightly.summary,
       });
     }
 
-    const negativeFeedback = feedbackEvents.filter((entry) => entry.sentiment === 'negative');
+    const negativeFeedback = feedbackEvents.filter(
+      (entry) => entry.sentiment === 'negative'
+    );
 
     if (negativeFeedback.length > 0) {
       insights.push({
         id: 'rishi-feedback',
         kind: 'degradation',
-        summary: 'Пользовательская обратная связь содержит отрицательные оценки.',
-        evidence: negativeFeedback.map((entry) => entry.reason ?? entry.messageId).join(' | '),
+        summary:
+          'Пользовательская обратная связь содержит отрицательные оценки.',
+        evidence: negativeFeedback
+          .map((entry) => entry.reason ?? entry.messageId)
+          .join(' | '),
       });
     }
 
@@ -160,7 +231,8 @@ export class Rishi {
       insights.push({
         id: 'rishi-feedback-pending',
         kind: 'opportunity',
-        summary: 'Есть pending feedback gradients, ожидающие применения через Rishi.',
+        summary:
+          'Есть pending feedback gradients, ожидающие применения через Rishi.',
         evidence: `${pendingFeedbackGradients.length} pending gradients await Shiva-gated apply.`,
       });
     }
@@ -168,10 +240,14 @@ export class Rishi {
     if (lastAppliedFeedbackGradient) {
       insights.push({
         id: 'rishi-feedback-gradient',
-        kind: lastAppliedFeedbackGradient.sentiment === 'negative' ? 'degradation' : 'opportunity',
-        summary: (lastAppliedFeedbackGradient.source ?? 'feedback') === 'validation'
-          ? 'Rishi преобразовал validation failure в сильный corrective gradient.'
-          : 'Rishi преобразовал явную обратную связь в reinforcement gradient.',
+        kind:
+          lastAppliedFeedbackGradient.sentiment === 'negative'
+            ? 'degradation'
+            : 'opportunity',
+        summary:
+          (lastAppliedFeedbackGradient.source ?? 'feedback') === 'validation'
+            ? 'Rishi преобразовал validation failure в сильный corrective gradient.'
+            : 'Rishi преобразовал явную обратную связь в reinforcement gradient.',
         evidence: `${lastAppliedFeedbackGradient.source ?? 'feedback'}/${lastAppliedFeedbackGradient.sentiment}: ${lastAppliedFeedbackGradient.reason ?? lastAppliedFeedbackGradient.messageId}`,
       });
     }
@@ -180,44 +256,70 @@ export class Rishi {
       insights.push({
         id: 'rishi-validation-incident',
         kind: 'degradation',
-        summary: 'Validator зафиксировал инцидент truth-metrics и передал его в learning loop.',
-        evidence: lastValidationIncident.failureReasons.join(' | ') || lastValidationIncident.summary,
+        summary:
+          'Validator зафиксировал инцидент truth-metrics и передал его в learning loop.',
+        evidence:
+          lastValidationIncident.failureReasons.join(' | ') ||
+          lastValidationIncident.summary,
       });
     }
 
     if (lastResearchRun) {
       insights.push({
         id: 'rishi-research',
-        kind: lastResearchRun.status === 'completed' ? 'stability' : 'opportunity',
+        kind:
+          lastResearchRun.status === 'completed' ? 'stability' : 'opportunity',
         summary: lastResearchRun.summary,
-        evidence: lastResearchRun.findings.map((finding) => finding.url).join(' | ') || lastResearchRun.errors.join(' | '),
+        evidence:
+          lastResearchRun.findings.map((finding) => finding.url).join(' | ') ||
+          lastResearchRun.errors.join(' | '),
       });
     }
 
     if (lastValidationRun) {
       insights.push({
         id: 'rishi-validation',
-        kind: lastValidationRun.verdict === 'fail' ? 'degradation' : lastValidationRun.verdict === 'warn' ? 'opportunity' : 'stability',
+        kind:
+          lastValidationRun.verdict === 'fail'
+            ? 'degradation'
+            : lastValidationRun.verdict === 'warn'
+              ? 'opportunity'
+              : 'stability',
         summary: lastValidationRun.summary,
-        evidence: lastValidationRun.checks.map((check) => `${check.label}: ${check.passed}`).join(' | '),
+        evidence: lastValidationRun.checks
+          .map((check) => `${check.label}: ${check.passed}`)
+          .join(' | '),
       });
     }
 
     if (lastNavigationRun) {
       insights.push({
         id: 'rishi-navigation',
-        kind: lastNavigationRun.status === 'completed' ? 'stability' : 'opportunity',
+        kind:
+          lastNavigationRun.status === 'completed'
+            ? 'stability'
+            : 'opportunity',
         summary: lastNavigationRun.summary,
-        evidence: lastNavigationRun.steps.map((step) => `${step.status}:${step.url}`).join(' | '),
+        evidence: lastNavigationRun.steps
+          .map((step) => `${step.status}:${step.url}`)
+          .join(' | '),
       });
     }
 
     if (lastNetSurferRun) {
       insights.push({
         id: 'rishi-netsurfer',
-        kind: lastNetSurferRun.status === 'completed' ? 'stability' : 'opportunity',
+        kind:
+          lastNetSurferRun.status === 'completed' ? 'stability' : 'opportunity',
         summary: lastNetSurferRun.summary,
-        evidence: [lastNetSurferRun.action, lastNetSurferRun.url, lastNetSurferRun.pageTitle, lastNetSurferRun.error].filter(Boolean).join(' | '),
+        evidence: [
+          lastNetSurferRun.action,
+          lastNetSurferRun.url,
+          lastNetSurferRun.pageTitle,
+          lastNetSurferRun.error,
+        ]
+          .filter(Boolean)
+          .join(' | '),
       });
     }
 
@@ -226,7 +328,9 @@ export class Rishi {
         id: 'rishi-benchmark',
         kind: lastBenchmark.passed ? 'stability' : 'degradation',
         summary: `Последний benchmark-suite завершился со score ${lastBenchmark.score}.`,
-        evidence: lastBenchmark.cases.map((item) => `${item.label}: ${item.actual}`).join(' | '),
+        evidence: lastBenchmark.cases
+          .map((item) => `${item.label}: ${item.actual}`)
+          .join(' | '),
       });
     }
 
@@ -238,8 +342,12 @@ export class Rishi {
       return `Сначала применить ${pendingFeedbackGradientCount} pending feedback gradients через Shiva-gated apply loop.`;
     }
 
-    const largestGradient = [...gradients].sort((left, right) => Math.abs(right.weightShift) - Math.abs(left.weightShift))[0];
-    const degradationSignal = insights.find((insight) => insight.kind === 'degradation');
+    const largestGradient = [...gradients].sort(
+      (left, right) => Math.abs(right.weightShift) - Math.abs(left.weightShift)
+    )[0];
+    const degradationSignal = insights.find(
+      (insight) => insight.kind === 'degradation'
+    );
 
     if (degradationSignal) {
       return `Сначала удержать rollback-aware режим и проверить ${largestGradient.target} через sandbox review.`;
@@ -248,29 +356,68 @@ export class Rishi {
     return `Усилить ${largestGradient.target} и закрепить выводы Rishi в следующем Night Distillation цикле.`;
   }
 
-  assessResonance(cycles, journal, insights, feedbackEvents, pendingFeedbackGradients, appliedFeedbackGradients, validationRuns, benchmarkRuns) {
-    const approvedRatio = cycles.length > 0
-      ? cycles.filter((cycle) => cycle.policy.approved).length / cycles.length
-      : 1;
-    const criticPenalty = Math.min(0.45, journal.filter((entry) => entry.severity !== 'info').length * 0.12);
-    const degradationPenalty = insights.some((insight) => insight.kind === 'degradation') ? 0.2 : 0;
-    const negativeFeedbackRatio = feedbackEvents.length > 0
-      ? feedbackEvents.filter((entry) => entry.sentiment === 'negative').length / feedbackEvents.length
+  assessResonance(
+    cycles,
+    journal,
+    insights,
+    feedbackEvents,
+    pendingFeedbackGradients,
+    appliedFeedbackGradients,
+    validationRuns,
+    benchmarkRuns
+  ) {
+    const approvedRatio =
+      cycles.length > 0
+        ? cycles.filter((cycle) => cycle.policy.approved).length / cycles.length
+        : 1;
+    const criticPenalty = Math.min(
+      0.45,
+      journal.filter((entry) => entry.severity !== 'info').length * 0.12
+    );
+    const degradationPenalty = insights.some(
+      (insight) => insight.kind === 'degradation'
+    )
+      ? 0.2
       : 0;
+    const negativeFeedbackRatio =
+      feedbackEvents.length > 0
+        ? feedbackEvents.filter((entry) => entry.sentiment === 'negative')
+            .length / feedbackEvents.length
+        : 0;
     const feedbackPenalty = Number((negativeFeedbackRatio * 0.3).toFixed(2));
-    const processingPenalty = feedbackEvents.length > appliedFeedbackGradients.length && feedbackEvents.length > 0 ? 0.08 : 0;
+    const processingPenalty =
+      feedbackEvents.length > appliedFeedbackGradients.length &&
+      feedbackEvents.length > 0
+        ? 0.08
+        : 0;
     const applicationPenalty = pendingFeedbackGradients.length > 0 ? 0.06 : 0;
     const lastValidationScore = validationRuns.at(-1)?.score ?? 0.75;
-    const validationBonus = Number(((lastValidationScore - 0.5) * 0.18).toFixed(2));
+    const validationBonus = Number(
+      ((lastValidationScore - 0.5) * 0.18).toFixed(2)
+    );
     const benchmarkScore = benchmarkRuns.at(-1)?.score ?? 1;
     const benchmarkBonus = Number(((benchmarkScore - 0.5) * 0.2).toFixed(2));
     const score = Number(
-      Math.max(0, Math.min(1, approvedRatio - criticPenalty - degradationPenalty - feedbackPenalty - processingPenalty - applicationPenalty + validationBonus + benchmarkBonus)).toFixed(2),
+      Math.max(
+        0,
+        Math.min(
+          1,
+          approvedRatio -
+            criticPenalty -
+            degradationPenalty -
+            feedbackPenalty -
+            processingPenalty -
+            applicationPenalty +
+            validationBonus +
+            benchmarkBonus
+        )
+      ).toFixed(2)
     );
 
     return {
       score,
-      band: score >= 0.75 ? 'stable' : score >= 0.45 ? 'questioning' : 'drifting',
+      band:
+        score >= 0.75 ? 'stable' : score >= 0.45 ? 'questioning' : 'drifting',
     };
   }
 
@@ -294,7 +441,11 @@ export class Rishi {
       sources.push('feedback-derived reinforcement gradients');
     }
 
-    if (ledgerSnapshot.feedbackGradients.some((gradient) => gradient.applicationStatus === 'applied')) {
+    if (
+      ledgerSnapshot.feedbackGradients.some(
+        (gradient) => gradient.applicationStatus === 'applied'
+      )
+    ) {
       sources.push('Shiva-approved applied feedback gradients');
     }
 
@@ -325,7 +476,17 @@ export class Rishi {
     return sources;
   }
 
-  listVerificationSignals(cycles, journal, feedbackEvents, pendingFeedbackGradients, appliedFeedbackGradients, validationIncidents, navigationRuns, netsurferRuns, benchmarkRuns) {
+  listVerificationSignals(
+    cycles,
+    journal,
+    feedbackEvents,
+    pendingFeedbackGradients,
+    appliedFeedbackGradients,
+    validationIncidents,
+    navigationRuns,
+    netsurferRuns,
+    benchmarkRuns
+  ) {
     const signals = [
       'Shiva policy approval or denial',
       'rollback checkpoint availability',
@@ -356,7 +517,10 @@ export class Rishi {
       signals.push('validation failure gradients');
     }
 
-    if (pendingFeedbackGradients.length === 0 && appliedFeedbackGradients.length > 0) {
+    if (
+      pendingFeedbackGradients.length === 0 &&
+      appliedFeedbackGradients.length > 0
+    ) {
       signals.push('autonomous feedback reinforcement loop');
     }
 
@@ -384,7 +548,9 @@ export class Rishi {
       const candidatePatch = {
         target: gradient.target,
         strategy: 'apply explicit user feedback reinforcement gradient',
-        confidence: Number(Math.min(0.95, Math.abs(gradient.weightShift) + 0.5).toFixed(2)),
+        confidence: Number(
+          Math.min(0.95, Math.abs(gradient.weightShift) + 0.5).toFixed(2)
+        ),
         expectedGain: 'Align runtime behavior with explicit user feedback.',
         requiresManualReview: false,
       };
@@ -408,7 +574,9 @@ export class Rishi {
     return learningLedger.recordCheckpointSnapshot(snapshot, {
       trigger: metadata.trigger ?? 'scheduled-rishi-checkpoint',
       resonanceScore: resonance,
-      rollbackReady: snapshot.cycles.every((cycle) => Boolean(cycle.policy.rollbackCheckpoint)),
+      rollbackReady: snapshot.cycles.every((cycle) =>
+        Boolean(cycle.policy.rollbackCheckpoint)
+      ),
     });
   }
 

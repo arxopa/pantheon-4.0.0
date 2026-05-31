@@ -1,8 +1,8 @@
 import {
   createProjectTrainingRegistry,
+  parseCliArgs,
   parseOptionalBoolean,
   parseOptionalJson,
-  parseCliArgs,
   printJson,
 } from './training-cli-utils.mjs';
 

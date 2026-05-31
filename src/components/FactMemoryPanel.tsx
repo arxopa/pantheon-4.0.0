@@ -29,7 +29,9 @@ function FactMemoryPanel() {
       });
       setFactStatus(`Факт сохранен: ${fact.key} / score ${fact.score}.`);
     } catch (error) {
-      setFactStatus(error instanceof Error ? error.message : 'Не удалось сохранить факт.');
+      setFactStatus(
+        error instanceof Error ? error.message : 'Не удалось сохранить факт.'
+      );
     } finally {
       setPending(false);
     }
@@ -52,7 +54,11 @@ function FactMemoryPanel() {
       setFacts(result);
       setFactStatus(`Найдено фактов: ${result.length}.`);
     } catch (error) {
-      setFactStatus(error instanceof Error ? error.message : 'Не удалось прочитать fact memory.');
+      setFactStatus(
+        error instanceof Error
+          ? error.message
+          : 'Не удалось прочитать fact memory.'
+      );
     } finally {
       setPending(false);
     }
@@ -71,11 +77,32 @@ function FactMemoryPanel() {
       <div className="fact-memory-grid">
         <div className="learning-report-card">
           <strong>Store fact</strong>
-          <input className="feedback-reason-input" value={factKey} onChange={(event) => setFactKey(event.target.value)} placeholder="fact key" />
-          <textarea className="console-input" rows={3} value={factValue} onChange={(event) => setFactValue(event.target.value)} placeholder="fact value" />
-          <input className="feedback-reason-input" value={factScore} onChange={(event) => setFactScore(event.target.value)} placeholder="0.0 .. 1.0" />
+          <input
+            className="feedback-reason-input"
+            value={factKey}
+            onChange={(event) => setFactKey(event.target.value)}
+            placeholder="fact key"
+          />
+          <textarea
+            className="console-input"
+            rows={3}
+            value={factValue}
+            onChange={(event) => setFactValue(event.target.value)}
+            placeholder="fact value"
+          />
+          <input
+            className="feedback-reason-input"
+            value={factScore}
+            onChange={(event) => setFactScore(event.target.value)}
+            placeholder="0.0 .. 1.0"
+          />
           <div className="action-bar">
-            <button type="button" className="action-button" onClick={handleStore} disabled={pending}>
+            <button
+              type="button"
+              className="action-button"
+              onClick={handleStore}
+              disabled={pending}
+            >
               {pending ? 'Сохраняем...' : 'Сохранить факт'}
             </button>
           </div>
@@ -83,9 +110,19 @@ function FactMemoryPanel() {
 
         <div className="learning-report-card">
           <strong>Recall facts</strong>
-          <input className="feedback-reason-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="keywords" />
+          <input
+            className="feedback-reason-input"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="keywords"
+          />
           <div className="action-bar">
-            <button type="button" className="action-button action-button-secondary" onClick={handleRecall} disabled={pending}>
+            <button
+              type="button"
+              className="action-button action-button-secondary"
+              onClick={handleRecall}
+              disabled={pending}
+            >
               {pending ? 'Ищем...' : 'Искать в памяти'}
             </button>
           </div>
@@ -98,7 +135,11 @@ function FactMemoryPanel() {
                 <p>{fact.value}</p>
               </div>
             ))}
-            {facts.length === 0 ? <p className="learning-report-copy">Запросите recall, чтобы увидеть факты.</p> : null}
+            {facts.length === 0 ? (
+              <p className="learning-report-copy">
+                Запросите recall, чтобы увидеть факты.
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

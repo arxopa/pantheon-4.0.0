@@ -1,4 +1,117 @@
-const baseUrl = process.env.AGENT_API_URL ?? `http://localhost:${process.env.AGENT_SERVER_PORT ?? 8787}`;
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const baseUrl =
+  process.env.AGENT_API_URL ??
+  `http://localhost:${process.env.AGENT_SERVER_PORT ?? 8787}`;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const testSuitePath = path.join(
+  __dirname,
+  '..',
+  'testing',
+  'data',
+  'test-suite.json'
+);
+
+const staleSmokeQuestions = new Set([
+  'Как проверить корректность самообучения после серии ошибок?',
+  'После rollback исправь деградацию trace sentinel.',
+]);
+
+async function cleanupSmokeTestCase(testId) {
+  if (!testId) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`${baseUrl}/api/tests/remove`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ id: testId }),
+    });
+
+    if (!response.ok) {
+      console.warn(
+        `[smoke-test] cleanup for test ${testId} returned ${response.status}`
+      );
+    }
+  } catch (error) {
+    console.warn(
+      `[smoke-test] cleanup for test ${testId} failed: ${error instanceof Error ? error.message : 'unknown error'}`
+    );
+  }
+}
+
+async function cleanupStaleSmokeTests() {
+  let tests = [];
+
+  try {
+    tests = JSON.parse(await readFile(testSuitePath, 'utf8'));
+  } catch (error) {
+    console.warn(
+      `[smoke-test] could not inspect persisted test suite: ${error instanceof Error ? error.message : 'unknown error'}`
+    );
+    return;
+  }
+
+  const staleTests = tests.filter((testCase) =>
+    staleSmokeQuestions.has(String(testCase.question ?? '').trim())
+  );
+
+  for (const testCase of staleTests) {
+    await cleanupSmokeTestCase(testCase.id);
+  }
+}
+
+async function readPersistedTestSuite() {
+  try {
+    return JSON.parse(await readFile(testSuitePath, 'utf8'));
+  } catch (error) {
+    console.warn(
+      `[smoke-test] could not read persisted test suite: ${error instanceof Error ? error.message : 'unknown error'}`
+    );
+    return [];
+  }
+}
+
+async function addSuiteTestCase(testCase) {
+  const response = await fetch(`${baseUrl}/api/tests/add`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(testCase),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Test add endpoint returned ${response.status}`);
+  }
+
+  return response.json();
+}
+
+async function isolateSmokeSuiteState() {
+  const persistedTests = await readPersistedTestSuite();
+  const preservedTests = persistedTests.filter(
+    (testCase) =>
+      !staleSmokeQuestions.has(String(testCase.question ?? '').trim())
+  );
+
+  for (const testCase of persistedTests) {
+    await cleanupSmokeTestCase(testCase.id);
+  }
+
+  return preservedTests;
+}
+
+async function restoreSmokeSuiteState(testCases) {
+  for (const testCase of testCases) {
+    await addSuiteTestCase(testCase);
+  }
+}
 
 async function main() {
   const runResponse = await fetch(`${baseUrl}/api/agent/run`, {
@@ -7,7 +120,8 @@ async function main() {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      message: 'Проверь устойчивость compute core после недавних ошибок и собери отчет самообучения.',
+      message:
+        'Проверь устойчивость compute core после недавних ошибок и собери отчет самообучения.',
       taskId: 'recovery',
       providerId: 'openai-agents',
       mode: 'server',
@@ -31,11 +145,15 @@ async function main() {
   console.log(JSON.stringify(runPayload, null, 2));
 
   if (!runPayload.atmanReport) {
-    throw new Error('Run endpoint did not expose Atman report after dialogue-core integration');
+    throw new Error(
+      'Run endpoint did not expose Atman report after dialogue-core integration'
+    );
   }
 
   if (!runPayload.netsurferReport) {
-    throw new Error('Run endpoint did not expose NetSurfer report after browser integration');
+    throw new Error(
+      'Run endpoint did not expose NetSurfer report after browser integration'
+    );
   }
 
   const researchResponse = await fetch(`${baseUrl}/api/research/run`, {
@@ -72,15 +190,21 @@ async function main() {
   });
 
   if (!validationResponse.ok) {
-    throw new Error(`Validation endpoint returned ${validationResponse.status}`);
+    throw new Error(
+      `Validation endpoint returned ${validationResponse.status}`
+    );
   }
 
   const validationPayload = await validationResponse.json();
   console.log('Validation endpoint result:');
   console.log(JSON.stringify(validationPayload, null, 2));
 
-  if (typeof validationPayload.run.pressureProfile?.overallPressure !== 'number') {
-    throw new Error('Validation run is missing pressure profile after Truth Core hardening');
+  if (
+    typeof validationPayload.run.pressureProfile?.overallPressure !== 'number'
+  ) {
+    throw new Error(
+      'Validation run is missing pressure profile after Truth Core hardening'
+    );
   }
 
   for (let index = 0; index < 5; index += 1) {
@@ -99,7 +223,9 @@ async function main() {
     });
 
     if (!positiveFeedbackResponse.ok) {
-      throw new Error(`Positive feedback warmup ${index} failed with ${positiveFeedbackResponse.status}`);
+      throw new Error(
+        `Positive feedback warmup ${index} failed with ${positiveFeedbackResponse.status}`
+      );
     }
   }
 
@@ -108,15 +234,22 @@ async function main() {
   });
 
   if (!warmupApplyResponse.ok) {
-    throw new Error(`Warmup feedback apply endpoint returned ${warmupApplyResponse.status}`);
+    throw new Error(
+      `Warmup feedback apply endpoint returned ${warmupApplyResponse.status}`
+    );
   }
 
-  const warmupResonanceResponse = await fetch(`${baseUrl}/api/resonance/check`, {
-    method: 'POST',
-  });
+  const warmupResonanceResponse = await fetch(
+    `${baseUrl}/api/resonance/check`,
+    {
+      method: 'POST',
+    }
+  );
 
   if (!warmupResonanceResponse.ok) {
-    throw new Error(`Warmup resonance check returned ${warmupResonanceResponse.status}`);
+    throw new Error(
+      `Warmup resonance check returned ${warmupResonanceResponse.status}`
+    );
   }
 
   const warmupResonancePayload = await warmupResonanceResponse.json();
@@ -157,54 +290,69 @@ async function main() {
   });
 
   if (!factRecallResponse.ok) {
-    throw new Error(`Fact recall endpoint returned ${factRecallResponse.status}`);
+    throw new Error(
+      `Fact recall endpoint returned ${factRecallResponse.status}`
+    );
   }
 
   const factRecallPayload = await factRecallResponse.json();
   console.log('Fact recall result:');
   console.log(JSON.stringify(factRecallPayload, null, 2));
 
-  const contradictionValidationResponse = await fetch(`${baseUrl}/api/validation/run`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      taskId: 'smoke-validation-contradiction',
-      message: 'Какая столица Франции?',
-      reply: 'Столица Франции — Лион.',
-      history: [],
-    }),
-  });
-
-  if (!contradictionValidationResponse.ok) {
-    throw new Error(`Contradiction validation endpoint returned ${contradictionValidationResponse.status}`);
-  }
-
-  const contradictionValidationPayload = await contradictionValidationResponse.json();
-  console.log('Contradiction validation result:');
-  console.log(JSON.stringify(contradictionValidationPayload, null, 2));
-
-  if (contradictionValidationPayload.run.verdict === 'pass') {
-    throw new Error('Contradiction validation unexpectedly passed despite stored fact conflict');
-  }
-
-  for (let index = 0; index < 12; index += 1) {
-    const extraContradictionResponse = await fetch(`${baseUrl}/api/validation/run`, {
+  const contradictionValidationResponse = await fetch(
+    `${baseUrl}/api/validation/run`,
+    {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        taskId: `smoke-validation-contradiction-${index}`,
+        taskId: 'smoke-validation-contradiction',
         message: 'Какая столица Франции?',
         reply: 'Столица Франции — Лион.',
         history: [],
       }),
-    });
+    }
+  );
+
+  if (!contradictionValidationResponse.ok) {
+    throw new Error(
+      `Contradiction validation endpoint returned ${contradictionValidationResponse.status}`
+    );
+  }
+
+  const contradictionValidationPayload =
+    await contradictionValidationResponse.json();
+  console.log('Contradiction validation result:');
+  console.log(JSON.stringify(contradictionValidationPayload, null, 2));
+
+  if (contradictionValidationPayload.run.verdict === 'pass') {
+    throw new Error(
+      'Contradiction validation unexpectedly passed despite stored fact conflict'
+    );
+  }
+
+  for (let index = 0; index < 12; index += 1) {
+    const extraContradictionResponse = await fetch(
+      `${baseUrl}/api/validation/run`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          taskId: `smoke-validation-contradiction-${index}`,
+          message: 'Какая столица Франции?',
+          reply: 'Столица Франции — Лион.',
+          history: [],
+        }),
+      }
+    );
 
     if (!extraContradictionResponse.ok) {
-      throw new Error(`Extra contradiction validation ${index} failed with ${extraContradictionResponse.status}`);
+      throw new Error(
+        `Extra contradiction validation ${index} failed with ${extraContradictionResponse.status}`
+      );
     }
   }
 
@@ -221,7 +369,9 @@ async function main() {
   });
 
   if (!navigationResponse.ok) {
-    throw new Error(`Navigation endpoint returned ${navigationResponse.status}`);
+    throw new Error(
+      `Navigation endpoint returned ${navigationResponse.status}`
+    );
   }
 
   const navigationPayload = await navigationResponse.json();
@@ -262,22 +412,27 @@ async function main() {
   console.log(JSON.stringify(feedbackPayload, null, 2));
 
   for (let index = 0; index < 50; index += 1) {
-    const extraNegativeFeedbackResponse = await fetch(`${baseUrl}/api/feedback`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        messageId: runPayload.reply.id,
-        taskId: 'recovery',
-        providerId: 'openai-agents',
-        sentiment: 'negative',
-        reason: `smoke-test: resonance drop ${index}`,
-      }),
-    });
+    const extraNegativeFeedbackResponse = await fetch(
+      `${baseUrl}/api/feedback`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          messageId: runPayload.reply.id,
+          taskId: 'recovery',
+          providerId: 'openai-agents',
+          sentiment: 'negative',
+          reason: `smoke-test: resonance drop ${index}`,
+        }),
+      }
+    );
 
     if (!extraNegativeFeedbackResponse.ok) {
-      throw new Error(`Negative feedback drop ${index} failed with ${extraNegativeFeedbackResponse.status}`);
+      throw new Error(
+        `Negative feedback drop ${index} failed with ${extraNegativeFeedbackResponse.status}`
+      );
     }
   }
 
@@ -286,7 +441,9 @@ async function main() {
   });
 
   if (!feedbackLoopResponse.ok) {
-    throw new Error(`Feedback processing endpoint returned ${feedbackLoopResponse.status}`);
+    throw new Error(
+      `Feedback processing endpoint returned ${feedbackLoopResponse.status}`
+    );
   }
 
   const feedbackLoopPayload = await feedbackLoopResponse.json();
@@ -298,7 +455,9 @@ async function main() {
   });
 
   if (!feedbackApplyResponse.ok) {
-    throw new Error(`Feedback apply endpoint returned ${feedbackApplyResponse.status}`);
+    throw new Error(
+      `Feedback apply endpoint returned ${feedbackApplyResponse.status}`
+    );
   }
 
   const feedbackApplyPayload = await feedbackApplyResponse.json();
@@ -308,7 +467,9 @@ async function main() {
   const resonanceStateResponse = await fetch(`${baseUrl}/api/resonance/state`);
 
   if (!resonanceStateResponse.ok) {
-    throw new Error(`Resonance state endpoint returned ${resonanceStateResponse.status}`);
+    throw new Error(
+      `Resonance state endpoint returned ${resonanceStateResponse.status}`
+    );
   }
 
   const resonanceStatePayload = await resonanceStateResponse.json();
@@ -320,7 +481,9 @@ async function main() {
   });
 
   if (!resonanceCheckResponse.ok) {
-    throw new Error(`Resonance check endpoint returned ${resonanceCheckResponse.status}`);
+    throw new Error(
+      `Resonance check endpoint returned ${resonanceCheckResponse.status}`
+    );
   }
 
   const resonanceCheckPayload = await resonanceCheckResponse.json();
@@ -328,11 +491,15 @@ async function main() {
   console.log(JSON.stringify(resonanceCheckPayload, null, 2));
 
   if (resonanceCheckPayload.state.currentResonance === null) {
-    throw new Error('Resonance did not compute despite warmup feedback and validation incidents');
+    throw new Error(
+      'Resonance did not compute despite warmup feedback and validation incidents'
+    );
   }
 
   if (!['low', 'recovering'].includes(resonanceCheckPayload.state.state)) {
-    throw new Error(`Resonance did not enter low/recovering state as expected: ${resonanceCheckPayload.state.state}`);
+    throw new Error(
+      `Resonance did not enter low/recovering state as expected: ${resonanceCheckPayload.state.state}`
+    );
   }
 
   if (!resonanceCheckPayload.state.pausedUntil) {
@@ -353,154 +520,164 @@ async function main() {
   console.log('Rishi state snapshot:');
   console.log(JSON.stringify(rishiPayload, null, 2));
 
-  if (!rishiPayload.informationSources.includes('validation failure incident log')) {
-    throw new Error('Rishi state is missing validation failure incident log after resonance simulation');
+  if (
+    !rishiPayload.informationSources.includes('validation failure incident log')
+  ) {
+    throw new Error(
+      'Rishi state is missing validation failure incident log after resonance simulation'
+    );
   }
 
-  const addGoodTestResponse = await fetch(`${baseUrl}/api/tests/add`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      question: 'Как проверить корректность самообучения после серии ошибок?',
-      answer: 'intent analysis',
+  let addedGoodTestId = null;
+  let addedBadTestId = null;
+  const preservedTestSuite = await isolateSmokeSuiteState();
+
+  try {
+    const addGoodTestPayload = await addSuiteTestCase({
+      question: 'Как тебя зовут?',
+      answer: 'Меня зовут Атман',
       taskId: 'analysis',
       providerId: 'openai-agents',
       matchStrategy: 'includes',
-    }),
-  });
+    });
+    addedGoodTestId = addGoodTestPayload.testCase.id;
 
-  if (!addGoodTestResponse.ok) {
-    throw new Error(`Test add endpoint returned ${addGoodTestResponse.status} for good test`);
-  }
-
-  const addGoodTestPayload = await addGoodTestResponse.json();
-
-  const addBadTestResponse = await fetch(`${baseUrl}/api/tests/add`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+    const addBadTestPayload = await addSuiteTestCase({
       question: 'После rollback исправь деградацию trace sentinel.',
       answer: 'совершенно неверный эталон',
       taskId: 'repair',
       providerId: 'openai-agents',
       matchStrategy: 'includes',
-    }),
-  });
+    });
+    addedBadTestId = addBadTestPayload.testCase.id;
 
-  if (!addBadTestResponse.ok) {
-    throw new Error(`Test add endpoint returned ${addBadTestResponse.status} for bad test`);
+    const testRunResponse = await fetch(`${baseUrl}/api/tests/run`, {
+      method: 'POST',
+    });
+
+    if (!testRunResponse.ok) {
+      throw new Error(`Test run endpoint returned ${testRunResponse.status}`);
+    }
+
+    const testRunPayload = await testRunResponse.json();
+    console.log('Test suite run result:');
+    console.log(JSON.stringify(testRunPayload, null, 2));
+
+    if (testRunPayload.run.score >= 0.7) {
+      throw new Error(
+        'Test suite unexpectedly stayed above the blocking threshold with a bad test present'
+      );
+    }
+
+    const blockedStateResponse = await fetch(`${baseUrl}/api/learning/state`);
+
+    if (!blockedStateResponse.ok) {
+      throw new Error(
+        `Learning state after test block returned ${blockedStateResponse.status}`
+      );
+    }
+
+    const blockedStatePayload = await blockedStateResponse.json();
+
+    if (
+      !blockedStatePayload.stats.testSuiteBlocked ||
+      !blockedStatePayload.stats.learningBlocked
+    ) {
+      throw new Error(
+        'Test suite did not block learning after falling below the threshold'
+      );
+    }
+
+    const removeBadTestResponse = await fetch(`${baseUrl}/api/tests/remove`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        id: addedBadTestId,
+      }),
+    });
+
+    if (!removeBadTestResponse.ok) {
+      throw new Error(
+        `Test remove endpoint returned ${removeBadTestResponse.status}`
+      );
+    }
+
+    addedBadTestId = null;
+
+    const secondTestRunResponse = await fetch(`${baseUrl}/api/tests/run`, {
+      method: 'POST',
+    });
+
+    if (!secondTestRunResponse.ok) {
+      throw new Error(
+        `Second test run endpoint returned ${secondTestRunResponse.status}`
+      );
+    }
+
+    const secondTestRunPayload = await secondTestRunResponse.json();
+
+    if (secondTestRunPayload.run.score < 0.7) {
+      throw new Error('Test suite did not recover after removing the bad test');
+    }
+
+    const finalStateResponse = await fetch(`${baseUrl}/api/learning/state`);
+
+    if (!finalStateResponse.ok) {
+      throw new Error(
+        `Final learning state endpoint returned ${finalStateResponse.status}`
+      );
+    }
+
+    const finalStatePayload = await finalStateResponse.json();
+
+    if (finalStatePayload.stats.testSuiteBlocked) {
+      throw new Error('Test suite remained blocked after the suite recovered');
+    }
+  } finally {
+    await cleanupSmokeTestCase(addedBadTestId);
+    await cleanupSmokeTestCase(addedGoodTestId);
+    await restoreSmokeSuiteState(preservedTestSuite);
   }
 
-  const addBadTestPayload = await addBadTestResponse.json();
-
-  const testRunResponse = await fetch(`${baseUrl}/api/tests/run`, {
-    method: 'POST',
-  });
-
-  if (!testRunResponse.ok) {
-    throw new Error(`Test run endpoint returned ${testRunResponse.status}`);
-  }
-
-  const testRunPayload = await testRunResponse.json();
-  console.log('Test suite run result:');
-  console.log(JSON.stringify(testRunPayload, null, 2));
-
-  if (testRunPayload.run.score >= 0.7) {
-    throw new Error('Test suite unexpectedly stayed above the blocking threshold with a bad test present');
-  }
-
-  const blockedStateResponse = await fetch(`${baseUrl}/api/learning/state`);
-
-  if (!blockedStateResponse.ok) {
-    throw new Error(`Learning state after test block returned ${blockedStateResponse.status}`);
-  }
-
-  const blockedStatePayload = await blockedStateResponse.json();
-
-  if (!blockedStatePayload.stats.testSuiteBlocked || !blockedStatePayload.stats.learningBlocked) {
-    throw new Error('Test suite did not block learning after falling below the threshold');
-  }
-
-  const removeBadTestResponse = await fetch(`${baseUrl}/api/tests/remove`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      id: addBadTestPayload.testCase.id,
-    }),
-  });
-
-  if (!removeBadTestResponse.ok) {
-    throw new Error(`Test remove endpoint returned ${removeBadTestResponse.status}`);
-  }
-
-  const secondTestRunResponse = await fetch(`${baseUrl}/api/tests/run`, {
-    method: 'POST',
-  });
-
-  if (!secondTestRunResponse.ok) {
-    throw new Error(`Second test run endpoint returned ${secondTestRunResponse.status}`);
-  }
-
-  const secondTestRunPayload = await secondTestRunResponse.json();
-
-  if (secondTestRunPayload.run.score < 0.7) {
-    throw new Error('Test suite did not recover after removing the bad test');
-  }
-
-  const finalStateResponse = await fetch(`${baseUrl}/api/learning/state`);
-
-  if (!finalStateResponse.ok) {
-    throw new Error(`Final learning state endpoint returned ${finalStateResponse.status}`);
-  }
-
-  const finalStatePayload = await finalStateResponse.json();
-
-  if (finalStatePayload.stats.testSuiteBlocked) {
-    throw new Error('Test suite remained blocked after the suite recovered');
-  }
-
-  const cleanupTestResponse = await fetch(`${baseUrl}/api/tests/remove`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      id: addGoodTestPayload.testCase.id,
-    }),
-  });
-
-  if (!cleanupTestResponse.ok) {
-    throw new Error(`Cleanup test remove endpoint returned ${cleanupTestResponse.status}`);
-  }
-
-  const inspectorCheckpointResponse = await fetch(`${baseUrl}/api/inspector/checkpoint`, {
-    method: 'POST',
-  });
+  const inspectorCheckpointResponse = await fetch(
+    `${baseUrl}/api/inspector/checkpoint`,
+    {
+      method: 'POST',
+    }
+  );
 
   if (!inspectorCheckpointResponse.ok) {
-    throw new Error(`Inspector checkpoint endpoint returned ${inspectorCheckpointResponse.status}`);
+    throw new Error(
+      `Inspector checkpoint endpoint returned ${inspectorCheckpointResponse.status}`
+    );
   }
 
   const inspectorCheckpointPayload = await inspectorCheckpointResponse.json();
 
-  const inspectorStatusResponse = await fetch(`${baseUrl}/api/inspector/status`);
+  const inspectorStatusResponse = await fetch(
+    `${baseUrl}/api/inspector/status`
+  );
 
   if (!inspectorStatusResponse.ok) {
-    throw new Error(`Inspector status endpoint returned ${inspectorStatusResponse.status}`);
+    throw new Error(
+      `Inspector status endpoint returned ${inspectorStatusResponse.status}`
+    );
   }
 
   const inspectorStatusPayload = await inspectorStatusResponse.json();
   console.log('Inspector status snapshot:');
   console.log(JSON.stringify(inspectorStatusPayload, null, 2));
 
-  if (!inspectorStatusPayload.checkpoints.some((checkpoint) => checkpoint.id === inspectorCheckpointPayload.checkpoint.id)) {
-    throw new Error('Inspector status did not expose the new manual checkpoint');
+  if (
+    !inspectorStatusPayload.checkpoints.some(
+      (checkpoint) => checkpoint.id === inspectorCheckpointPayload.checkpoint.id
+    )
+  ) {
+    throw new Error(
+      'Inspector status did not expose the new manual checkpoint'
+    );
   }
 
   const manualPauseResponse = await fetch(`${baseUrl}/api/inspector/learning`, {
@@ -512,18 +689,25 @@ async function main() {
   });
 
   if (!manualPauseResponse.ok) {
-    throw new Error(`Inspector learning pause endpoint returned ${manualPauseResponse.status}`);
+    throw new Error(
+      `Inspector learning pause endpoint returned ${manualPauseResponse.status}`
+    );
   }
 
   const pausedStateResponse = await fetch(`${baseUrl}/api/learning/state`);
 
   if (!pausedStateResponse.ok) {
-    throw new Error(`Learning state after manual pause returned ${pausedStateResponse.status}`);
+    throw new Error(
+      `Learning state after manual pause returned ${pausedStateResponse.status}`
+    );
   }
 
   const pausedStatePayload = await pausedStateResponse.json();
 
-  if (!pausedStatePayload.stats.manualLearningPaused || !pausedStatePayload.stats.learningBlocked) {
+  if (
+    !pausedStatePayload.stats.manualLearningPaused ||
+    !pausedStatePayload.stats.learningBlocked
+  ) {
     throw new Error('Inspector manual pause did not block learning');
   }
 
@@ -542,69 +726,105 @@ async function main() {
   });
 
   if (!addPendingFeedbackResponse.ok) {
-    throw new Error(`Feedback endpoint for pending gradient returned ${addPendingFeedbackResponse.status}`);
+    throw new Error(
+      `Feedback endpoint for pending gradient returned ${addPendingFeedbackResponse.status}`
+    );
   }
 
-  const clearGradientsResponse = await fetch(`${baseUrl}/api/inspector/gradients/clear`, {
-    method: 'POST',
-  });
+  const clearGradientsResponse = await fetch(
+    `${baseUrl}/api/inspector/gradients/clear`,
+    {
+      method: 'POST',
+    }
+  );
 
   if (!clearGradientsResponse.ok) {
-    throw new Error(`Inspector clear gradients endpoint returned ${clearGradientsResponse.status}`);
+    throw new Error(
+      `Inspector clear gradients endpoint returned ${clearGradientsResponse.status}`
+    );
   }
 
   const clearGradientsPayload = await clearGradientsResponse.json();
 
   if (clearGradientsPayload.pendingAfter !== 0) {
-    throw new Error('Inspector clear gradients did not remove all pending gradients');
+    throw new Error(
+      'Inspector clear gradients did not remove all pending gradients'
+    );
   }
 
-  const resonanceConfigResponse = await fetch(`${baseUrl}/api/inspector/resonance/config`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ low: 0.25, recovery: 0.65 }),
-  });
+  const resonanceConfigResponse = await fetch(
+    `${baseUrl}/api/inspector/resonance/config`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ low: 0.25, recovery: 0.65 }),
+    }
+  );
 
   if (!resonanceConfigResponse.ok) {
-    throw new Error(`Inspector resonance config endpoint returned ${resonanceConfigResponse.status}`);
+    throw new Error(
+      `Inspector resonance config endpoint returned ${resonanceConfigResponse.status}`
+    );
   }
 
   const resonanceConfigPayload = await resonanceConfigResponse.json();
 
-  if (resonanceConfigPayload.low !== 0.25 || resonanceConfigPayload.recovery !== 0.65) {
-    throw new Error('Inspector resonance config did not persist new thresholds');
+  if (
+    resonanceConfigPayload.low !== 0.25 ||
+    resonanceConfigPayload.recovery !== 0.65
+  ) {
+    throw new Error(
+      'Inspector resonance config did not persist new thresholds'
+    );
   }
 
-  const refreshedResonanceStateResponse = await fetch(`${baseUrl}/api/resonance/state`);
+  const refreshedResonanceStateResponse = await fetch(
+    `${baseUrl}/api/resonance/state`
+  );
 
   if (!refreshedResonanceStateResponse.ok) {
-    throw new Error(`Resonance state after config returned ${refreshedResonanceStateResponse.status}`);
+    throw new Error(
+      `Resonance state after config returned ${refreshedResonanceStateResponse.status}`
+    );
   }
 
-  const refreshedResonanceStatePayload = await refreshedResonanceStateResponse.json();
+  const refreshedResonanceStatePayload =
+    await refreshedResonanceStateResponse.json();
 
-  if (refreshedResonanceStatePayload.thresholds.low !== 0.25 || refreshedResonanceStatePayload.thresholds.recovery !== 0.65) {
+  if (
+    refreshedResonanceStatePayload.thresholds.low !== 0.25 ||
+    refreshedResonanceStatePayload.thresholds.recovery !== 0.65
+  ) {
     throw new Error('Resonance state did not expose updated thresholds');
   }
 
-  const testConfigResponse = await fetch(`${baseUrl}/api/inspector/test-suite/config`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ threshold: 0.8 }),
-  });
+  const testConfigResponse = await fetch(
+    `${baseUrl}/api/inspector/test-suite/config`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ threshold: 0.8 }),
+    }
+  );
 
   if (!testConfigResponse.ok) {
-    throw new Error(`Inspector test suite config endpoint returned ${testConfigResponse.status}`);
+    throw new Error(
+      `Inspector test suite config endpoint returned ${testConfigResponse.status}`
+    );
   }
 
-  const testStateAfterConfigResponse = await fetch(`${baseUrl}/api/tests/state`);
+  const testStateAfterConfigResponse = await fetch(
+    `${baseUrl}/api/tests/state`
+  );
 
   if (!testStateAfterConfigResponse.ok) {
-    throw new Error(`Test state after config returned ${testStateAfterConfigResponse.status}`);
+    throw new Error(
+      `Test state after config returned ${testStateAfterConfigResponse.status}`
+    );
   }
 
   const testStateAfterConfigPayload = await testStateAfterConfigResponse.json();
@@ -613,16 +833,21 @@ async function main() {
     throw new Error('Test suite state did not expose updated threshold');
   }
 
-  const resumeLearningResponse = await fetch(`${baseUrl}/api/inspector/learning`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ enabled: true }),
-  });
+  const resumeLearningResponse = await fetch(
+    `${baseUrl}/api/inspector/learning`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ enabled: true }),
+    }
+  );
 
   if (!resumeLearningResponse.ok) {
-    throw new Error(`Inspector learning resume endpoint returned ${resumeLearningResponse.status}`);
+    throw new Error(
+      `Inspector learning resume endpoint returned ${resumeLearningResponse.status}`
+    );
   }
 
   const rollbackResponse = await fetch(`${baseUrl}/api/inspector/rollback`, {
@@ -630,61 +855,90 @@ async function main() {
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ checkpointId: inspectorCheckpointPayload.checkpoint.id }),
+    body: JSON.stringify({
+      checkpointId: inspectorCheckpointPayload.checkpoint.id,
+    }),
   });
 
   if (!rollbackResponse.ok) {
-    throw new Error(`Inspector rollback endpoint returned ${rollbackResponse.status}`);
+    throw new Error(
+      `Inspector rollback endpoint returned ${rollbackResponse.status}`
+    );
   }
 
-  const inspectorMetricsResponse = await fetch(`${baseUrl}/api/inspector/metrics`);
+  const inspectorMetricsResponse = await fetch(
+    `${baseUrl}/api/inspector/metrics`
+  );
 
   if (!inspectorMetricsResponse.ok) {
-    throw new Error(`Inspector metrics endpoint returned ${inspectorMetricsResponse.status}`);
+    throw new Error(
+      `Inspector metrics endpoint returned ${inspectorMetricsResponse.status}`
+    );
   }
 
-  const inspectorTargetsResponse = await fetch(`${baseUrl}/api/inspector/module-targets`);
+  const inspectorTargetsResponse = await fetch(
+    `${baseUrl}/api/inspector/module-targets`
+  );
 
   if (!inspectorTargetsResponse.ok) {
-    throw new Error(`Inspector module-targets endpoint returned ${inspectorTargetsResponse.status}`);
+    throw new Error(
+      `Inspector module-targets endpoint returned ${inspectorTargetsResponse.status}`
+    );
   }
 
   const inspectorTargetsPayload = await inspectorTargetsResponse.json();
 
-  if (!Array.isArray(inspectorTargetsPayload.targets) || !inspectorTargetsPayload.targets.some((target) => target.id === 'mutation-sandbox')) {
-    throw new Error('Inspector module-targets endpoint did not expose the mutation sandbox target');
+  if (
+    !Array.isArray(inspectorTargetsPayload.targets) ||
+    !inspectorTargetsPayload.targets.some(
+      (target) => target.id === 'mutation-sandbox'
+    )
+  ) {
+    throw new Error(
+      'Inspector module-targets endpoint did not expose the mutation sandbox target'
+    );
   }
 
-  const patchForwardResponse = await fetch(`${baseUrl}/api/inspector/module-patch`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      target: 'mutation-sandbox',
-      findText: 'control-sandbox-v1',
-      replaceText: 'control-sandbox-v2',
-    }),
-  });
+  const patchForwardResponse = await fetch(
+    `${baseUrl}/api/inspector/module-patch`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        target: 'mutation-sandbox',
+        findText: 'control-sandbox-v1',
+        replaceText: 'control-sandbox-v2',
+      }),
+    }
+  );
 
   if (!patchForwardResponse.ok) {
-    throw new Error(`Inspector module-patch endpoint returned ${patchForwardResponse.status} on forward patch`);
+    throw new Error(
+      `Inspector module-patch endpoint returned ${patchForwardResponse.status} on forward patch`
+    );
   }
 
-  const patchBackwardResponse = await fetch(`${baseUrl}/api/inspector/module-patch`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      target: 'mutation-sandbox',
-      findText: 'control-sandbox-v2',
-      replaceText: 'control-sandbox-v1',
-    }),
-  });
+  const patchBackwardResponse = await fetch(
+    `${baseUrl}/api/inspector/module-patch`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        target: 'mutation-sandbox',
+        findText: 'control-sandbox-v2',
+        replaceText: 'control-sandbox-v1',
+      }),
+    }
+  );
 
   if (!patchBackwardResponse.ok) {
-    throw new Error(`Inspector module-patch endpoint returned ${patchBackwardResponse.status} on restore patch`);
+    throw new Error(
+      `Inspector module-patch endpoint returned ${patchBackwardResponse.status} on restore patch`
+    );
   }
 
   const compileResponse = await fetch(`${baseUrl}/api/inspector/compile`, {
@@ -692,15 +946,22 @@ async function main() {
   });
 
   if (!compileResponse.ok) {
-    throw new Error(`Inspector compile endpoint returned ${compileResponse.status}`);
+    throw new Error(
+      `Inspector compile endpoint returned ${compileResponse.status}`
+    );
   }
 
-  const interestsMigrationResponse = await fetch(`${baseUrl}/api/interests/migrate`, {
-    method: 'POST',
-  });
+  const interestsMigrationResponse = await fetch(
+    `${baseUrl}/api/interests/migrate`,
+    {
+      method: 'POST',
+    }
+  );
 
   if (!interestsMigrationResponse.ok) {
-    throw new Error(`Interests migrate endpoint returned ${interestsMigrationResponse.status}`);
+    throw new Error(
+      `Interests migrate endpoint returned ${interestsMigrationResponse.status}`
+    );
   }
 
   const inspectorMetricsPayload = await inspectorMetricsResponse.json();
@@ -711,10 +972,14 @@ async function main() {
     throw new Error('Inspector metrics did not record control-plane actions');
   }
 
-  const netSurferStatusResponse = await fetch(`${baseUrl}/api/netsurfer/status`);
+  const netSurferStatusResponse = await fetch(
+    `${baseUrl}/api/netsurfer/status`
+  );
 
   if (!netSurferStatusResponse.ok) {
-    throw new Error(`NetSurfer status endpoint returned ${netSurferStatusResponse.status}`);
+    throw new Error(
+      `NetSurfer status endpoint returned ${netSurferStatusResponse.status}`
+    );
   }
 
   const netSurferStatusPayload = await netSurferStatusResponse.json();
@@ -740,8 +1005,14 @@ async function main() {
   console.log('Atman chat snapshot:');
   console.log(JSON.stringify(atmanChatPayload, null, 2));
 
-  if (!atmanChatPayload.report || typeof atmanChatPayload.response !== 'string' || atmanChatPayload.response.length === 0) {
-    throw new Error('Atman chat endpoint returned an incomplete dialogue payload');
+  if (
+    !atmanChatPayload.report ||
+    typeof atmanChatPayload.response !== 'string' ||
+    atmanChatPayload.response.length === 0
+  ) {
+    throw new Error(
+      'Atman chat endpoint returned an incomplete dialogue payload'
+    );
   }
 
   const atmanStreamResponse = await fetch(`${baseUrl}/api/atman/chat/stream`, {
@@ -756,7 +1027,9 @@ async function main() {
   });
 
   if (!atmanStreamResponse.ok) {
-    throw new Error(`Atman stream endpoint returned ${atmanStreamResponse.status}`);
+    throw new Error(
+      `Atman stream endpoint returned ${atmanStreamResponse.status}`
+    );
   }
 
   const atmanStreamPayload = await atmanStreamResponse.text();
@@ -772,13 +1045,16 @@ async function main() {
     },
     body: JSON.stringify({
       user: 'Что такое яблоко?',
-      assistant: 'Яблоко это фрукт. Оно может быть красным, жёлтым или зелёным.',
+      assistant:
+        'Яблоко это фрукт. Оно может быть красным, жёлтым или зелёным.',
       tags: ['smoke-train'],
     }),
   });
 
   if (!atmanTrainResponse.ok) {
-    throw new Error(`Atman train endpoint returned ${atmanTrainResponse.status}`);
+    throw new Error(
+      `Atman train endpoint returned ${atmanTrainResponse.status}`
+    );
   }
 
   const atmanSeedResponse = await fetch(`${baseUrl}/api/atman/seed`, {
@@ -799,12 +1075,17 @@ async function main() {
   const atmanExamplesResponse = await fetch(`${baseUrl}/api/atman/examples`);
 
   if (!atmanExamplesResponse.ok) {
-    throw new Error(`Atman examples endpoint returned ${atmanExamplesResponse.status}`);
+    throw new Error(
+      `Atman examples endpoint returned ${atmanExamplesResponse.status}`
+    );
   }
 
   const atmanExamplesPayload = await atmanExamplesResponse.json();
 
-  if (!Array.isArray(atmanExamplesPayload.examples) || atmanExamplesPayload.examples.length === 0) {
+  if (
+    !Array.isArray(atmanExamplesPayload.examples) ||
+    atmanExamplesPayload.examples.length === 0
+  ) {
     throw new Error('Atman examples endpoint did not return stored examples');
   }
 
@@ -816,95 +1097,152 @@ async function main() {
 
   const atmanLogsPayload = await atmanLogsResponse.json();
 
-  if (!Array.isArray(atmanLogsPayload.logs) || atmanLogsPayload.logs.length === 0) {
-    throw new Error('Atman logs endpoint did not return dialogue/training events');
+  if (
+    !Array.isArray(atmanLogsPayload.logs) ||
+    atmanLogsPayload.logs.length === 0
+  ) {
+    throw new Error(
+      'Atman logs endpoint did not return dialogue/training events'
+    );
   }
 
-  const interestsAdvanceResponse = await fetch(`${baseUrl}/api/interests/explore`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      message: 'Изучи в интернете животных и составь своё мнение',
-    }),
-  });
+  const interestsAdvanceResponse = await fetch(
+    `${baseUrl}/api/interests/explore`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message: 'Изучи в интернете животных и составь своё мнение',
+      }),
+    }
+  );
 
   if (!interestsAdvanceResponse.ok) {
-    throw new Error(`Interests explore endpoint returned ${interestsAdvanceResponse.status}`);
+    throw new Error(
+      `Interests explore endpoint returned ${interestsAdvanceResponse.status}`
+    );
   }
 
-  const interestsStatusResponse = await fetch(`${baseUrl}/api/interests/status`);
+  const interestsStatusResponse = await fetch(
+    `${baseUrl}/api/interests/status`
+  );
 
   if (!interestsStatusResponse.ok) {
-    throw new Error(`Interests status endpoint returned ${interestsStatusResponse.status}`);
+    throw new Error(
+      `Interests status endpoint returned ${interestsStatusResponse.status}`
+    );
   }
 
   const interestsStatusPayload = await interestsStatusResponse.json();
 
-  if (!Array.isArray(interestsStatusPayload.topTopics) || interestsStatusPayload.topTopics.length === 0) {
-    throw new Error('Interests status endpoint did not return monitored topics');
+  if (
+    !Array.isArray(interestsStatusPayload.topTopics) ||
+    interestsStatusPayload.topTopics.length === 0
+  ) {
+    throw new Error(
+      'Interests status endpoint did not return monitored topics'
+    );
   }
 
-  if (!interestsStatusPayload.automation || typeof interestsStatusPayload.automation.enabled !== 'boolean') {
-    throw new Error('Interests status endpoint did not expose automation state');
+  if (
+    !interestsStatusPayload.automation ||
+    typeof interestsStatusPayload.automation.enabled !== 'boolean'
+  ) {
+    throw new Error(
+      'Interests status endpoint did not expose automation state'
+    );
   }
 
   if (!Array.isArray(interestsStatusPayload.topicInsights)) {
     throw new Error('Interests status endpoint did not expose topic insights');
   }
 
-  if (!Array.isArray(interestsStatusPayload.topicHistory) || interestsStatusPayload.topicHistory.length === 0) {
-    throw new Error('Interests status endpoint did not expose per-topic history');
+  if (
+    !Array.isArray(interestsStatusPayload.topicHistory) ||
+    interestsStatusPayload.topicHistory.length === 0
+  ) {
+    throw new Error(
+      'Interests status endpoint did not expose per-topic history'
+    );
   }
 
   const interestsLogsResponse = await fetch(`${baseUrl}/api/interests/logs`);
 
   if (!interestsLogsResponse.ok) {
-    throw new Error(`Interests logs endpoint returned ${interestsLogsResponse.status}`);
+    throw new Error(
+      `Interests logs endpoint returned ${interestsLogsResponse.status}`
+    );
   }
 
   const interestsLogsPayload = await interestsLogsResponse.json();
 
-  if (!Array.isArray(interestsLogsPayload.logs) || interestsLogsPayload.logs.length === 0) {
+  if (
+    !Array.isArray(interestsLogsPayload.logs) ||
+    interestsLogsPayload.logs.length === 0
+  ) {
     throw new Error('Interests logs endpoint did not record monitoring events');
   }
 
-  const interestsAutomationResponse = await fetch(`${baseUrl}/api/interests/automation`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      enabled: true,
-      runNow: true,
-      topic: 'океан',
-    }),
-  });
+  const interestsAutomationResponse = await fetch(
+    `${baseUrl}/api/interests/automation`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        enabled: true,
+        runNow: true,
+        topic: 'океан',
+      }),
+    }
+  );
 
   if (!interestsAutomationResponse.ok) {
-    throw new Error(`Interests automation endpoint returned ${interestsAutomationResponse.status}`);
+    throw new Error(
+      `Interests automation endpoint returned ${interestsAutomationResponse.status}`
+    );
   }
 
   const interestsAutomationPayload = await interestsAutomationResponse.json();
 
-  if (!interestsAutomationPayload.automation || interestsAutomationPayload.runResult?.skipped) {
-    throw new Error('Interests automation endpoint did not run the scheduled study path');
+  if (
+    !interestsAutomationPayload.automation ||
+    interestsAutomationPayload.runResult?.skipped
+  ) {
+    throw new Error(
+      'Interests automation endpoint did not run the scheduled study path'
+    );
   }
 
-  const refreshedInterestsStatusResponse = await fetch(`${baseUrl}/api/interests/status`);
+  const refreshedInterestsStatusResponse = await fetch(
+    `${baseUrl}/api/interests/status`
+  );
 
   if (!refreshedInterestsStatusResponse.ok) {
-    throw new Error(`Refreshed interests status endpoint returned ${refreshedInterestsStatusResponse.status}`);
+    throw new Error(
+      `Refreshed interests status endpoint returned ${refreshedInterestsStatusResponse.status}`
+    );
   }
 
-  const refreshedInterestsStatusPayload = await refreshedInterestsStatusResponse.json();
+  const refreshedInterestsStatusPayload =
+    await refreshedInterestsStatusResponse.json();
 
-  if (!Array.isArray(refreshedInterestsStatusPayload.topicInsights) || refreshedInterestsStatusPayload.topicInsights.length === 0) {
-    throw new Error('Interests automation did not produce source-backed topic insights');
+  if (
+    !Array.isArray(refreshedInterestsStatusPayload.topicInsights) ||
+    refreshedInterestsStatusPayload.topicInsights.length === 0
+  ) {
+    throw new Error(
+      'Interests automation did not produce source-backed topic insights'
+    );
   }
 
-  if (!Array.isArray(refreshedInterestsStatusPayload.topicHistory) || refreshedInterestsStatusPayload.topicHistory.length === 0) {
+  if (
+    !Array.isArray(refreshedInterestsStatusPayload.topicHistory) ||
+    refreshedInterestsStatusPayload.topicHistory.length === 0
+  ) {
     throw new Error('Interests automation did not preserve per-topic history');
   }
 
@@ -919,7 +1257,9 @@ async function main() {
   });
 
   if (!bridgeStartResponse.ok) {
-    throw new Error(`Bridge start endpoint returned ${bridgeStartResponse.status}`);
+    throw new Error(
+      `Bridge start endpoint returned ${bridgeStartResponse.status}`
+    );
   }
 
   const bridgeMessageResponse = await fetch(`${baseUrl}/api/bridge/message`, {
@@ -934,49 +1274,74 @@ async function main() {
   });
 
   if (!bridgeMessageResponse.ok) {
-    throw new Error(`Bridge message endpoint returned ${bridgeMessageResponse.status}`);
+    throw new Error(
+      `Bridge message endpoint returned ${bridgeMessageResponse.status}`
+    );
   }
 
   const bridgeMessagePayload = await bridgeMessageResponse.json();
 
-  if (typeof bridgeMessagePayload.reply !== 'string' || bridgeMessagePayload.reply.length === 0) {
+  if (
+    typeof bridgeMessagePayload.reply !== 'string' ||
+    bridgeMessagePayload.reply.length === 0
+  ) {
     throw new Error('Bridge message endpoint did not return a child reply');
   }
 
   const bridgeStatusResponse = await fetch(`${baseUrl}/api/bridge/status`);
 
   if (!bridgeStatusResponse.ok) {
-    throw new Error(`Bridge status endpoint returned ${bridgeStatusResponse.status}`);
+    throw new Error(
+      `Bridge status endpoint returned ${bridgeStatusResponse.status}`
+    );
   }
 
   const bridgeLogsResponse = await fetch(`${baseUrl}/api/bridge/logs`);
 
   if (!bridgeLogsResponse.ok) {
-    throw new Error(`Bridge logs endpoint returned ${bridgeLogsResponse.status}`);
+    throw new Error(
+      `Bridge logs endpoint returned ${bridgeLogsResponse.status}`
+    );
   }
 
   const bridgeLogsPayload = await bridgeLogsResponse.json();
 
-  if (!Array.isArray(bridgeLogsPayload.logs) || bridgeLogsPayload.logs.length === 0) {
-    throw new Error('Bridge logs endpoint did not record the simulated external exchange');
+  if (
+    !Array.isArray(bridgeLogsPayload.logs) ||
+    bridgeLogsPayload.logs.length === 0
+  ) {
+    throw new Error(
+      'Bridge logs endpoint did not record the simulated external exchange'
+    );
   }
 
-  const atmanHistoryResponse = await fetch(`${baseUrl}/api/atman/history?userId=smoke-user`);
+  const atmanHistoryResponse = await fetch(
+    `${baseUrl}/api/atman/history?userId=smoke-user`
+  );
 
   if (!atmanHistoryResponse.ok) {
-    throw new Error(`Atman history endpoint returned ${atmanHistoryResponse.status}`);
+    throw new Error(
+      `Atman history endpoint returned ${atmanHistoryResponse.status}`
+    );
   }
 
   const atmanHistoryPayload = await atmanHistoryResponse.json();
 
-  if (!Array.isArray(atmanHistoryPayload.history) || atmanHistoryPayload.history.length === 0) {
-    throw new Error('Atman history endpoint did not persist the direct chat dialogue');
+  if (
+    !Array.isArray(atmanHistoryPayload.history) ||
+    atmanHistoryPayload.history.length === 0
+  ) {
+    throw new Error(
+      'Atman history endpoint did not persist the direct chat dialogue'
+    );
   }
 
   const atmanStatusResponse = await fetch(`${baseUrl}/api/atman/status`);
 
   if (!atmanStatusResponse.ok) {
-    throw new Error(`Atman status endpoint returned ${atmanStatusResponse.status}`);
+    throw new Error(
+      `Atman status endpoint returned ${atmanStatusResponse.status}`
+    );
   }
 
   const atmanStatusPayload = await atmanStatusResponse.json();
@@ -1004,7 +1369,9 @@ async function main() {
   const adminHtml = await adminHtmlResponse.text();
 
   if (!adminHtml.includes('Администрирование системы')) {
-    throw new Error('Admin HTML did not expose the expected control-plane shell');
+    throw new Error(
+      'Admin HTML did not expose the expected control-plane shell'
+    );
   }
 }
 

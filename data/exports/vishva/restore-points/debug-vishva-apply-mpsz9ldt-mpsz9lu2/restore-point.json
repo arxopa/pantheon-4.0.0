@@ -1,0 +1,12 @@
+{
+  "proposalId": "debug-vishva-apply-mpsz9ldt",
+  "createdAt": "2026-05-30T23:24:16.202Z",
+  "restoreDir": "data/exports/vishva/restore-points/debug-vishva-apply-mpsz9ldt-mpsz9lu2",
+  "files": [
+    {
+      "path": "data/exports/vishva/debug-safe-apply-mpsz9ldt.md",
+      "existed": false,
+      "backupPath": null
+    }
+  ]
+}

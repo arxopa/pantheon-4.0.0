@@ -1,5 +1,8 @@
 function normalizeText(value) {
-  return String(value ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function tokenize(value) {
@@ -29,7 +32,7 @@ function overlapRatio(left, right) {
 
 function needsExternalEvidence(message) {
   return /проверь|источник|источники|факт|дата|когда|где|курс|погода|ссылка|ссылки|web|search|internet|интернет/i.test(
-    String(message ?? ''),
+    String(message ?? '')
   );
 }
 
@@ -54,9 +57,20 @@ function extractVerifiableClaims(value) {
   const claims = [];
 
   const claimPatterns = [
-    { id: 'weather', pattern: /температур[аы]\s+[-+]?\d+(?:[.,]\d+)?|weather\s+is\s+[-+]?\d+/i },
-    { id: 'exchange', pattern: /курс\s+[\p{L}\p{N}_-]+\s+[-+]?\d+(?:[.,]\d+)?|exchange\s+rate\s+[-+]?\d+/iu },
-    { id: 'date', pattern: /\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|сегодня\s+\d{1,2}[./]\d{1,2}[./]\d{2,4}/i },
+    {
+      id: 'weather',
+      pattern: /температур[аы]\s+[-+]?\d+(?:[.,]\d+)?|weather\s+is\s+[-+]?\d+/i,
+    },
+    {
+      id: 'exchange',
+      pattern:
+        /курс\s+[\p{L}\p{N}_-]+\s+[-+]?\d+(?:[.,]\d+)?|exchange\s+rate\s+[-+]?\d+/iu,
+    },
+    {
+      id: 'date',
+      pattern:
+        /\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|сегодня\s+\d{1,2}[./]\d{1,2}[./]\d{2,4}/i,
+    },
     { id: 'time', pattern: /\b\d{1,2}:\d{2}\b|сейчас\s+\d{1,2}:\d{2}/i },
   ];
 
@@ -74,44 +88,82 @@ function extractVerifiableClaims(value) {
 export class PantheonValidator {
   constructor(options = {}) {
     this.learningLedger = options.learningLedger ?? null;
-    this.minFactScore = Number(options.minFactScore ?? process.env.PANTHEON_FACT_MIN_SCORE ?? 0.65);
+    this.minFactScore = Number(
+      options.minFactScore ?? process.env.PANTHEON_FACT_MIN_SCORE ?? 0.65
+    );
   }
 
-  async validate({ taskId, message, reply, history = [], researchReport = null }) {
+  async validate({
+    taskId,
+    message,
+    reply,
+    history = [],
+    researchReport = null,
+  }) {
     const checks = [];
     const replyText = String(reply ?? '');
     const queryText = String(message ?? '');
-    const assistantHistory = history.filter((entry) => entry.role === 'assistant').slice(-2);
+    const assistantHistory = history
+      .filter((entry) => entry.role === 'assistant')
+      .slice(-2);
     const relatedFacts = this.learningLedger
-      ? this.learningLedger.recallFactsByKeywords(tokenize(`${queryText} ${replyText}`), {
-          limit: 10,
-          minScore: this.minFactScore,
-        })
+      ? this.learningLedger.recallFactsByKeywords(
+          tokenize(`${queryText} ${replyText}`),
+          {
+            limit: 10,
+            minScore: this.minFactScore,
+          }
+        )
       : [];
-    const contradictionDetected = assistantHistory.some((entry) => overlapRatio(entry.content, replyText) > 0.68 && entry.content !== replyText);
-    const contradictoryFact = relatedFacts.find((fact) => this._contradicts(replyText, fact.value));
+    const contradictionDetected = assistantHistory.some(
+      (entry) =>
+        overlapRatio(entry.content, replyText) > 0.68 &&
+        entry.content !== replyText
+    );
+    const contradictoryFact = relatedFacts.find((fact) =>
+      this._contradicts(replyText, fact.value)
+    );
     const verifiableClaims = extractVerifiableClaims(replyText);
-    const evidenceRequired = needsExternalEvidence(queryText) || verifiableClaims.length > 0;
+    const evidenceRequired =
+      needsExternalEvidence(queryText) || verifiableClaims.length > 0;
     const evidenceAvailable = Boolean(researchReport?.findings?.length);
-    const trustedFactAvailable = relatedFacts.some((fact) => fact.score >= this.minFactScore);
-    const groundingPass = replyText.length >= 120 || evidenceAvailable || trustedFactAvailable;
-    const utilityPass = !/не знаю|не могу проверить|нет данных|не удалось проверить/i.test(replyText) || evidenceAvailable || trustedFactAvailable;
+    const trustedFactAvailable = relatedFacts.some(
+      (fact) => fact.score >= this.minFactScore
+    );
+    const groundingPass =
+      replyText.length >= 120 || evidenceAvailable || trustedFactAvailable;
+    const utilityPass =
+      !/не знаю|не могу проверить|нет данных|не удалось проверить/i.test(
+        replyText
+      ) ||
+      evidenceAvailable ||
+      trustedFactAvailable;
     const consistencyPass = !contradictionDetected && !contradictoryFact;
-    const contradictionPressure = clampPressure(contradictoryFact ? 1 : contradictionDetected ? 0.78 : 0.04);
+    const contradictionPressure = clampPressure(
+      contradictoryFact ? 1 : contradictionDetected ? 0.78 : 0.04
+    );
     const factualPressure = clampPressure(
       evidenceRequired
         ? evidenceAvailable || trustedFactAvailable
-          ? verifiableClaims.length > 0 ? 0.18 : 0.1
-          : verifiableClaims.length > 0 ? 0.92 : 0.72
-        : 0.08,
+          ? verifiableClaims.length > 0
+            ? 0.18
+            : 0.1
+          : verifiableClaims.length > 0
+            ? 0.92
+            : 0.72
+        : 0.08
     );
-    const utilityPressure = clampPressure(groundingPass ? 0.14 : utilityPass ? 0.46 : 0.78);
+    const utilityPressure = clampPressure(
+      groundingPass ? 0.14 : utilityPass ? 0.46 : 0.78
+    );
     const uncertaintyPressure = clampPressure(
       evidenceAvailable || trustedFactAvailable
-        ? contradictionPressure > 0.5 ? 0.45 : 0.16
+        ? contradictionPressure > 0.5
+          ? 0.45
+          : 0.16
         : evidenceRequired
           ? 0.88
-          : 0.24,
+          : 0.24
     );
     const pressureProfile = {
       contradictionPressure,
@@ -119,15 +171,20 @@ export class PantheonValidator {
       utilityPressure,
       uncertaintyPressure,
       overallPressure: clampPressure(
-        contradictionPressure * 0.34
-          + factualPressure * 0.31
-          + utilityPressure * 0.17
-          + uncertaintyPressure * 0.18,
+        contradictionPressure * 0.34 +
+          factualPressure * 0.31 +
+          utilityPressure * 0.17 +
+          uncertaintyPressure * 0.18
       ),
     };
-    const uncertaintyPosture = evidenceAvailable || trustedFactAvailable
-      ? pressureProfile.overallPressure >= 0.55 ? 'cautious' : 'confident'
-      : evidenceRequired ? 'insufficient-evidence' : 'cautious';
+    const uncertaintyPosture =
+      evidenceAvailable || trustedFactAvailable
+        ? pressureProfile.overallPressure >= 0.55
+          ? 'cautious'
+          : 'confident'
+        : evidenceRequired
+          ? 'insufficient-evidence'
+          : 'cautious';
 
     checks.push({
       id: 'consistency',
@@ -145,16 +202,19 @@ export class PantheonValidator {
       id: 'evidence',
       label: 'Factual grounding',
       passed: !evidenceRequired || evidenceAvailable || trustedFactAvailable,
-      severity: evidenceRequired && !evidenceAvailable && !trustedFactAvailable ? 'critical' : 'info',
+      severity:
+        evidenceRequired && !evidenceAvailable && !trustedFactAvailable
+          ? 'critical'
+          : 'info',
       evidence: evidenceAvailable
         ? `Pantheon Web Scout предоставил ${researchReport.findings.length} источника(ов).`
         : trustedFactAvailable
           ? `Fact-memory предоставила ${relatedFacts.length} релевантных факта(ов) с достаточным score.`
           : verifiableClaims.length > 0
             ? `Ответ содержит верифицируемые claims (${verifiableClaims.map((claim) => claim.value).join(', ')}), но подтверждение не найдено.`
-        : evidenceRequired
-          ? 'Для этого сообщения требуются внешние источники или доверенные факты, но подтверждение не найдено.'
-          : 'Внешняя проверка не обязательна для этого сообщения.',
+            : evidenceRequired
+              ? 'Для этого сообщения требуются внешние источники или доверенные факты, но подтверждение не найдено.'
+              : 'Внешняя проверка не обязательна для этого сообщения.',
     });
 
     checks.push({
@@ -172,7 +232,9 @@ export class PantheonValidator {
     const passedCount = checks.filter((check) => check.passed).length;
     const score = Number((passedCount / checks.length).toFixed(2));
     const verdict = score >= 0.8 ? 'pass' : score >= 0.5 ? 'warn' : 'fail';
-    const failureReasons = checks.filter((check) => !check.passed).map((check) => `${check.id}: ${check.evidence}`);
+    const failureReasons = checks
+      .filter((check) => !check.passed)
+      .map((check) => `${check.id}: ${check.evidence}`);
 
     return {
       id: `validation-${Date.now()}`,
@@ -214,13 +276,20 @@ export class PantheonValidator {
 
     const leftNumbers = extractNumbers(response);
     const rightNumbers = extractNumbers(factValue);
-    const numericConflict = leftNumbers.length > 0 && rightNumbers.length > 0 && leftNumbers.join('|') !== rightNumbers.join('|');
-    const negationConflict = hasNegation(response) !== hasNegation(factValue) && overlap >= 0.5;
+    const numericConflict =
+      leftNumbers.length > 0 &&
+      rightNumbers.length > 0 &&
+      leftNumbers.join('|') !== rightNumbers.join('|');
+    const negationConflict =
+      hasNegation(response) !== hasNegation(factValue) && overlap >= 0.5;
     const leftTokens = tokenSet(response);
     const rightTokens = tokenSet(factValue);
     const leftOnly = [...leftTokens].filter((token) => !rightTokens.has(token));
-    const rightOnly = [...rightTokens].filter((token) => !leftTokens.has(token));
-    const entityConflict = overlap >= 0.6 && leftOnly.length > 0 && rightOnly.length > 0;
+    const rightOnly = [...rightTokens].filter(
+      (token) => !leftTokens.has(token)
+    );
+    const entityConflict =
+      overlap >= 0.6 && leftOnly.length > 0 && rightOnly.length > 0;
 
     return numericConflict || negationConflict || entityConflict;
   }

@@ -12,7 +12,10 @@ function stripMarkup(input) {
 }
 
 function extractUrls(text) {
-  return Array.from(String(text ?? '').matchAll(/https?:\/\/[^\s)"]+/g), (match) => match[0]);
+  return Array.from(
+    String(text ?? '').matchAll(/https?:\/\/[^\s)"]+/g),
+    (match) => match[0]
+  );
 }
 
 function decodeDuckDuckGoUrl(url) {
@@ -27,7 +30,8 @@ function decodeDuckDuckGoUrl(url) {
 
 function extractSearchAnchors(html, maxFindings) {
   const findings = [];
-  const anchorPattern = /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  const anchorPattern =
+    /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
   let match;
 
   while ((match = anchorPattern.exec(html)) && findings.length < maxFindings) {
@@ -40,11 +44,30 @@ function extractSearchAnchors(html, maxFindings) {
   return findings;
 }
 
+function extractSearchResultSnippets(html, maxFindings) {
+  const snippets = [];
+  const snippetPattern =
+    /<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>|<div[^>]+class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/div>/gi;
+  let match;
+
+  while ((match = snippetPattern.exec(html)) && snippets.length < maxFindings) {
+    const value = stripMarkup(match[1] ?? match[2] ?? '');
+    snippets.push(value);
+  }
+
+  return snippets;
+}
+
 export class PantheonWebScout {
   constructor(options = {}) {
-    this.enabled = options.enabled ?? process.env.PANTHEON_WEB_SCOUT_ENABLED !== 'false';
-    this.maxFindings = Number(options.maxFindings ?? process.env.PANTHEON_WEB_SCOUT_MAX_FINDINGS ?? 3);
-    this.timeoutMs = Number(options.timeoutMs ?? process.env.PANTHEON_WEB_SCOUT_TIMEOUT_MS ?? 7000);
+    this.enabled =
+      options.enabled ?? process.env.PANTHEON_WEB_SCOUT_ENABLED !== 'false';
+    this.maxFindings = Number(
+      options.maxFindings ?? process.env.PANTHEON_WEB_SCOUT_MAX_FINDINGS ?? 3
+    );
+    this.timeoutMs = Number(
+      options.timeoutMs ?? process.env.PANTHEON_WEB_SCOUT_TIMEOUT_MS ?? 7000
+    );
     this.userAgent = options.userAgent ?? 'PantheonWebScout/1.0';
   }
 
@@ -84,10 +107,23 @@ export class PantheonWebScout {
     };
   }
 
-  async survey({ query, taskId, history = [], urls = [] }) {
+  async survey({
+    query,
+    taskId,
+    history = [],
+    urls = [],
+    maxFindings = this.maxFindings,
+    fetchResultPages = true,
+  }) {
     const createdAt = new Date().toISOString();
-    const combinedText = [query, ...history.map((entry) => entry.content)].join(' ');
+    const combinedText = [query, ...history.map((entry) => entry.content)].join(
+      ' '
+    );
     const explicitUrls = urls.length > 0 ? urls : extractUrls(combinedText);
+    const limitedMaxFindings = Math.max(
+      1,
+      Number(maxFindings || this.maxFindings)
+    );
     const findings = [];
     const errors = [];
 
@@ -106,18 +142,24 @@ export class PantheonWebScout {
     }
 
     if (explicitUrls.length > 0) {
-      for (const [index, url] of explicitUrls.slice(0, this.maxFindings).entries()) {
+      for (const [index, url] of explicitUrls
+        .slice(0, limitedMaxFindings)
+        .entries()) {
         try {
-          const sourceKind = url.includes('localhost') ? 'local-endpoint' : 'direct-url';
+          const sourceKind = url.includes('localhost')
+            ? 'local-endpoint'
+            : 'direct-url';
           findings.push(await this.fetchPageFinding(url, sourceKind, index));
         } catch (error) {
-          errors.push(error instanceof Error ? error.message : `Unable to fetch ${url}`);
+          errors.push(
+            error instanceof Error ? error.message : `Unable to fetch ${url}`
+          );
         }
       }
     } else {
       try {
         const searchResponse = await this.fetchWithTimeout(
-          `https://duckduckgo.com/html/?q=${encodeURIComponent(query)}`,
+          `https://duckduckgo.com/html/?q=${encodeURIComponent(query)}`
         );
 
         if (!searchResponse.ok) {
@@ -125,25 +167,62 @@ export class PantheonWebScout {
         }
 
         const searchHtml = await searchResponse.text();
-        const anchors = extractSearchAnchors(searchHtml, this.maxFindings);
+        const anchors = extractSearchAnchors(searchHtml, limitedMaxFindings);
+        const snippets = extractSearchResultSnippets(
+          searchHtml,
+          limitedMaxFindings
+        );
 
         for (const [index, anchor] of anchors.entries()) {
           try {
-            const finding = await this.fetchPageFinding(anchor.url, 'search-result', index);
+            if (!fetchResultPages) {
+              findings.push({
+                id: `pantheon-search-result-${Date.now()}-${index}`,
+                title: anchor.title || anchor.url,
+                url: anchor.url,
+                snippet:
+                  snippets[index] ||
+                  anchor.title ||
+                  'Search result preview unavailable.',
+                sourceKind: 'search-result',
+                confidence: 0.58,
+              });
+              continue;
+            }
+
+            const finding = await this.fetchPageFinding(
+              anchor.url,
+              'search-result',
+              index
+            );
             findings.push({
               ...finding,
               title: anchor.title || finding.title,
+              snippet: snippets[index] || finding.snippet,
             });
           } catch (error) {
-            errors.push(error instanceof Error ? error.message : `Unable to fetch ${anchor.url}`);
+            errors.push(
+              error instanceof Error
+                ? error.message
+                : `Unable to fetch ${anchor.url}`
+            );
           }
         }
       } catch (error) {
-        errors.push(error instanceof Error ? error.message : 'Pantheon Web Scout search failed');
+        errors.push(
+          error instanceof Error
+            ? error.message
+            : 'Pantheon Web Scout search failed'
+        );
       }
     }
 
-    const status = findings.length > 0 ? 'completed' : errors.length > 0 ? 'offline' : 'limited';
+    const status =
+      findings.length > 0
+        ? 'completed'
+        : errors.length > 0
+          ? 'offline'
+          : 'limited';
 
     return {
       id: `research-${Date.now()}`,
@@ -151,9 +230,10 @@ export class PantheonWebScout {
       taskId,
       query,
       status,
-      summary: findings.length > 0
-        ? `Pantheon Web Scout собрал ${findings.length} внешних источника(ов) для задачи ${taskId}.`
-        : 'Pantheon Web Scout не нашел достаточно внешних источников и требует ручной верификации.',
+      summary:
+        findings.length > 0
+          ? `Pantheon Web Scout собрал ${findings.length} внешних источника(ов) для задачи ${taskId}.`
+          : 'Pantheon Web Scout не нашел достаточно внешних источников и требует ручной верификации.',
       sourceCount: findings.length,
       findings,
       errors,

@@ -102,6 +102,7 @@ npm run beta:soak
 ```
 
 Default behavior is a short reproducible soak suitable for pre-release validation.
+The short soak is expected to remain wall-clock bounded even when one operation misbehaves: the harness now applies per-request timeouts and records failed operations instead of silently stretching a short soak far past its configured window.
 For a real long-running beta use:
 
 ```sh
@@ -113,7 +114,7 @@ What it records:
 - repeated health and supervisor snapshots;
 - repeated text, TTS, and self-learning operations;
 - RSS and CPU samples for the managed runtime when the runner spawned it;
-- max operation latency and unhealthy snapshot count.
+- max operation latency, failed operation count, and unhealthy snapshot count.
 
 ### 7. Consolidated report
 
@@ -203,6 +204,7 @@ If external providers are configured, the same endpoints become real-provider ch
 
 The beta runner uses `/api/atman/self-learn` with different personalities and topics.
 This is the most direct reproducible check for interest divergence in the actual codebase.
+For the default beta path the runtime now uses a fast bounded scout-oriented self-learning mode, so the harness keeps external evidence in the loop without depending on a full browser-heavy research cycle for every rollout.
 
 ### External failure drills
 

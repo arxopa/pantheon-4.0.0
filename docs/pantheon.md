@@ -6,7 +6,7 @@ Pantheon is a multi-surface AI runtime that combines a React control plane, a No
 
 Current local workspace path:
 
-- `/Users/ogr/Dots2`
+- `/Users/ogr/pantheon-4.0.0`
 
 Public repository:
 
@@ -47,6 +47,7 @@ Node.js ESM runtime and backend subsystem root.
 - `agent-runtime.mjs`: main HTTP runtime and composition root.
 - `core/`: runtime hardening and lower-level control utilities.
 - `dialog/`: Atman dialogue engine, personality manager, templates, history, and events.
+- `agents/`: specialist expert-agent modules with a shared base contract and registry.
 - `integrations/`: external bridge and bot integrations.
 - `interests/`: child-interest tracking and related state.
 - `linguistic/`: intent, tone, and linguistic routing helpers.
@@ -58,27 +59,47 @@ Node.js ESM runtime and backend subsystem root.
 - `training/`: curation, ingestion, export, registry, evaluation, and training preparation tools.
 - `validation/`: validator and truth/safety checks.
 
+Planned next backend additions for the Atman observation milestone:
+
+- `observation/`: local activity collection, consent policy, screen and audio observers, bounded context queue.
+- `analysis/`: intent inference, anomaly detection, multimodal fusion, and learning report generation.
+
 ### `docs/`
 
 Project operating notes, release notes, scenario docs, and transfer reports.
 
 Important files now include:
 
+- `release-notes-pantheon-1.4.0.md`
 - `release-notes-pantheon-1.0.md`
+- `release-notes-pantheon-1.3.0.md`
+- `release-notes-pantheon-1.2.0.md`
+- `release-notes-pantheon-1.1.0.md`
+- `release-notes-pantheon-1.1.0-rc1.md`
+- `magnus-evaluation-report-1.3.0.md`
 - `release-announcement-pantheon-1.0.md`
+- `specialist-agents-phase1.md`
+- `specialist-agents-phase2.md`
 - `gitpath.md`
 - `fordeepseek.md`
 - `lastchanges.md`
+- `copilot-atman-observation-backlog.md`
+- `deepseek-observation-docs-pr-package.md`
 - `deepseek-pantheon-report-2026-05-02.md`
 - beta, ethics, template, multimodal, and training documentation.
+
+Current 1.4.0 operator-facing additions include Magnus autonomous training, Magnus dataset export and cloud packaging, topic-driven `webresearcher` and `codereviewer` rituals, and a synchronized release package for the current bounded specialist-agent baseline.
 
 ### `.github/workflows/`
 
 Repository automation and governance rules.
 
-- `ci.yml`: format, typecheck, and production build validation.
+- `ci.yml`: formatter, typecheck, dependency-boundary, audit, quality coverage, and runtime coverage validation.
+- `nightly-beta.yml`: scheduled and manual beta regression workflow with artifact upload and automatic issue creation on failure.
 - `docs-sync.yml`: automatic normalization and push-back of markdown updates under `docs/` when the repository workflow is triggered from GitHub.
 - `deepseek-approval.yml`: pull-request gate that blocks non-doc changes unless the PR carries a `deepseek-approved` label.
+- `security-audit.yml`: scheduled dependency audit.
+- `autofix.yml`: formatter autofix on pull requests.
 
 ### `data/`
 
@@ -168,6 +189,10 @@ Higher-level analysis layer that computes gradients, interprets degradation sign
 - `npm run beta:admin`
 - `npm run beta:test`
 - `npm run beta:scenarios`
+- `npm run beta:load`
+- `npm run verify:quality`
+- `npm run quality:coverage`
+- `npm run coverage:runtime`
 - `npm run check`
 
 ### Main test files
@@ -177,7 +202,24 @@ Higher-level analysis layer that computes gradients, interprets degradation sign
 - `server/testing/personality-scenario-runner.mjs`
 - `server/testing/chaos-test.mjs`
 - `server/testing/load-test.mjs`
+- `server/testing/runtime-coverage-runner.mjs`
 - `server/testing/soak-test.mjs`
+
+Current specialist-agent runtime files:
+
+- `server/agents/agent-queue.mjs`
+- `server/agents/agent-router.mjs`
+- `server/agents/base-agent.mjs`
+- `server/agents/fem-worker.mjs`
+- `server/agents/mathanalysis-worker.mjs`
+- `server/agents/specialist-agent-registry.mjs`
+
+Current specialist-agent runtime behavior:
+
+- `mathanalysis.feaSolve` is executed through the shared sandbox manager as an isolated FEM child process;
+- auto-routing now combines personality-scoped heuristics with an optional planner layer and clarification fallback;
+- the specialist registry now includes `ethics-validator` and `scheduler-optimizer` in addition to the Phase 2 modules;
+- load validation now includes `agent-burst` for queue-driven parallel FEM jobs.
 
 ## Current Operator Model
 
@@ -192,6 +234,13 @@ The project is built around visibility into:
 - validation incidents;
 - branchable admin smoke flows.
 
+The next planned operator-facing extension is an explicitly consented observation layer for Atman.
+That milestone is intended to add local activity awareness, multimodal understanding, clarification questions, and structured learning reports before any generation-first multimodal training work starts.
+
+The current stabilization layer also adds a nightly regression loop, real runtime coverage, and release-candidate preparation around the already implemented observation, social, sandbox, and operator surfaces.
+
+That stabilization layer is now carried into the validated `1.2.0` release package, where specialist expert agents already have queue-backed math workers, personality auto-routing, and admin/operator visibility under `server/agents/`.
+
 This design is visible both in the React control plane and in `static/admin.html`.
 
 ## Report Files For DeepSeek
@@ -201,6 +250,11 @@ The current report package for DeepSeek is:
 - `docs/fordeepseek.md`: cumulative work history;
 - `docs/pantheon.md`: project-structure dossier;
 - `docs/lastchanges.md`: latest repository-level changes only.
+- `docs/copilot-optimization-instructions.md`: repo-specific Copilot workflow guidance.
+- `docs/copilot-test-scenarios.md`: regression scenarios Copilot should preserve.
+- `docs/copilot-atman-observation-instructions.md`: implementation brief for the Atman observation milestone.
+- `docs/copilot-atman-observation-backlog.md`: file-by-file rollout backlog for the observation milestone.
+- `docs/deepseek-observation-docs-pr-package.md`: docs-only PR package and isolation checklist for publishing the observation brief.
 
 The maintenance workflow is now:
 

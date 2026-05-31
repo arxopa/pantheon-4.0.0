@@ -7,6 +7,9 @@ Use these commands before opening a PR:
 ```sh
 npm run format
 npm run typecheck
+npm run check:deps
+npm run audit:ci
+npm run quality:test
 npm run build
 ```
 
@@ -25,6 +28,33 @@ git config core.hooksPath .githooks
 ```
 
 The hook blocks commits if formatting, typecheck, or build fail.
+
+Additional repository hooks:
+
+```sh
+git config core.hooksPath .githooks
+chmod +x .githooks/pre-commit .githooks/commit-msg .githooks/pre-push
+```
+
+- `pre-commit` blocks formatting, type, or build regressions.
+- `commit-msg` enforces Conventional Commits.
+- `pre-push` reruns the broader quality gate, dependency rules, and security audit.
+
+## Manual checks
+
+Common local commands:
+
+```sh
+npm run format:check
+npm run typecheck
+npm run check:deps
+npm run audit:ci
+npm run quality:test
+npm run quality:coverage
+npm run check
+```
+
+Use a Conventional Commit title such as `feat(social): add coalition governance ui` or `chore(tooling): tighten ci quality gates`.
 
 ## Runtime hardening rules
 

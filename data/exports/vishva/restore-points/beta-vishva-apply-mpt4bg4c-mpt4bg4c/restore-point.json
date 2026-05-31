@@ -1,0 +1,12 @@
+{
+  "proposalId": "beta-vishva-apply-mpt4bg4c",
+  "createdAt": "2026-05-31T01:45:40.188Z",
+  "restoreDir": "data/exports/vishva/restore-points/beta-vishva-apply-mpt4bg4c-mpt4bg4c",
+  "files": [
+    {
+      "path": "data/exports/vishva/beta-safe-apply-mpt4bg4c.md",
+      "existed": false,
+      "backupPath": null
+    }
+  ]
+}

@@ -54,9 +54,20 @@ export type TaskProfile = {
   clusterSet: string[];
 };
 
-export type RuntimePhase = 'idle' | 'request' | 'freeze' | 'test' | 'commit' | 'rollback';
+export type RuntimePhase =
+  | 'idle'
+  | 'request'
+  | 'freeze'
+  | 'test'
+  | 'commit'
+  | 'rollback';
 
-export type RuntimeStatus = 'stable' | 'awaiting-approval' | 'testing' | 'applied' | 'rolled-back';
+export type RuntimeStatus =
+  | 'stable'
+  | 'awaiting-approval'
+  | 'testing'
+  | 'applied'
+  | 'rolled-back';
 
 export type TraceEntryLevel = 'info' | 'warn' | 'critical';
 
@@ -88,7 +99,12 @@ export type AgentRuntimeAction =
   | { type: 'run-cycle'; entries: TraceEntry[]; checkpoint: string }
   | { type: 'trigger-fault'; entries: TraceEntry[] }
   | { type: 'queue-manual-review'; entry: TraceEntry }
-  | { type: 'reset'; activeClusters: string[]; entries: TraceEntry[]; taskId: string };
+  | {
+      type: 'reset';
+      activeClusters: string[];
+      entries: TraceEntry[];
+      taskId: string;
+    };
 
 export type LinguisticNode = {
   id: string;
@@ -150,7 +166,12 @@ export type LinguisticIntent =
   | 'reflection'
   | 'unknown';
 
-export type LinguisticTone = 'neutral' | 'urgent' | 'critical' | 'reflective' | 'directive';
+export type LinguisticTone =
+  | 'neutral'
+  | 'urgent'
+  | 'critical'
+  | 'reflective'
+  | 'directive';
 
 export type LinguisticProfile = {
   intent: LinguisticIntent;
@@ -221,7 +242,12 @@ export type ValidationCheck = {
   evidence: string;
 };
 
-export type FactClaimType = 'fact' | 'inference' | 'instruction' | 'preference' | 'hypothesis';
+export type FactClaimType =
+  | 'fact'
+  | 'inference'
+  | 'instruction'
+  | 'preference'
+  | 'hypothesis';
 
 export type FactProvenance =
   | 'manual'
@@ -231,7 +257,10 @@ export type FactProvenance =
   | 'user-provided'
   | 'inferred';
 
-export type UncertaintyPosture = 'confident' | 'cautious' | 'insufficient-evidence';
+export type UncertaintyPosture =
+  | 'confident'
+  | 'cautious'
+  | 'insufficient-evidence';
 
 export type ValidationPressureProfile = {
   contradictionPressure: number;
@@ -416,7 +445,11 @@ export type BenchmarkRun = {
   cases: BenchmarkCaseResult[];
 };
 
-export type TestSuiteMatchStrategy = 'equals' | 'regex' | 'similarity' | 'includes';
+export type TestSuiteMatchStrategy =
+  | 'equals'
+  | 'regex'
+  | 'similarity'
+  | 'includes';
 
 export type TestSuiteCase = {
   id: string;

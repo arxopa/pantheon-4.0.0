@@ -9,7 +9,9 @@ function toTimestamp(value) {
 }
 
 function sortRecent(entries) {
-  return [...entries].sort((left, right) => toTimestamp(right.createdAt) - toTimestamp(left.createdAt));
+  return [...entries].sort(
+    (left, right) => toTimestamp(right.createdAt) - toTimestamp(left.createdAt)
+  );
 }
 
 export class Inspector {
@@ -26,15 +28,16 @@ export class Inspector {
       'child-interests': 'server/interests/child-interests.mjs',
       'shakti-bridge': 'server/integrations/shakti-bridge.mjs',
       'pantheon-web-scout': 'server/research/pantheon-web-scout.mjs',
-      'pantheon-navigation-core': 'server/navigation/pantheon-navigation-core.mjs',
+      'pantheon-navigation-core':
+        'server/navigation/pantheon-navigation-core.mjs',
       'pantheon-net-surfer': 'server/navigation/pantheon-net-surfer.mjs',
       'pantheon-validator': 'server/validation/pantheon-validator.mjs',
-      'inspector': 'server/self_learning/inspector.mjs',
+      inspector: 'server/self_learning/inspector.mjs',
       'resonance-monitor': 'server/self_learning/resonance-monitor.mjs',
       'learning-ledger': 'server/self_learning/learning-ledger.mjs',
-      'rishi': 'server/self_learning/rishi.mjs',
+      rishi: 'server/self_learning/rishi.mjs',
       'test-suite': 'server/testing/test-suite.mjs',
-      'preflight': 'server/self_learning/preflight.mjs',
+      preflight: 'server/self_learning/preflight.mjs',
       'smoke-test': 'server/self_learning/smoke-test.mjs',
       'mutation-sandbox': 'server/testing/data/control-mutation-sandbox.mjs',
     };
@@ -85,7 +88,8 @@ export class Inspector {
   }
 
   normalizePatchRequest(payload) {
-    const strategy = String(payload.strategy ?? '').trim() || 'exact-string-replace';
+    const strategy =
+      String(payload.strategy ?? '').trim() || 'exact-string-replace';
 
     if (strategy === 'exact-string-replace') {
       const findText = String(payload.findText ?? '');
@@ -98,20 +102,27 @@ export class Inspector {
       return {
         strategy,
         matchText: findText,
-        nextContent: (currentContent) => currentContent.replace(findText, replaceText),
+        nextContent: (currentContent) =>
+          currentContent.replace(findText, replaceText),
       };
     }
 
     if (strategy === 'insert-before' || strategy === 'insert-after') {
       const anchorText = String(payload.anchorText ?? payload.findText ?? '');
-      const insertText = String(payload.insertText ?? payload.replaceText ?? '');
+      const insertText = String(
+        payload.insertText ?? payload.replaceText ?? ''
+      );
 
       if (!anchorText) {
-        throw new Error(`Module patch with strategy ${strategy} requires non-empty anchorText.`);
+        throw new Error(
+          `Module patch with strategy ${strategy} requires non-empty anchorText.`
+        );
       }
 
       if (!insertText) {
-        throw new Error(`Module patch with strategy ${strategy} requires non-empty insertText.`);
+        throw new Error(
+          `Module patch with strategy ${strategy} requires non-empty insertText.`
+        );
       }
 
       return {
@@ -137,8 +148,14 @@ export class Inspector {
   buildPatchPreview(currentContent, nextContent, matchText) {
     const matchIndex = currentContent.indexOf(matchText);
     const previewStart = Math.max(0, matchIndex - 120);
-    const previewEnd = Math.min(currentContent.length, matchIndex + matchText.length + 120);
-    const nextPreviewEnd = Math.min(nextContent.length, previewEnd + Math.max(0, nextContent.length - currentContent.length));
+    const previewEnd = Math.min(
+      currentContent.length,
+      matchIndex + matchText.length + 120
+    );
+    const nextPreviewEnd = Math.min(
+      nextContent.length,
+      previewEnd + Math.max(0, nextContent.length - currentContent.length)
+    );
 
     return {
       before: currentContent.slice(previewStart, previewEnd),
@@ -146,7 +163,17 @@ export class Inspector {
     };
   }
 
-  async applyModulePatch({ target, findText, replaceText, anchorText, insertText, strategy = 'exact-string-replace', compileAfter = false, dryRun = false, trigger = 'manual-endpoint' }) {
+  async applyModulePatch({
+    target,
+    findText,
+    replaceText,
+    anchorText,
+    insertText,
+    strategy = 'exact-string-replace',
+    compileAfter = false,
+    dryRun = false,
+    trigger = 'manual-endpoint',
+  }) {
     const resolved = this.resolveTarget(String(target ?? '').trim());
     const patchRequest = this.normalizePatchRequest({
       findText,
@@ -162,7 +189,9 @@ export class Inspector {
     const occurrences = currentContent.split(patchRequest.matchText).length - 1;
 
     if (occurrences !== 1) {
-      throw new Error(`Expected exactly one match for ${patchRequest.strategy === 'exact-string-replace' ? 'findText' : 'anchorText'} in ${resolved.relativePath}, got ${occurrences}.`);
+      throw new Error(
+        `Expected exactly one match for ${patchRequest.strategy === 'exact-string-replace' ? 'findText' : 'anchorText'} in ${resolved.relativePath}, got ${occurrences}.`
+      );
     }
 
     const nextContent = patchRequest.nextContent(currentContent);
@@ -175,7 +204,11 @@ export class Inspector {
         path: resolved.relativePath,
         strategy: patchRequest.strategy,
         occurrences,
-        preview: this.buildPatchPreview(currentContent, nextContent, patchRequest.matchText),
+        preview: this.buildPatchPreview(
+          currentContent,
+          nextContent,
+          patchRequest.matchText
+        ),
       };
     }
 
@@ -184,7 +217,9 @@ export class Inspector {
     let compileResult = null;
 
     if (compileAfter) {
-      compileResult = await this.compileWorkspace({ trigger: `${trigger}-compile` });
+      compileResult = await this.compileWorkspace({
+        trigger: `${trigger}-compile`,
+      });
     }
 
     await this.learningLedger.recordInspectorAction({
@@ -243,7 +278,11 @@ export class Inspector {
     });
 
     if (!result.ok) {
-      throw new Error(result.stderrTail || result.stdoutTail || `npm run build failed with exitCode=${result.exitCode}`);
+      throw new Error(
+        result.stderrTail ||
+          result.stdoutTail ||
+          `npm run build failed with exitCode=${result.exitCode}`
+      );
     }
 
     return result;
@@ -261,7 +300,8 @@ export class Inspector {
         trigger: checkpoint.trigger,
         resonanceScore: checkpoint.resonanceScore ?? null,
         rollbackReady: checkpoint.rollbackReady,
-        isLastRollback: snapshot.learningControl.lastRollbackCheckpointId === checkpoint.id,
+        isLastRollback:
+          snapshot.learningControl.lastRollbackCheckpointId === checkpoint.id,
       }));
   }
 
@@ -283,14 +323,16 @@ export class Inspector {
       summary: event.summary,
       detail: event.checkpointId ?? null,
     }));
-    const validationLogs = (snapshot.validationIncidents ?? []).map((incident) => ({
-      id: incident.id,
-      createdAt: incident.createdAt,
-      source: 'validation',
-      severity: incident.verdict === 'fail' ? 'critical' : 'warn',
-      summary: incident.summary,
-      detail: incident.failureReasons.join(' | ') || null,
-    }));
+    const validationLogs = (snapshot.validationIncidents ?? []).map(
+      (incident) => ({
+        id: incident.id,
+        createdAt: incident.createdAt,
+        source: 'validation',
+        severity: incident.verdict === 'fail' ? 'critical' : 'warn',
+        summary: incident.summary,
+        detail: incident.failureReasons.join(' | ') || null,
+      })
+    );
     const benchmarkLogs = (snapshot.benchmarkRuns ?? []).map((run) => ({
       id: run.id,
       createdAt: run.createdAt,
@@ -310,7 +352,13 @@ export class Inspector {
         detail: gradient.decisionReason ?? gradient.reason ?? null,
       }));
 
-    return sortRecent([...inspectorLogs, ...resonanceLogs, ...validationLogs, ...benchmarkLogs, ...feedbackLogs]).slice(0, limit);
+    return sortRecent([
+      ...inspectorLogs,
+      ...resonanceLogs,
+      ...validationLogs,
+      ...benchmarkLogs,
+      ...feedbackLogs,
+    ]).slice(0, limit);
   }
 
   async getStatus() {
@@ -343,7 +391,11 @@ export class Inspector {
       },
       controlModule: {
         mutableTargets: this.listMutableTargets(),
-        patchStrategies: ['exact-string-replace', 'insert-before', 'insert-after'],
+        patchStrategies: [
+          'exact-string-replace',
+          'insert-before',
+          'insert-after',
+        ],
         compileCommand: 'npm run build',
       },
       checkpoints: this.listCheckpoints(8),
@@ -356,19 +408,32 @@ export class Inspector {
 
     return {
       checkpoints: this.listCheckpoints(12),
-      resonanceEvents: [...(snapshot.resonanceEvents ?? [])].slice(-10).reverse(),
-      validationIncidents: [...(snapshot.validationIncidents ?? [])].slice(-10).reverse(),
+      resonanceEvents: [...(snapshot.resonanceEvents ?? [])]
+        .slice(-10)
+        .reverse(),
+      validationIncidents: [...(snapshot.validationIncidents ?? [])]
+        .slice(-10)
+        .reverse(),
       benchmarkRuns: [...(snapshot.benchmarkRuns ?? [])].slice(-10).reverse(),
-      pendingGradients: this.learningLedger.getPendingFeedbackGradients().slice(-10).reverse(),
-      inspectorActions: [...(snapshot.inspectorActions ?? [])].slice(-10).reverse(),
+      pendingGradients: this.learningLedger
+        .getPendingFeedbackGradients()
+        .slice(-10)
+        .reverse(),
+      inspectorActions: [...(snapshot.inspectorActions ?? [])]
+        .slice(-10)
+        .reverse(),
     };
   }
 
   async createCheckpoint(trigger = 'manual-inspector-checkpoint') {
     const resonance = await this.resonanceMonitor.computeResonance();
-    const checkpoint = await this.rishi.createCheckpoint(this.learningLedger, resonance.score, {
-      trigger,
-    });
+    const checkpoint = await this.rishi.createCheckpoint(
+      this.learningLedger,
+      resonance.score,
+      {
+        trigger,
+      }
+    );
 
     await this.learningLedger.recordInspectorAction({
       kind: 'checkpoint',
@@ -380,7 +445,10 @@ export class Inspector {
   }
 
   async rollbackTo(checkpointId) {
-    const ok = await this.rishi.rollbackToCheckpoint(this.learningLedger, checkpointId);
+    const ok = await this.rishi.rollbackToCheckpoint(
+      this.learningLedger,
+      checkpointId
+    );
 
     if (ok) {
       await this.learningLedger.recordInspectorAction({

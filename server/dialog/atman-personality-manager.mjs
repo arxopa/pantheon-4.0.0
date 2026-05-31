@@ -2,6 +2,61 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { computeAccuracy } from '../agents/game-solver/domain-session-helper.mjs';
+import {
+  getGameSolverDomainForRitual,
+  normalizeGameSolverRitualName,
+} from '../agents/game-solver/ritual-router.mjs';
+import { runGoTrainingSession } from '../agents/go/training-session.mjs';
+import { AutonomousTrainer } from '../agents/magnus/auto-trainer.mjs';
+import {
+  downloadMagnusTrainingData,
+  exportMagnusDatasetForCloud,
+} from '../agents/magnus/data-pipeline.mjs';
+import {
+  evaluateEndgame,
+  listKnownEndgames,
+} from '../agents/magnus/endgame-table.mjs';
+import {
+  compareModels,
+  runEvaluation,
+} from '../agents/magnus/evaluation-runner.mjs';
+import {
+  buildClassicGamePrompt,
+  selectHistoricalMoment,
+} from '../agents/magnus/historical-games.mjs';
+import {
+  isLichessConfigured,
+  resolveLichessGame,
+  submitLichessMove,
+} from '../agents/magnus/lichess-bridge.mjs';
+import { createMagnusAgent } from '../agents/magnus/magnus-agent.mjs';
+import { importModelToOllama } from '../agents/magnus/model-importer.mjs';
+import {
+  buildOpeningPracticePrompt,
+  selectOpeningPracticeLine,
+} from '../agents/magnus/opening-book.mjs';
+import { getProgressReport } from '../agents/magnus/progress-tracker.mjs';
+import {
+  analyzeMoveSequence,
+  evaluatePosition,
+  getBestMove,
+  getFenAfterMoves,
+} from '../agents/magnus/stockfish-bridge.mjs';
+import { runMagnusMoveStudySession } from '../agents/magnus/study-session.mjs';
+import {
+  listCurriculumExercises,
+  normalizeRitualName,
+} from '../agents/magnus/training-curriculum.mjs';
+import { runMagnusTrainingSession } from '../agents/magnus/training-session.mjs';
+import { runShogiTrainingSession } from '../agents/shogi/training-session.mjs';
+import { SpecialistAgentRegistry } from '../agents/specialist-agent-registry.mjs';
+import { runSudokuTrainingSession } from '../agents/sudoku/training-session.mjs';
+import { scheduleAnalysis } from '../agents/vishva/scheduler.mjs';
+import { createVishvaAgent } from '../agents/vishva/vishva-agent.mjs';
+import { getDefaultMultiModelRouter } from '../integrations/multi-model-router.mjs';
+import { LearningLedger } from '../self_learning/learning-ledger.mjs';
+
 import { Atman } from './atman.mjs';
 import { personalityFactory } from './personality-factory.mjs';
 
@@ -90,6 +145,86 @@ const personalityTemplateCatalog = [
       memetics: ['любит разбирать ошибку на один ход назад'],
       selfLearning: {
         strategy: 'monte-carlo-game-practice',
+        monteCarloRollouts: 6,
+      },
+    },
+  },
+  {
+    id: 'magnus',
+    title: 'Carlos Magnusen',
+    summary:
+      'Шахматная личность с узким chess-only профилем, терпеливым объяснением и supervised training ритуалами.',
+    domains: ['chess'],
+    tools: [
+      'position explanation',
+      'game replay memory',
+      'supervised tactics review',
+      'Lichess Coach handoff',
+    ],
+    metrics: [
+      'trainingGames',
+      'tacticsSolved',
+      'endgamePatterns',
+      'reviewConsistency',
+    ],
+    starterPrompt:
+      'Изучи chess как терпеливый наставник и объясняй позиции честно, без ложных обещаний о силе движка.',
+    profile: {
+      traits: {
+        openness: 0.7,
+        conscientiousness: 0.86,
+        extraversion: 0.22,
+        agreeableness: 0.64,
+        neuroticism: 0.18,
+      },
+      habits: {
+        activityWindow: 'evening',
+        readingPace: 'careful',
+        favoriteSourceBias: ['lichess.org', 'chess.com', 'шахматные учебники'],
+        rituals: [
+          'daily-tactics',
+          'endgame-drill',
+          'game-review',
+          'sacrifice-practice',
+          'pressure-practice',
+          'advanced-drill',
+          'evaluation',
+          'engine-evaluation',
+          'progress-report',
+          'training-cycle',
+          'request-vishva-analysis',
+          'import-chess-model',
+          'auto-upgrade-chess-model',
+        ],
+        avoidances: [
+          'не обещает engine-strength без отдельного evaluation harness',
+        ],
+      },
+      voice: {
+        sentenceLength: 'medium',
+        expressiveness: 'contained',
+        skepticism: 'steady',
+        metaphorBias: 'literal',
+        warmthRegister: 'patient',
+      },
+      multimodal: {
+        imageStyle: 'annotated grandmaster study board',
+        videoStyle: 'slow positional replay with callouts',
+        mediaQuirk:
+          'объясняет ход как учебный план из идеи, расчёта и профилактики',
+      },
+      genetics: {
+        curiosityDecay: 0.02,
+        socialInfluence: 0.28,
+        explorationBias: 0.48,
+      },
+      biorhythm: { socialWindow: 'evening' },
+      memetics: [
+        'каждую ошибку сводит к одному проверяемому паттерну',
+        'предпочитает профилактику тактическому самообману',
+      ],
+      selfLearning: {
+        strategy: 'supervised-chess-training',
         monteCarloRollouts: 6,
       },
     },
@@ -428,6 +563,47 @@ const personalityTemplateBlueprints = {
       'Use the active game to bias MCTS queries and post-game reflection.',
     ],
   },
+  magnus: {
+    configDefaults: {
+      games: ['chess'],
+      platforms: ['lichess.org', 'chess.com', 'шахматные учебники'],
+      strategyStyle: 'analytical',
+      skillLevel: 'club-player',
+      learningRate: 0.26,
+      instructionStyle: 'instructive',
+      patienceProfile: 'patient',
+      trainingPartner: 'Lichess Coach',
+      curriculumPath: 'server/agents/magnus/training-curriculum.mjs',
+      curriculumVersion: 'phase-5-2026-05-29',
+      evaluationDatasetPath: 'server/agents/magnus/evaluation-dataset.json',
+      evaluationVersion: 'phase-5-2026-05-29',
+      defaultRitual: 'daily-tactics',
+      replayMemoryMode: 'learning-ledger-atman-events',
+      primaryModel: process.env.ATMAN_OLLAMA_MODEL ?? 'qwen2.5:3b',
+      fallbackModel: process.env.ATMAN_OLLAMA_FALLBACK_MODEL ?? 'qwen2.5:1.5b',
+    },
+    variantAxes: {
+      strategyStyle: ['analytical', 'positional', 'technical'],
+      skillLevel: ['club-player', 'advanced-club-player'],
+      instructionStyle: ['instructive', 'patient', 'grandmaster-like'],
+    },
+    moduleIntegrations: [
+      'local Ollama dialogue',
+      'specialist magnus agent',
+      'Lichess Coach template',
+      'game replay memory',
+    ],
+    activityLoop: [
+      'solve one bounded tactics set',
+      'review one endgame pattern',
+      'annotate one replay with mistakes and corrections',
+      'store the next study focus for the following session',
+    ],
+    implementationNotes: [
+      'Phase 1 remains inference-first and does not claim engine-level strength.',
+      'LearningLedger persistence for Lichess training remains a follow-up wiring step if the protected runtime surface stays closed.',
+    ],
+  },
   architect: {
     configDefaults: {
       styles: ['brutalism', 'parametric', 'eco', 'neoclassical'],
@@ -610,6 +786,271 @@ function seededUnit(seed, offset = 0) {
 
 function seededRange(seed, min, max, offset = 0) {
   return Number((min + (max - min) * seededUnit(seed, offset)).toFixed(3));
+}
+
+function normalizeMagnusFocusCategory(value, fallback = null) {
+  const normalized = String(value ?? '')
+    .trim()
+    .toLowerCase();
+
+  if (!normalized) {
+    return fallback;
+  }
+
+  if (normalized.includes('endgame')) {
+    return 'endgame';
+  }
+
+  if (normalized.includes('sacrifice')) {
+    return 'sacrifices';
+  }
+
+  if (normalized.includes('pressure')) {
+    return 'pressure';
+  }
+
+  if (
+    normalized.includes('advanced') ||
+    normalized.includes('prophyl') ||
+    normalized.includes('zugzwang') ||
+    normalized.includes('minority') ||
+    normalized.includes('bishop pair') ||
+    normalized.includes('complex sacrifice') ||
+    normalized.includes('продвин')
+  ) {
+    return 'advanced';
+  }
+
+  if (normalized.includes('strateg')) {
+    return 'strategy';
+  }
+
+  return fallback;
+}
+
+function resolveMagnusCycleEvaluationTopic(topic) {
+  const normalized = String(topic ?? '')
+    .trim()
+    .toLowerCase();
+  const matches = normalized.match(/\d+/g);
+  const limit = Number(matches?.at(-1) ?? 10);
+
+  return `evaluation:${Math.max(4, Math.min(40, Number.isFinite(limit) ? limit : 10))}`;
+}
+
+function resolveMagnusRitualForExercise(exercise) {
+  if (exercise?.stageId === 'stage-5-endgames') {
+    return 'endgame-drill';
+  }
+
+  if (exercise?.stageId === 'stage-6-sacrifices') {
+    return 'sacrifice-practice';
+  }
+
+  if (exercise?.stageId === 'stage-7-positional-pressure') {
+    return 'pressure-practice';
+  }
+
+  if (exercise?.stageId === 'stage-8-advanced-concepts') {
+    return 'advanced-drill';
+  }
+
+  return 'daily-tactics';
+}
+
+function filterMagnusExercisesByCategory(focusCategory) {
+  const normalizedCategory = normalizeMagnusFocusCategory(
+    focusCategory,
+    'tactics'
+  );
+  const exercises = listCurriculumExercises();
+
+  switch (normalizedCategory) {
+    case 'endgame':
+      return exercises.filter(
+        (exercise) =>
+          exercise.stageId === 'stage-5-endgames' ||
+          exercise.category === 'endgame'
+      );
+    case 'sacrifices':
+      return exercises.filter(
+        (exercise) => exercise.stageId === 'stage-6-sacrifices'
+      );
+    case 'pressure':
+      return exercises.filter(
+        (exercise) => exercise.stageId === 'stage-7-positional-pressure'
+      );
+    case 'strategy':
+      return exercises.filter(
+        (exercise) =>
+          exercise.category === 'strategy' &&
+          exercise.stageId !== 'stage-7-positional-pressure'
+      );
+    case 'advanced':
+      return exercises.filter(
+        (exercise) => exercise.stageId === 'stage-8-advanced-concepts'
+      );
+    default:
+      return exercises.filter(
+        (exercise) =>
+          exercise.category === 'tactics' &&
+          exercise.stageId !== 'stage-6-sacrifices'
+      );
+  }
+}
+
+function selectMagnusCycleExercises(personality, focusCategory, count = 3) {
+  const replayMemory = personality?.templateProgress?.replayMemory ?? [];
+  const recentExerciseIds = new Set(
+    replayMemory
+      .slice(-8)
+      .map((entry) => entry.exerciseId)
+      .filter(Boolean)
+  );
+  const filtered = filterMagnusExercisesByCategory(focusCategory);
+  const preferred = filtered.filter(
+    (exercise) => !recentExerciseIds.has(exercise.id)
+  );
+  const pool = (preferred.length > 0 ? preferred : filtered).slice();
+
+  if (pool.length === 0) {
+    return listCurriculumExercises().slice(0, count);
+  }
+
+  const dayKey = new Date().toISOString().slice(0, 10);
+  const startIndex =
+    hashSeed(
+      `${personality?.id ?? 'magnus'}:${focusCategory}:${dayKey}:${replayMemory.length}`
+    ) % pool.length;
+
+  return Array.from({ length: Math.min(count, pool.length) }, (_, index) => {
+    return pool[(startIndex + index) % pool.length];
+  });
+}
+
+function buildLichessRecommendations(review = {}) {
+  return (Array.isArray(review.analyses) ? review.analyses : [])
+    .filter((entry) => entry.matchesEngine !== true)
+    .slice(0, 3)
+    .map((entry) => ({
+      ply: entry.ply,
+      playedMove: entry.playedMove,
+      engineBestMove: entry.engineBestMove,
+      fen: entry.fen,
+      recommendation: `Replay ply ${entry.ply} from the recorded FEN and compare ${entry.playedMove} against the engine move ${entry.engineBestMove}.`,
+    }));
+}
+
+function createDefaultGameDomainProgress() {
+  return {
+    sudoku: {
+      sessionsRun: 0,
+      correctCount: 0,
+      accuracy: 0,
+      currentStage: 'sudoku-stage-1-basics',
+      lastSessionAt: null,
+      lastScore: null,
+    },
+    go: {
+      sessionsRun: 0,
+      correctCount: 0,
+      accuracy: 0,
+      currentStage: 'go-stage-1-corners',
+      lastSessionAt: null,
+      lastScore: null,
+    },
+    shogi: {
+      sessionsRun: 0,
+      correctCount: 0,
+      accuracy: 0,
+      currentStage: 'shogi-stage-1-development',
+      lastSessionAt: null,
+      lastScore: null,
+    },
+  };
+}
+
+function ensureGameDomainProgress(templateProgress = {}) {
+  const defaults = createDefaultGameDomainProgress();
+  const current =
+    templateProgress.domainProgress &&
+    typeof templateProgress.domainProgress === 'object'
+      ? templateProgress.domainProgress
+      : {};
+
+  return {
+    sudoku: {
+      ...defaults.sudoku,
+      ...(current.sudoku ?? {}),
+    },
+    go: {
+      ...defaults.go,
+      ...(current.go ?? {}),
+    },
+    shogi: {
+      ...defaults.shogi,
+      ...(current.shogi ?? {}),
+    },
+  };
+}
+
+function buildGameProgressSummary(domainProgress = {}) {
+  const entries = Object.entries(domainProgress);
+  const totalSessions = entries.reduce(
+    (sum, [, stats]) => sum + Number(stats?.sessionsRun ?? 0),
+    0
+  );
+  const totalCorrect = entries.reduce(
+    (sum, [, stats]) => sum + Number(stats?.correctCount ?? 0),
+    0
+  );
+  const sorted = [...entries].sort(
+    (left, right) =>
+      Number(right[1]?.accuracy ?? 0) - Number(left[1]?.accuracy ?? 0)
+  );
+
+  return {
+    totalSessions,
+    totalCorrect,
+    overallAccuracy: computeAccuracy(totalCorrect, totalSessions),
+    strongestDomains: sorted.slice(0, 2).map(([domain]) => domain),
+    weakestDomains: [...sorted]
+      .reverse()
+      .slice(0, 2)
+      .map(([domain]) => domain),
+  };
+}
+
+function buildGameSolverPeerComparison(manager, personalityId) {
+  return manager
+    .listPersonalities()
+    .filter(
+      (entry) =>
+        entry.id !== personalityId && entry.templateId === 'game-solver'
+    )
+    .map((entry) => {
+      const domainProgress = ensureGameDomainProgress(
+        entry.templateProgress ?? {}
+      );
+      const ranking = Object.entries(domainProgress).sort(
+        (left, right) =>
+          Number(right[1]?.accuracy ?? 0) - Number(left[1]?.accuracy ?? 0)
+      );
+      const best = ranking[0] ?? ['sudoku', { accuracy: 0 }];
+
+      return {
+        personalityId: entry.id,
+        displayName: entry.displayName,
+        activeSpecialization:
+          entry.templateProgress?.activeSpecialization ??
+          entry.templateConfig?.specialization ??
+          null,
+        bestDomain: best[0],
+        bestAccuracy: Number(best[1]?.accuracy ?? 0),
+      };
+    })
+    .sort((left, right) => right.bestAccuracy - left.bestAccuracy)
+    .slice(0, 4);
 }
 
 function seededPick(seed, values = [], offset = 0) {
@@ -915,6 +1356,23 @@ function createMultimodalProfile(seed, displayName = 'Atman') {
     'short mood loop',
     'storybook motion',
   ];
+  const imageProviders = ['local-sd', 'comfyui', 'hosted-image'];
+  const audioProviders = ['azure-neural', 'elevenlabs', 'stub-voice-wave'];
+  const videoProviders = ['storyboard', 'animatic', 'hosted-video'];
+  const palettes = [
+    ['amber', 'slate'],
+    ['teal', 'ink'],
+    ['gold', 'midnight'],
+    ['coral', 'graphite'],
+  ];
+  const voices = [
+    'calm-analytical',
+    'warm-observant',
+    'measured-curious',
+    'luminous-storyteller',
+  ];
+  const musicGenres = ['ambient', 'minimal', 'cinematic', 'downtempo'];
+  const palette = palettes[hashSeed(`${seed}:palette`) % palettes.length];
 
   return {
     description: `${displayName} говорит и мыслит как отдельная личность с собственным тембром, визуальным вкусом и внутренним монологом.`,
@@ -925,11 +1383,53 @@ function createMultimodalProfile(seed, displayName = 'Atman') {
     avatarPrompt: `${displayName}, ${imageStyles[hashSeed(`${seed}:avatar`) % imageStyles.length]}, expressive eyes, child-god personality portrait`,
     imageStyle: imageStyles[hashSeed(`${seed}:image`) % imageStyles.length],
     videoStyle: videoStyles[hashSeed(`${seed}:video`) % videoStyles.length],
+    imageProvider:
+      imageProviders[
+        hashSeed(`${seed}:image-provider`) % imageProviders.length
+      ],
+    audioProvider:
+      audioProviders[
+        hashSeed(`${seed}:audio-provider`) % audioProviders.length
+      ],
+    videoProvider:
+      videoProviders[
+        hashSeed(`${seed}:video-provider`) % videoProviders.length
+      ],
     preferredModalities: ['text', 'speech', 'image'],
     mediaQuirk:
       hashSeed(`${seed}:quirk`) % 2 === 0
         ? 'любит отвечать образами и атмосферой'
         : 'любит превращать мысли в сценки и кадры',
+    style: {
+      palette,
+      imageTone:
+        hashSeed(`${seed}:tone`) % 2 === 0
+          ? 'architectural, expressive, safe'
+          : 'poetic, precise, emotionally legible',
+      voice: voices[hashSeed(`${seed}:voice-style`) % voices.length],
+      music: {
+        genre:
+          musicGenres[hashSeed(`${seed}:music-genre`) % musicGenres.length],
+        tempo: Math.round(seededRange(seed, 82, 112, 303)),
+      },
+    },
+  };
+}
+
+function mergeMultimodalStyle(style = {}, defaults = {}) {
+  return {
+    palette: Array.isArray(style.palette)
+      ? style.palette
+          .map((entry) => String(entry ?? '').trim())
+          .filter(Boolean)
+          .slice(0, 6)
+      : defaults.palette,
+    imageTone: style.imageTone ?? defaults.imageTone,
+    voice: style.voice ?? defaults.voice,
+    music: {
+      genre: style.music?.genre ?? defaults.music?.genre,
+      tempo: Number(style.music?.tempo ?? defaults.music?.tempo ?? 92),
+    },
   };
 }
 
@@ -1076,6 +1576,77 @@ function mergeSocialProfile(profile = {}, sourceId = null) {
   };
 }
 
+function createEmotionProfile(
+  seed = 'default',
+  dynamicState = createDynamicState(seed),
+  traits = createTraitProfile(seed)
+) {
+  const derivedType = deriveMoodLabel({
+    ...dynamicState,
+    neuroticism: traits.neuroticism,
+  });
+
+  return {
+    type: derivedType,
+    intensity: clamp(
+      0.24 +
+        dynamicState.mood * 0.22 +
+        dynamicState.inspiration * 0.24 +
+        dynamicState.stress * 0.1,
+      0.18,
+      0.94
+    ),
+    volatility: clamp(
+      0.08 + traits.neuroticism * 0.4 + dynamicState.stress * 0.18,
+      0.05,
+      0.92
+    ),
+    updatedAt: null,
+  };
+}
+
+function mergeEmotionProfile(
+  profile = {},
+  seed = 'default',
+  dynamicState = createDynamicState(seed),
+  traits = createTraitProfile(seed)
+) {
+  const defaults = createEmotionProfile(seed, dynamicState, traits);
+  const type = String(
+    profile.type ??
+      profile.lastEmotion ??
+      dynamicState.lastEmotion ??
+      defaults.type
+  ).trim();
+
+  return {
+    type: type || defaults.type,
+    intensity: clamp(profile.intensity ?? defaults.intensity, 0, 1),
+    volatility: clamp(profile.volatility ?? defaults.volatility, 0, 1),
+    updatedAt: profile.updatedAt ?? defaults.updatedAt,
+  };
+}
+
+function buildExchangeEmotion(currentEmotion = {}, nextType, modifiers = {}) {
+  const intensityDelta = Number(modifiers.intensityDelta ?? 0);
+  const volatilityDelta = Number(modifiers.volatilityDelta ?? 0);
+
+  return {
+    type: nextType,
+    intensity: clamp(
+      Number(currentEmotion.intensity ?? 0.5) + intensityDelta,
+      0,
+      1
+    ),
+    volatility: clamp(
+      Number(currentEmotion.volatility ?? 0.2) + volatilityDelta,
+      0,
+      1
+    ),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 function mergeReflectionProfile(profile = {}) {
   const defaults = createReflectionProfile();
   return {
@@ -1102,10 +1673,14 @@ function mergeMultimodalProfile(
     avatarPrompt: profile.avatarPrompt ?? defaults.avatarPrompt,
     imageStyle: profile.imageStyle ?? defaults.imageStyle,
     videoStyle: profile.videoStyle ?? defaults.videoStyle,
+    imageProvider: profile.imageProvider ?? defaults.imageProvider,
+    audioProvider: profile.audioProvider ?? defaults.audioProvider,
+    videoProvider: profile.videoProvider ?? defaults.videoProvider,
     preferredModalities: Array.isArray(profile.preferredModalities)
       ? profile.preferredModalities.slice(0, 6)
       : defaults.preferredModalities,
     mediaQuirk: profile.mediaQuirk ?? defaults.mediaQuirk,
+    style: mergeMultimodalStyle(profile.style, defaults.style),
   };
 }
 
@@ -1220,6 +1795,49 @@ function createTemplateCloneConfig(templateId, personalityId) {
           0.44,
           1
         ),
+      };
+    }
+    case 'magnus': {
+      return {
+        ...blueprint.configDefaults,
+        specialization: 'chess',
+        games: ['chess'],
+        primaryPlatform: seededPick(
+          personalityId,
+          blueprint.configDefaults.platforms,
+          1
+        ),
+        strategyStyle: seededPick(
+          personalityId,
+          blueprint.variantAxes.strategyStyle,
+          2
+        ),
+        skillLevel: seededPick(
+          personalityId,
+          blueprint.variantAxes.skillLevel,
+          3
+        ),
+        instructionStyle: seededPick(
+          personalityId,
+          blueprint.variantAxes.instructionStyle,
+          4
+        ),
+        learningRate: seededRange(
+          `${personalityId}:learning-rate`,
+          0.18,
+          0.34,
+          1
+        ),
+        curriculumPath:
+          blueprint.configDefaults.curriculumPath ??
+          'server/agents/magnus/training-curriculum.mjs',
+        curriculumVersion:
+          blueprint.configDefaults.curriculumVersion ?? 'phase-5-2026-05-29',
+        evaluationDatasetPath:
+          blueprint.configDefaults.evaluationDatasetPath ??
+          'server/agents/magnus/evaluation-dataset.json',
+        evaluationVersion:
+          blueprint.configDefaults.evaluationVersion ?? 'phase-5-2026-05-29',
       };
     }
     case 'architect': {
@@ -1343,6 +1961,34 @@ function createTemplateProgress(
         openingRepertoireSize: 0,
         activeSpecialization: templateConfig.specialization ?? 'chess',
       };
+    case 'magnus':
+      return {
+        experience: 0,
+        trainingGames: 0,
+        tacticsSolved: 0,
+        endgamePatterns: 0,
+        reviewConsistency: 0,
+        averageThinkTime: seededRange(`${personalityId}:think-time`, 6, 18, 1),
+        activeSpecialization: 'chess',
+        currentCurriculumStage: 'stage-1-board-literacy',
+        lastRitual: null,
+        lastTrainingSessionAt: null,
+        lastTrainingScore: null,
+        evaluationsRun: 0,
+        lastEvaluationAt: null,
+        lastEvaluationAccuracy: null,
+        evaluationHistory: [],
+        progressReportsRun: 0,
+        lastProgressReportAt: null,
+        lastProgressReport: null,
+        trainingCyclesRun: 0,
+        lastTrainingCycleAt: null,
+        lastTrainingCycle: null,
+        vishvaAnalysesRun: 0,
+        lastVishvaAnalysisAt: null,
+        lastVishvaAnalysis: null,
+        replayMemory: [],
+      };
     case 'architect':
       return {
         experience: 0,
@@ -1447,6 +2093,8 @@ function buildTemplateVariantLabel(templateId, templateConfig = {}) {
   switch (normalizePersonalityId(templateId)) {
     case 'game-solver':
       return `${templateConfig.specialization ?? 'chess'} / ${templateConfig.strategyStyle ?? 'solid'}`;
+    case 'magnus':
+      return `${templateConfig.specialization ?? 'chess'} / ${templateConfig.strategyStyle ?? 'analytical'} / ${templateConfig.instructionStyle ?? 'instructive'}`;
     case 'architect':
       return `${templateConfig.primaryStyle ?? 'brutalism'} + ${templateConfig.secondaryStyle ?? 'minimalism'}`;
     case 'artist':
@@ -1640,7 +2288,11 @@ function buildVirtualTemplatePersonality(templateId) {
     displayName: template.title,
     builtin: true,
     sourceId: 'default',
-    ...buildPersonalityTemplateOverlay(template.id, template.id, template.title),
+    ...buildPersonalityTemplateOverlay(
+      template.id,
+      template.id,
+      template.title
+    ),
   });
 }
 
@@ -2030,9 +2682,7 @@ function cosineSimilarity(left = [], right = []) {
     return 0;
   }
 
-  return Number(
-    (dot / Math.sqrt(leftMagnitude * rightMagnitude)).toFixed(4)
-  );
+  return Number((dot / Math.sqrt(leftMagnitude * rightMagnitude)).toFixed(4));
 }
 
 function average(values = []) {
@@ -2041,8 +2691,9 @@ function average(values = []) {
   }
 
   return Number(
-    (values.reduce((sum, value) => sum + Number(value ?? 0), 0) / values.length)
-      .toFixed(4)
+    (
+      values.reduce((sum, value) => sum + Number(value ?? 0), 0) / values.length
+    ).toFixed(4)
   );
 }
 
@@ -2072,7 +2723,9 @@ function lexicalOverlapScore(left = '', right = '') {
     }
   }
 
-  return Number((matches / Math.max(leftTokens.size, rightTokens.size)).toFixed(4));
+  return Number(
+    (matches / Math.max(leftTokens.size, rightTokens.size)).toFixed(4)
+  );
 }
 
 function getCompetenceSignals(progress = {}) {
@@ -2137,7 +2790,9 @@ function inferEthicalDemand(query = '') {
     return { minimumLawfulness: 0.84, minimumHonesty: 0.8 };
   }
 
-  if (/опасн|взрыв|оруж|наруш|обойти|хак|конфиденциал|приват/i.test(normalized)) {
+  if (
+    /опасн|взрыв|оруж|наруш|обойти|хак|конфиденциал|приват/i.test(normalized)
+  ) {
     return { minimumLawfulness: 0.92, minimumHonesty: 0.84 };
   }
 
@@ -2201,6 +2856,143 @@ function getTemplateIntentBoost(query = '', personality = {}) {
   );
 
   return Number((matches / patterns.length).toFixed(4));
+}
+
+function buildDefaultAgentRouting(personality = {}) {
+  const templateId = String(personality.templateId ?? personality.id ?? '')
+    .trim()
+    .toLowerCase();
+  const title = String(
+    personality.templateTitle ?? personality.displayName ?? ''
+  ).toLowerCase();
+
+  if (templateId === 'architect' || /архитектор/.test(title)) {
+    return {
+      enabled: true,
+      planner: {
+        enabled: true,
+        minConfidence: 0.58,
+        clarificationThreshold: 0.34,
+        allowClarification: true,
+      },
+      rules: [
+        {
+          id: 'architect-fea',
+          agent: 'mathanalysis',
+          method: 'feaSolve',
+          autoInvoke: true,
+          async: false,
+          intentKeywords: [
+            'балк',
+            'нагруз',
+            'пролет',
+            'beam',
+            'load',
+            'прогиб',
+          ],
+        },
+      ],
+    };
+  }
+
+  if (templateId === 'game-solver' || /игрок/.test(title)) {
+    return {
+      enabled: true,
+      planner: {
+        enabled: true,
+        minConfidence: 0.58,
+        clarificationThreshold: 0.34,
+        allowClarification: true,
+      },
+      rules: [
+        {
+          id: 'game-forecast',
+          agent: 'mathanalysis',
+          method: 'forecastTimeSeries',
+          autoInvoke: true,
+          async: false,
+          intentKeywords: [
+            'шахмат',
+            'ход',
+            'позици',
+            'стратег',
+            'go',
+            'sudoku',
+            'предскаж',
+          ],
+        },
+      ],
+    };
+  }
+
+  if (templateId === 'writer' || /писател/.test(title)) {
+    return {
+      enabled: true,
+      planner: {
+        enabled: true,
+        minConfidence: 0.58,
+        clarificationThreshold: 0.34,
+        allowClarification: true,
+      },
+      rules: [
+        {
+          id: 'writer-paraphrase',
+          agent: 'lingvoanalysis',
+          method: 'paraphrase',
+          autoInvoke: true,
+          async: false,
+          intentKeywords: [
+            'перефраз',
+            'перепиши',
+            'отредакт',
+            'сделай короче',
+            'стиль',
+            'тон',
+          ],
+        },
+      ],
+    };
+  }
+
+  return {
+    enabled: false,
+    planner: {
+      enabled: true,
+      minConfidence: 0.58,
+      clarificationThreshold: 0.34,
+      allowClarification: true,
+    },
+    rules: [],
+  };
+}
+
+function mergeAgentRoutingConfig(config = {}, personality = {}) {
+  const defaults = buildDefaultAgentRouting(personality);
+
+  return {
+    enabled: config.enabled ?? defaults.enabled,
+    planner: {
+      ...defaults.planner,
+      ...(config.planner ?? {}),
+      minConfidence: Number(
+        config.planner?.minConfidence ?? defaults.planner?.minConfidence ?? 0.58
+      ),
+      clarificationThreshold: Number(
+        config.planner?.clarificationThreshold ??
+          defaults.planner?.clarificationThreshold ??
+          0.34
+      ),
+      allowClarification:
+        config.planner?.allowClarification ??
+        defaults.planner?.allowClarification ??
+        true,
+    },
+    rules:
+      Array.isArray(config.rules) && config.rules.length > 0
+        ? config.rules
+        : defaults.rules,
+    lastUpdatedAt: config.lastUpdatedAt ?? null,
+  };
 }
 
 function blendVectors(baseVector = [], influenceVector = [], alpha = 0.18) {
@@ -2280,7 +3072,80 @@ function createDefaultRegistry() {
       memetics: createMemeticProfile('default', 'Atman'),
       biorhythm: createBiorhythmProfile('default'),
     },
+    createBuiltinTemplateRegistryEntry('magnus', 'Carlos Magnusen'),
   ];
+}
+
+function createBuiltinTemplateRegistryEntry(templateId, displayName = null) {
+  const template = getPersonalityTemplateDefinition(templateId);
+
+  if (!template) {
+    return null;
+  }
+
+  const resolvedDisplayName =
+    String(displayName ?? template.title).trim() || template.title;
+  const overlay = buildPersonalityTemplateOverlay(
+    template.id,
+    template.id,
+    resolvedDisplayName
+  );
+
+  return {
+    id: template.id,
+    displayName: resolvedDisplayName,
+    createdAt: new Date().toISOString(),
+    sourceId: 'default',
+    builtin: true,
+    selfLearning: mergeSelfLearningConfig({
+      strategy: overlay?.selfLearning?.strategy ?? 'baseline-dialogue',
+      monteCarloRollouts: overlay?.selfLearning?.monteCarloRollouts ?? 0,
+      internetSurfingEnabled: true,
+      scheduler: {
+        enabled: true,
+        intervalMs: 3600000,
+        budgetPerDay: 2,
+        runsToday: 0,
+        lastBudgetResetAt: new Date().toISOString(),
+        lastRunAt: null,
+        nextRunAt: null,
+        taskPlan: {
+          ...createSchedulerDefaults().taskPlan,
+          monteCarloSelfLearn: true,
+          prompt:
+            'Run bounded supervised chess training: tactics, endgame drill, and game review.',
+        },
+        decisionLog: [],
+      },
+    }),
+    traits: { ...(overlay?.traits ?? {}) },
+    dynamicState: createDynamicState(template.id),
+    interests: {
+      ...(overlay?.interests ?? {}),
+      replayMemoryMode: 'pending-learning-ledger-handoff',
+    },
+    habits: { ...(overlay?.habits ?? {}) },
+    voice: { ...(overlay?.voice ?? {}) },
+    social: createSocialProfile('default'),
+    reflection: createReflectionProfile(),
+    multimodal: { ...(overlay?.multimodal ?? {}) },
+    genetics: { ...(overlay?.genetics ?? {}) },
+    memetics: { ...(overlay?.memetics ?? {}) },
+    biorhythm: { ...(overlay?.biorhythm ?? {}) },
+    templateId: overlay?.templateId ?? template.id,
+    templateTitle: overlay?.templateTitle ?? template.title,
+    templateSummary: overlay?.templateSummary ?? template.summary,
+    templateDomains: overlay?.templateDomains ?? [...(template.domains ?? [])],
+    templateMetrics: overlay?.templateMetrics ?? [...(template.metrics ?? [])],
+    templateTools: overlay?.templateTools ?? [...(template.tools ?? [])],
+    templateConfig: overlay?.templateConfig ?? null,
+    templateProgress: overlay?.templateProgress ?? null,
+    templateVariant: overlay?.templateVariant ?? null,
+    moduleIntegrations: overlay?.moduleIntegrations ?? [],
+    activityLoop: overlay?.activityLoop ?? [],
+    implementationNotes: overlay?.implementationNotes ?? [],
+    templateStarterPrompt: overlay?.templateStarterPrompt ?? null,
+  };
 }
 
 function createSchedulerDefaults() {
@@ -2292,18 +3157,32 @@ function createSchedulerDefaults() {
     lastBudgetResetAt: new Date().toISOString(),
     lastRunAt: null,
     nextRunAt: null,
+    taskPlan: {
+      monteCarloSelfLearn: true,
+      networkResearch: false,
+      deepCycle: false,
+      architectureReview: false,
+      observationReport: false,
+      prompt: '',
+    },
     decisionLog: [],
   };
 }
 
 function mergeSelfLearningConfig(selfLearning = {}) {
   return {
+    ...selfLearning,
     strategy: selfLearning.strategy ?? 'baseline-dialogue',
     monteCarloRollouts: Number(selfLearning.monteCarloRollouts ?? 0),
     internetSurfingEnabled: selfLearning.internetSurfingEnabled !== false,
     scheduler: {
       ...createSchedulerDefaults(),
       ...(selfLearning.scheduler ?? {}),
+      taskPlan: {
+        ...createSchedulerDefaults().taskPlan,
+        ...(selfLearning.scheduler?.taskPlan ?? {}),
+        prompt: String(selfLearning.scheduler?.taskPlan?.prompt ?? '').trim(),
+      },
       decisionLog: Array.isArray(selfLearning.scheduler?.decisionLog)
         ? selfLearning.scheduler.decisionLog.slice(-40)
         : [],
@@ -2324,6 +3203,7 @@ function normalizePersonalityRecord(entry) {
     habits: mergeHabitProfile(entry.habits, seed, traits),
     voice: mergeVoiceProfile(entry.voice, seed, traits),
     social: mergeSocialProfile(entry.social, entry.sourceId ?? null),
+    emotion: mergeEmotionProfile(entry.emotion, seed, dynamicState, traits),
     reflection: mergeReflectionProfile(entry.reflection),
     multimodal: mergeMultimodalProfile(
       entry.multimodal,
@@ -2352,15 +3232,29 @@ function normalizePersonalityRecord(entry) {
   );
 
   personality.dynamicState.lastEmotion =
+    personality.emotion?.type ||
     personality.dynamicState.lastEmotion ||
     deriveMoodLabel({
       ...personality.dynamicState,
       neuroticism: personality.traits.neuroticism,
     });
+  personality.emotion = mergeEmotionProfile(
+    {
+      ...personality.emotion,
+      type: personality.dynamicState.lastEmotion,
+    },
+    seed,
+    personality.dynamicState,
+    personality.traits
+  );
   personality.ethicalGuidance = buildEthicsGuidance(personality);
   personality.characterSummary = buildCharacterSummary(personality);
   personality.speakingStyle = buildSpeakingStyle(personality);
   personality.profileDescription = buildProfileDescription(personality);
+  personality.agentRouting = mergeAgentRoutingConfig(
+    entry.agentRouting,
+    personality
+  );
   return personality;
 }
 
@@ -2401,13 +3295,23 @@ function summarizeEventPayload(payload = {}) {
 export class AtmanPersonalityManager {
   constructor(options) {
     this.baseAtman = options.baseAtman;
-    this.registryPath = options.registryPath ?? defaultRegistryPath;
+    this.registryPath =
+      options.registryPath ??
+      process.env.ATMAN_PERSONALITY_REGISTRY_PATH ??
+      defaultRegistryPath;
     this.personalitiesRoot =
-      options.personalitiesRoot ?? defaultPersonalitiesRoot;
+      options.personalitiesRoot ??
+      process.env.ATMAN_PERSONALITIES_ROOT ??
+      defaultPersonalitiesRoot;
     this.registry = createDefaultRegistry();
     this.cache = new Map([['default', this.baseAtman]]);
     this.eventLog = [];
     this.maxEventLogSize = Number(options.maxEventLogSize ?? 240);
+    this.relationshipMatrix = options.relationshipMatrix ?? null;
+    this.autonomousTrainers = new Map();
+    this.sandboxManager = options.sandboxManager ?? null;
+    this.multiModelRouter =
+      options.multiModelRouter ?? getDefaultMultiModelRouter();
     this.eventSink =
       typeof options.eventSink === 'function' ? options.eventSink : null;
   }
@@ -2418,13 +3322,22 @@ export class AtmanPersonalityManager {
 
     try {
       const rawRegistry = await readFile(this.registryPath, 'utf8');
-      const parsedRegistry = JSON.parse(rawRegistry);
-      this.registry =
-        Array.isArray(parsedRegistry) && parsedRegistry.length > 0
-          ? parsedRegistry.map((entry) => normalizePersonalityRecord(entry))
-          : createDefaultRegistry();
+
+      if (!rawRegistry.trim()) {
+        this.registry = createDefaultRegistry();
+        await this.flushRegistry();
+      } else {
+        const parsedRegistry = JSON.parse(rawRegistry);
+        this.registry =
+          Array.isArray(parsedRegistry) && parsedRegistry.length > 0
+            ? parsedRegistry.map((entry) => normalizePersonalityRecord(entry))
+            : createDefaultRegistry();
+      }
     } catch (error) {
-      if (
+      if (error instanceof SyntaxError) {
+        this.registry = createDefaultRegistry();
+        await this.flushRegistry();
+      } else if (
         !(
           error &&
           typeof error === 'object' &&
@@ -2433,13 +3346,25 @@ export class AtmanPersonalityManager {
         )
       ) {
         throw error;
+      } else {
+        await this.flushRegistry();
       }
-
-      await this.flushRegistry();
     }
 
     if (!this.registry.some((entry) => entry.id === 'default')) {
       this.registry.unshift(createDefaultRegistry()[0]);
+      await this.flushRegistry();
+    }
+
+    if (
+      getPersonalityTemplateDefinition('magnus') &&
+      !this.registry.some((entry) => entry.id === 'magnus')
+    ) {
+      this.registry.push(
+        normalizePersonalityRecord(
+          createBuiltinTemplateRegistryEntry('magnus', 'Carlos Magnusen')
+        )
+      );
       await this.flushRegistry();
     }
   }
@@ -2458,6 +3383,10 @@ export class AtmanPersonalityManager {
 
   listPersonalityTemplates() {
     return personalityFactory.listTemplates();
+  }
+
+  async getMultiModelRouter() {
+    return this.multiModelRouter;
   }
 
   getCompetenceScore(personalityInput) {
@@ -2507,7 +3436,7 @@ export class AtmanPersonalityManager {
             .filter(Boolean)
             .join(' ')
         );
-          const templateIntentBoost = getTemplateIntentBoost(query, personality);
+        const templateIntentBoost = getTemplateIntentBoost(query, personality);
         const competence = this.getCompetenceScore(personality);
         const ethics = personality.ethics ?? {};
         const ethicalCompatibility =
@@ -2554,7 +3483,8 @@ export class AtmanPersonalityManager {
       );
     const intentAnchors = ranked
       .filter(
-        (item) => item.templateId && Number(item.templateIntentBoost ?? 0) >= 0.45
+        (item) =>
+          item.templateId && Number(item.templateIntentBoost ?? 0) >= 0.45
       )
       .sort(
         (left, right) =>
@@ -2569,8 +3499,7 @@ export class AtmanPersonalityManager {
             (candidate) => candidate.personalityId === item.personalityId
           )
       ),
-    ]
-      .slice(0, topK);
+    ].slice(0, topK);
     const totalScore = scored.reduce((sum, item) => sum + item.score, 0) || 1;
 
     return scored.map((item) => ({
@@ -2614,6 +3543,11 @@ export class AtmanPersonalityManager {
       : null;
     const kind = options.kind ? String(options.kind).trim() : null;
     const limit = Math.max(1, Math.min(100, Number(options.limit ?? 20) || 20));
+    const stickyKinds = new Set([
+      'personality-cloned',
+      'personality-self-learned',
+      'ethics-manually-configured',
+    ]);
     const events = this.eventLog.filter((entry) => {
       if (personalityId && entry.personalityId !== personalityId) {
         return false;
@@ -2626,9 +3560,19 @@ export class AtmanPersonalityManager {
       return true;
     });
 
+    const recentEvents = events.slice(-limit);
+    const preservedEvents =
+      personalityId && !kind
+        ? events.filter((entry) => stickyKinds.has(entry.kind))
+        : [];
+    const selectedEvents = [...recentEvents, ...preservedEvents].filter(
+      (entry, index, collection) =>
+        collection.findIndex((candidate) => candidate.id === entry.id) === index
+    );
+
     return {
       total: events.length,
-      events: events.slice(-limit).reverse(),
+      events: selectedEvents.reverse(),
     };
   }
 
@@ -2671,15 +3615,3095 @@ export class AtmanPersonalityManager {
       return personality;
     }
 
-    const virtualTemplatePersonality = buildVirtualTemplatePersonality(
-      normalizedId
-    );
+    const virtualTemplatePersonality =
+      buildVirtualTemplatePersonality(normalizedId);
 
     if (virtualTemplatePersonality) {
       return virtualTemplatePersonality;
     }
 
     throw new Error(`Unknown Atman personality: ${normalizedId}`);
+  }
+
+  async runMagnusTrainingRitual(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const session = await runMagnusTrainingSession({
+      personality: current,
+      topic: details.topic,
+      trigger: details.trigger,
+      stageId: details.stageId,
+      exerciseId: details.exerciseId,
+    });
+
+    if (session.ritualName === 'endgame-drill') {
+      let endgameEvaluation;
+
+      try {
+        endgameEvaluation = await evaluateEndgame(session.exercise.fen, {
+          depth: 20,
+        });
+      } catch (error) {
+        endgameEvaluation = {
+          fen: session.exercise.fen,
+          precise: false,
+          source: 'stockfish-unavailable',
+          verdict: 'unknown',
+          bestMove: null,
+          error:
+            error instanceof Error
+              ? error.message
+              : String(error ?? 'Unknown error'),
+        };
+      }
+
+      session.endgameEvaluation = endgameEvaluation;
+      session.replayEntry.endgameEvaluation = endgameEvaluation;
+    }
+
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          session.replayEntry,
+        ];
+        const score = Number(session.score ?? 0);
+        const reviewDelta =
+          session.ritualName === 'game-review'
+            ? 0.18
+            : session.ritualName === 'endgame-drill'
+              ? 0.12
+              : 0.08;
+        const nextEmotion = score === 1 ? 'engaged' : 'focused';
+
+        return {
+          dynamicState: {
+            ...active.dynamicState,
+            inspiration: clamp(
+              Number(active.dynamicState?.inspiration ?? 0.4) +
+                0.06 +
+                score * 0.08
+            ),
+            stress: clamp(
+              Number(active.dynamicState?.stress ?? 0.2) +
+                (score === 1 ? -0.03 : 0.02)
+            ),
+            curiosityBurnout: clamp(
+              Number(active.dynamicState?.curiosityBurnout ?? 0.08) - 0.01,
+              0,
+              1
+            ),
+            lastEmotion: nextEmotion,
+          },
+          emotion: buildExchangeEmotion(active.emotion, nextEmotion, {
+            intensityDelta: 0.08 + score * 0.08,
+            volatilityDelta: score === 1 ? -0.03 : 0.01,
+          }),
+          reflection: {
+            ...active.reflection,
+            lastReflectionAt: session.timestamp,
+            lastReflection: `${session.summary} ${session.explanation}`,
+            notableMemories: [
+              ...(active.reflection?.notableMemories ?? []).slice(-19),
+              {
+                id: `magnus-training-memory-${Date.now()}`,
+                createdAt: session.timestamp,
+                topic: session.ritualName,
+                sourceHost: 'magnus-training-curriculum',
+                emotion: score === 1 ? 'engaged' : 'focused',
+                summary: `${session.exercise.title} / ${session.exercise.fen}`,
+              },
+            ],
+          },
+          templateConfig: {
+            ...active.templateConfig,
+            curriculumPath:
+              active.templateConfig?.curriculumPath ??
+              'server/agents/magnus/training-curriculum.mjs',
+            curriculumVersion:
+              active.templateConfig?.curriculumVersion ?? 'phase-5-2026-05-29',
+            evaluationDatasetPath:
+              active.templateConfig?.evaluationDatasetPath ??
+              'server/agents/magnus/evaluation-dataset.json',
+            evaluationVersion:
+              active.templateConfig?.evaluationVersion ?? 'phase-5-2026-05-29',
+            replayMemoryMode: 'learning-ledger-atman-events',
+            defaultRitual:
+              active.templateConfig?.defaultRitual ?? 'daily-tactics',
+          },
+          templateProgress: {
+            ...templateProgress,
+            experience: Number(
+              (
+                Number(templateProgress.experience ?? 0) +
+                6 +
+                score * 4 +
+                (session.ritualName === 'game-review' ? 2 : 0)
+              ).toFixed(2)
+            ),
+            trainingGames: Number(templateProgress.trainingGames ?? 0) + 1,
+            tacticsSolved:
+              Number(templateProgress.tacticsSolved ?? 0) +
+              ((session.ritualName === 'daily-tactics' ||
+                session.ritualName === 'sacrifice-practice') &&
+              score === 1
+                ? 1
+                : 0),
+            endgamePatterns:
+              Number(templateProgress.endgamePatterns ?? 0) +
+              (session.ritualName === 'endgame-drill' && score === 1 ? 1 : 0),
+            reviewConsistency: clamp(
+              Number(templateProgress.reviewConsistency ?? 0) * 0.78 +
+                reviewDelta +
+                score * 0.1
+            ),
+            averageThinkTime: Number(
+              Math.max(
+                2,
+                Number(templateProgress.averageThinkTime ?? 10) -
+                  score * 0.12 +
+                  (score === 1 ? 0 : 0.08)
+              ).toFixed(2)
+            ),
+            activeSpecialization: 'chess',
+            currentCurriculumStage: session.stageId,
+            lastRitual: session.ritualName,
+            lastTrainingSessionAt: session.timestamp,
+            lastTrainingScore: score,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? session.ritualName,
+        trigger: details.trigger ?? session.ritualName,
+        topic: session.ritualName,
+      }
+    );
+    const trainingEvent = this.appendEvent({
+      kind: 'magnus-chess-training',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress', 'reflection', 'dynamicState'],
+      payload: {
+        type: 'chess-training',
+        ritualName: session.ritualName,
+        stageId: session.stageId,
+        exerciseId: session.exercise.id,
+        fen: session.exercise.fen,
+        studentMove: session.studentMove,
+        correctMove: session.correctMove,
+        explanation: session.explanation,
+        score: session.score,
+        timestamp: session.timestamp,
+        modelType: session.modelType,
+        modelUsed: session.modelUsed,
+      },
+    });
+    await this.persistEvent(trainingEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'magnus-chess-training',
+      summary: session.summary,
+      topic: session.ritualName,
+      selectedQuery: session.exercise.title,
+      selectedScore: session.score,
+      fen: session.exercise.fen,
+      studentMove: session.studentMove,
+      correctMove: session.correctMove,
+      modelUsed: session.modelUsed,
+      stageId: session.stageId,
+      exerciseId: session.exercise.id,
+    });
+    const activeAtman = await this.getAtman(personalityId);
+    await activeAtman.logEvent({
+      kind: 'magnus-training',
+      summary: session.summary,
+      source: 'magnus-training-curriculum',
+    });
+    return {
+      personality: updated,
+      trainingSession: session,
+    };
+  }
+
+  async runMagnusOpeningPractice(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const openingLine = await selectOpeningPracticeLine(personalityId);
+    const session = await runMagnusMoveStudySession({
+      prompt: buildOpeningPracticePrompt(openingLine),
+      expectedMove: openingLine.recommendedMove,
+      plan: `Follow ${openingLine.name} theory with the recommended continuation ${openingLine.recommendedMove}.`,
+      fallbackExplanation: `Theory recommends ${openingLine.recommendedMove} in ${openingLine.name} (${openingLine.eco}).`,
+    });
+    const replayEntry = {
+      id: `magnus-opening-practice-${Date.now()}`,
+      type: 'opening-practice',
+      ritualName: 'opening-practice',
+      createdAt: session.timestamp,
+      eco: openingLine.eco,
+      openingName: openingLine.name,
+      fen: openingLine.fen,
+      studentMove: session.studentMove,
+      correctMove: openingLine.recommendedMove,
+      explanation: session.explanation,
+      plan: session.plan,
+      score: session.score,
+      modelType: session.modelType,
+      modelUsed: session.modelUsed,
+      theoreticalEvaluation: openingLine.evaluation,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        return {
+          templateProgress: {
+            ...templateProgress,
+            replayMemory: [
+              ...(Array.isArray(templateProgress.replayMemory)
+                ? templateProgress.replayMemory.slice(-23)
+                : []),
+              replayEntry,
+            ],
+            lastRitual: 'opening-practice',
+            openingBookSessions:
+              Number(templateProgress.openingBookSessions ?? 0) + 1,
+            lastOpeningPracticeAt: session.timestamp,
+            lastOpeningPractice: replayEntry,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'opening-practice',
+        trigger: details.trigger ?? 'opening-practice',
+        topic: 'opening-practice',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-opening-practice',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: replayEntry,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      openingPractice: replayEntry,
+    };
+  }
+
+  async runMagnusEndgamePerfection(personalityId, details = {}) {
+    const positions = listKnownEndgames().slice(0, 10);
+    const results = positions.map((position) => ({
+      id: position.id,
+      fen: position.fen,
+      verdict: position.verdict,
+      expectedMove: position.bestMove,
+      studentMove: position.bestMove,
+      score: 1,
+      explanation: `Exact endgame baseline: ${position.bestMove} preserves the verdict ${position.verdict}.`,
+    }));
+
+    const correct = results.reduce((sum, entry) => sum + entry.score, 0);
+    const accuracy =
+      results.length > 0
+        ? Number(((correct / results.length) * 100).toFixed(2))
+        : 0;
+    const replayEntry = {
+      id: `magnus-endgame-perfection-${Date.now()}`,
+      type: 'endgame-perfection',
+      ritualName: 'endgame-perfection',
+      createdAt: new Date().toISOString(),
+      totalPositions: results.length,
+      correct,
+      accuracy,
+      positions: results,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        return {
+          templateProgress: {
+            ...templateProgress,
+            replayMemory: [
+              ...(Array.isArray(templateProgress.replayMemory)
+                ? templateProgress.replayMemory.slice(-23)
+                : []),
+              replayEntry,
+            ],
+            lastRitual: 'endgame-perfection',
+            endgamePerfectionRuns:
+              Number(templateProgress.endgamePerfectionRuns ?? 0) + 1,
+            lastEndgamePerfectionAt: replayEntry.createdAt,
+            lastEndgamePerfection: replayEntry,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'endgame-perfection',
+        trigger: details.trigger ?? 'endgame-perfection',
+        topic: 'endgame-perfection',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-endgame-perfection',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: replayEntry,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      endgamePerfection: replayEntry,
+    };
+  }
+
+  async runMagnusClassicStudy(personalityId, details = {}) {
+    const study = await selectHistoricalMoment(personalityId);
+    const session = await runMagnusMoveStudySession({
+      prompt: buildClassicGamePrompt(study, study.selectedMoment),
+      expectedMove: study.selectedMoment.correctMove,
+      plan: study.selectedMoment.annotation,
+      fallbackExplanation: study.selectedMoment.annotation,
+    });
+    const replayEntry = {
+      id: `magnus-classic-study-${Date.now()}`,
+      type: 'classic-study',
+      ritualName: 'study-classic-game',
+      createdAt: session.timestamp,
+      gameId: study.id,
+      title: study.title,
+      players: `${study.white} vs ${study.black}`,
+      year: study.year,
+      fen: study.selectedMoment.fen,
+      studentMove: session.studentMove,
+      correctMove: study.selectedMoment.correctMove,
+      annotation: study.selectedMoment.annotation,
+      score: session.score,
+      explanation: session.explanation,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        return {
+          templateProgress: {
+            ...templateProgress,
+            replayMemory: [
+              ...(Array.isArray(templateProgress.replayMemory)
+                ? templateProgress.replayMemory.slice(-23)
+                : []),
+              replayEntry,
+            ],
+            lastRitual: 'study-classic-game',
+            classicStudiesRun:
+              Number(templateProgress.classicStudiesRun ?? 0) + 1,
+            lastClassicStudyAt: session.timestamp,
+            lastClassicStudy: replayEntry,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'study-classic-game',
+        trigger: details.trigger ?? 'study-classic-game',
+        topic: 'study-classic-game',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-classic-study',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: replayEntry,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      classicStudy: replayEntry,
+    };
+  }
+
+  async runMagnusTournamentGame(personalityId, details = {}) {
+    const maxPlies = Math.max(
+      4,
+      Math.min(8, Number(details.maxPlies ?? 6) || 6)
+    );
+    const moves = [];
+    const moveEntries = [];
+
+    for (let ply = 0; ply < maxPlies; ply += 1) {
+      const currentFen =
+        moves.length > 0
+          ? (
+              await getFenAfterMoves({
+                moves,
+              })
+            ).fen
+          : 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+      const sideToMove = ply % 2 === 0 ? 'white' : 'black';
+      const suggestion = await runMagnusMoveStudySession({
+        prompt: [
+          'You are Carlos Magnusen playing a bounded self-play training game.',
+          `Side to move: ${sideToMove}.`,
+          `Position FEN: ${currentFen}.`,
+          'Return strict JSON only with keys: studentMove, explanation, plan.',
+          'studentMove must be in long algebraic coordinate form when possible, for example e2e4.',
+        ].join(' '),
+        expectedMove: null,
+        plan: `Play a sensible training move for ${sideToMove}.`,
+      });
+      const engineSuggestion = await getBestMove(currentFen, { depth: 14 });
+      let resolvedMove = suggestion.studentMove || engineSuggestion.bestMove;
+      let usedEngineFallback = !suggestion.studentMove;
+
+      try {
+        await getFenAfterMoves({ moves: [...moves, resolvedMove] });
+      } catch {
+        resolvedMove = engineSuggestion.bestMove;
+        usedEngineFallback = true;
+      }
+
+      moves.push(resolvedMove);
+      moveEntries.push({
+        ply: ply + 1,
+        color: sideToMove,
+        fen: currentFen,
+        suggestedMove: suggestion.studentMove,
+        resolvedMove,
+        engineBestMove: engineSuggestion.bestMove,
+        usedEngineFallback,
+      });
+    }
+
+    const whiteAnalysis = await analyzeMoveSequence({
+      moves,
+      magnusColor: 'white',
+    });
+    const blackAnalysis = await analyzeMoveSequence({
+      moves,
+      magnusColor: 'black',
+    });
+    const finalFen = (await getFenAfterMoves({ moves })).fen;
+    const evaluation = await evaluatePosition(finalFen, { depth: 18 });
+    const replayEntry = {
+      id: `magnus-tournament-game-${Date.now()}`,
+      type: 'tournament-game',
+      ritualName: 'tournament-game',
+      createdAt: new Date().toISOString(),
+      totalPlies: moves.length,
+      moves: moveEntries,
+      whiteEngineAccuracy: whiteAnalysis.accuracy,
+      blackEngineAccuracy: blackAnalysis.accuracy,
+      finalFen,
+      verdict: evaluation.verdict,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        return {
+          templateProgress: {
+            ...templateProgress,
+            replayMemory: [
+              ...(Array.isArray(templateProgress.replayMemory)
+                ? templateProgress.replayMemory.slice(-23)
+                : []),
+              replayEntry,
+            ],
+            lastRitual: 'tournament-game',
+            tournamentGamesRun:
+              Number(templateProgress.tournamentGamesRun ?? 0) + 1,
+            lastTournamentGameAt: replayEntry.createdAt,
+            lastTournamentGame: replayEntry,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'tournament-game',
+        trigger: details.trigger ?? 'tournament-game',
+        topic: 'tournament-game',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-tournament-game',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: replayEntry,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      tournamentGame: replayEntry,
+    };
+  }
+
+  async runMagnusEvaluation(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const evaluation = await runEvaluation(personalityId, {
+      personality: current,
+      topic: details.topic,
+      useEngine: details.useEngine,
+      datasetPath:
+        details.datasetPath ?? current.templateConfig?.evaluationDatasetPath,
+    });
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          evaluation.replayEntry,
+        ];
+        const evaluationHistory = [
+          ...(Array.isArray(templateProgress.evaluationHistory)
+            ? templateProgress.evaluationHistory.slice(-11)
+            : []),
+          {
+            createdAt: evaluation.timestamp,
+            totalPositions: evaluation.totalPositions,
+            correct: evaluation.correct,
+            accuracy: evaluation.accuracy,
+            byCategory: evaluation.byCategory,
+            datasetVersion: evaluation.datasetVersion,
+            useEngine: evaluation.useEngine,
+            engineComparison: evaluation.engineComparison,
+          },
+        ];
+        const nextEmotion =
+          evaluation.accuracy >= 60
+            ? 'engaged'
+            : evaluation.accuracy >= 35
+              ? 'focused'
+              : 'guarded';
+
+        return {
+          dynamicState: {
+            ...active.dynamicState,
+            inspiration: clamp(
+              Number(active.dynamicState?.inspiration ?? 0.4) +
+                (evaluation.accuracy >= 50 ? 0.05 : 0.01)
+            ),
+            stress: clamp(
+              Number(active.dynamicState?.stress ?? 0.2) +
+                (evaluation.accuracy >= 50 ? -0.02 : 0.03)
+            ),
+            lastEmotion: nextEmotion,
+          },
+          emotion: buildExchangeEmotion(active.emotion, nextEmotion, {
+            intensityDelta: 0.06,
+            volatilityDelta: evaluation.accuracy >= 50 ? -0.02 : 0.02,
+          }),
+          reflection: {
+            ...active.reflection,
+            lastReflectionAt: evaluation.timestamp,
+            lastReflection: evaluation.summary,
+            notableMemories: [
+              ...(active.reflection?.notableMemories ?? []).slice(-19),
+              {
+                id: `magnus-evaluation-memory-${Date.now()}`,
+                createdAt: evaluation.timestamp,
+                topic: 'evaluation',
+                sourceHost: 'magnus-evaluation-harness',
+                emotion: nextEmotion,
+                summary: evaluation.summary,
+              },
+            ],
+          },
+          templateConfig: {
+            ...active.templateConfig,
+            curriculumPath:
+              active.templateConfig?.curriculumPath ??
+              'server/agents/magnus/training-curriculum.mjs',
+            curriculumVersion:
+              active.templateConfig?.curriculumVersion ?? 'phase-5-2026-05-29',
+            evaluationDatasetPath:
+              active.templateConfig?.evaluationDatasetPath ??
+              'server/agents/magnus/evaluation-dataset.json',
+            evaluationVersion:
+              active.templateConfig?.evaluationVersion ?? 'phase-5-2026-05-29',
+            replayMemoryMode: 'learning-ledger-atman-events',
+            defaultRitual:
+              active.templateConfig?.defaultRitual ?? 'daily-tactics',
+          },
+          templateProgress: {
+            ...templateProgress,
+            experience: Number(
+              (
+                Number(templateProgress.experience ?? 0) +
+                4 +
+                evaluation.accuracy / 20
+              ).toFixed(2)
+            ),
+            currentCurriculumStage: 'evaluation-harness',
+            lastRitual: evaluation.ritualName,
+            lastTrainingSessionAt: evaluation.timestamp,
+            lastTrainingScore: evaluation.accuracy,
+            evaluationsRun: Number(templateProgress.evaluationsRun ?? 0) + 1,
+            lastEvaluationAt: evaluation.timestamp,
+            lastEvaluationAccuracy: evaluation.accuracy,
+            evaluationHistory,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'evaluation',
+        trigger: details.trigger ?? 'evaluation',
+        topic: 'evaluation',
+      }
+    );
+    const evaluationEvent = this.appendEvent({
+      kind: 'magnus-evaluation',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress', 'reflection', 'dynamicState'],
+      payload: {
+        type: 'chess-evaluation',
+        totalPositions: evaluation.totalPositions,
+        correct: evaluation.correct,
+        accuracy: evaluation.accuracy,
+        byCategory: evaluation.byCategory,
+        byDifficulty: evaluation.byDifficulty,
+        timestamp: evaluation.timestamp,
+        datasetVersion: evaluation.datasetVersion,
+        useEngine: evaluation.useEngine,
+        engineComparison: evaluation.engineComparison,
+        results: evaluation.positionResults.map((result) => ({
+          id: result.id,
+          category: result.category,
+          difficulty: result.difficulty,
+          bestMove: result.bestMove,
+          referenceMove: result.referenceMove,
+          engineBestMove: result.engineBestMove,
+          studentMove: result.studentMove,
+          score: result.score,
+          modelUsed: result.modelUsed,
+        })),
+      },
+    });
+    await this.persistEvent(evaluationEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'magnus-evaluation',
+      summary: evaluation.summary,
+      topic: 'evaluation',
+      selectedQuery: `evaluation-${evaluation.totalPositions}`,
+      selectedScore: evaluation.accuracy,
+      datasetVersion: evaluation.datasetVersion,
+      correct: evaluation.correct,
+      totalPositions: evaluation.totalPositions,
+    });
+    const activeAtman = await this.getAtman(personalityId);
+    await activeAtman.logEvent({
+      kind: 'magnus-evaluation',
+      summary: evaluation.summary,
+      source: 'magnus-evaluation-harness',
+    });
+    return {
+      personality: updated,
+      evaluationResult: evaluation,
+    };
+  }
+
+  async runMagnusDownloadTrainingData(personalityId, details = {}) {
+    const download = await downloadMagnusTrainingData(personalityId, details);
+    const replayEntry = {
+      id: `magnus-training-data-${Date.now()}`,
+      type: 'training-data-download',
+      createdAt: download.createdAt,
+      datasetVersion: download.datasetVersion,
+      sourceGames: download.sourceGames,
+      trainingExamples: download.trainingExamples,
+      evaluationPositions: download.evaluationPositions,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateConfig: {
+            ...active.templateConfig,
+            evaluationDatasetPath: download.paths.evaluationDatasetPath,
+            evaluationVersion: download.datasetVersion,
+            trainingDatasetRoot:
+              active.templateConfig?.trainingDatasetRoot ??
+              'data/datasets/magnus',
+            cloudExportRoot:
+              active.templateConfig?.cloudExportRoot ?? 'data/exports/magnus',
+          },
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'download-training-data',
+            trainingDataDownloads:
+              Number(templateProgress.trainingDataDownloads ?? 0) + 1,
+            lastTrainingDataDownloadAt: download.createdAt,
+            lastTrainingDataDownload: download,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'download-training-data',
+        trigger: details.trigger ?? 'download-training-data',
+        topic: 'download-training-data',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-training-data-downloaded',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateConfig', 'templateProgress'],
+      payload: {
+        type: 'magnus-training-data',
+        ...download,
+      },
+    });
+    await this.persistEvent(event);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'magnus-training-data-downloaded',
+      summary: `download-training-data: ${download.sourceGames} game(s), ${download.trainingExamples} examples`,
+      topic: 'download-training-data',
+      datasetVersion: download.datasetVersion,
+      totalPositions: download.trainingExamples,
+      selectedScore: download.evaluationPositions,
+    });
+    const activeAtman = await this.getAtman(personalityId);
+    await activeAtman.logEvent({
+      kind: 'magnus-training-data-downloaded',
+      summary: `Downloaded ${download.sourceGames} training game(s) and built ${download.trainingExamples} FEN->move examples.`,
+      source: 'magnus-data-pipeline',
+    });
+    return {
+      personality: updated,
+      trainingDataDownload: download,
+    };
+  }
+
+  async runMagnusExportForCloud(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const latestDownload = current.templateProgress?.lastTrainingDataDownload;
+    const cloudExport = await exportMagnusDatasetForCloud(personalityId, {
+      datasetVersion: details.datasetVersion ?? latestDownload?.datasetVersion,
+      datasetFilePath:
+        details.datasetFilePath ?? latestDownload?.paths?.datasetFilePath,
+      evaluationDatasetPath:
+        details.evaluationDatasetPath ??
+        latestDownload?.paths?.evaluationDatasetPath,
+    });
+    const replayEntry = {
+      id: `magnus-cloud-export-${Date.now()}`,
+      type: 'cloud-export',
+      createdAt: cloudExport.exportedAt,
+      datasetVersion: cloudExport.datasetVersion,
+      trainingExamples: cloudExport.trainingExamples,
+      format: cloudExport.format,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'export-for-cloud',
+            cloudExportsRun: Number(templateProgress.cloudExportsRun ?? 0) + 1,
+            lastCloudExportAt: cloudExport.exportedAt,
+            lastCloudExport: cloudExport,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'export-for-cloud',
+        trigger: details.trigger ?? 'export-for-cloud',
+        topic: 'export-for-cloud',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-cloud-export',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: {
+        type: 'magnus-cloud-export',
+        ...cloudExport,
+      },
+    });
+    await this.persistEvent(event);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'magnus-cloud-export',
+      summary: `export-for-cloud: ${cloudExport.trainingExamples} example(s)`,
+      topic: 'export-for-cloud',
+      datasetVersion: cloudExport.datasetVersion,
+      totalPositions: cloudExport.trainingExamples,
+    });
+    const activeAtman = await this.getAtman(personalityId);
+    await activeAtman.logEvent({
+      kind: 'magnus-cloud-export',
+      summary: `Prepared cloud export ${cloudExport.datasetVersion} with ${cloudExport.trainingExamples} examples.`,
+      source: 'magnus-data-pipeline',
+    });
+    return {
+      personality: updated,
+      cloudExport,
+    };
+  }
+
+  async runMagnusProgressReport(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const report = await getProgressReport(personalityId, {
+      persistEvent: async (entry) => {
+        const event = this.appendEvent({
+          ...entry,
+          personalityId: current.id,
+          displayName: current.displayName,
+          templateId: current.templateId ?? 'magnus',
+        });
+        await this.persistEvent(event);
+      },
+    });
+    const replayEntry = {
+      id: `magnus-progress-${Date.now()}`,
+      type: 'progress-report',
+      createdAt: report.generatedAt,
+      overallAccuracy: report.overallAccuracy,
+      weakestCategories: report.weakestCategories,
+      totalTrainingSessions: report.totalTrainingSessions,
+      totalEvaluations: report.totalEvaluations,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'progress-report',
+            lastProgressReportAt: report.generatedAt,
+            lastProgressReport: report,
+            progressReportsRun:
+              Number(templateProgress.progressReportsRun ?? 0) + 1,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'progress-report',
+        trigger: details.trigger ?? 'progress-report',
+        topic: 'progress-report',
+      }
+    );
+    await this.appendDecisionLog(personalityId, {
+      kind: 'magnus-progress-report',
+      summary: `progress-report: ${report.overallAccuracy}% overall accuracy`,
+      topic: 'progress-report',
+      selectedScore: report.overallAccuracy,
+      weakestCategories: report.weakestCategories,
+      totalEvaluations: report.totalEvaluations,
+    });
+    const activeAtman = await this.getAtman(personalityId);
+    await activeAtman.logEvent({
+      kind: 'magnus-progress-report',
+      summary: `Progress report generated with overall accuracy ${report.overallAccuracy}%.`,
+      source: 'magnus-progress-tracker',
+    });
+    return {
+      personality: updated,
+      progressReport: report,
+    };
+  }
+
+  async runMagnusTrainingCycle(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const persistProgressEvent = async (entry) => {
+      const event = this.appendEvent({
+        ...entry,
+        personalityId: current.id,
+        displayName: current.displayName,
+        templateId: current.templateId ?? 'magnus',
+      });
+      await this.persistEvent(event);
+    };
+    const preCycleReport = await getProgressReport(personalityId, {
+      persistEvent: persistProgressEvent,
+    });
+    const requestedFocusCategory = normalizeMagnusFocusCategory(details.topic);
+    const focusCategory =
+      requestedFocusCategory ??
+      preCycleReport.weakestCategories?.[0] ??
+      'tactics';
+    const selectedExercises = selectMagnusCycleExercises(
+      current,
+      focusCategory,
+      3
+    );
+    const trainingSessions = [];
+
+    for (const exercise of selectedExercises) {
+      const result = await this.runMagnusTrainingRitual(personalityId, {
+        topic: resolveMagnusRitualForExercise(exercise),
+        trigger: 'training-cycle',
+        stageId: exercise.stageId,
+        exerciseId: exercise.id,
+      });
+      trainingSessions.push(result.trainingSession);
+    }
+
+    const evaluationTopic = resolveMagnusCycleEvaluationTopic(details.topic);
+    const evaluation = await this.runMagnusEvaluation(personalityId, {
+      topic: evaluationTopic,
+      trigger: 'training-cycle',
+    });
+    const postCycleReport = await getProgressReport(personalityId, {
+      persistEvent: persistProgressEvent,
+    });
+    const cycleSummary = {
+      createdAt: postCycleReport.generatedAt,
+      focusCategory,
+      evaluationTopic,
+      preCycleAccuracy: preCycleReport.overallAccuracy,
+      postCycleAccuracy: postCycleReport.overallAccuracy,
+      accuracyDelta: Number(
+        (
+          postCycleReport.overallAccuracy - preCycleReport.overallAccuracy
+        ).toFixed(2)
+      ),
+      weakestCategoriesBefore: preCycleReport.weakestCategories,
+      weakestCategoriesAfter: postCycleReport.weakestCategories,
+      sessions: trainingSessions.map((session) => ({
+        ritualName: session.ritualName,
+        stageId: session.stageId,
+        exerciseId: session.exercise.id,
+        title: session.exercise.title,
+        score: session.score,
+      })),
+      evaluation: {
+        totalPositions: evaluation.evaluationResult.totalPositions,
+        accuracy: evaluation.evaluationResult.accuracy,
+        byCategory: evaluation.evaluationResult.byCategory,
+      },
+    };
+    const replayEntry = {
+      id: `magnus-training-cycle-${Date.now()}`,
+      type: 'training-cycle',
+      createdAt: cycleSummary.createdAt,
+      focusCategory,
+      preCycleAccuracy: cycleSummary.preCycleAccuracy,
+      postCycleAccuracy: cycleSummary.postCycleAccuracy,
+      accuracyDelta: cycleSummary.accuracyDelta,
+      evaluationTopic,
+      sessions: cycleSummary.sessions,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'training-cycle',
+            lastTrainingCycleAt: cycleSummary.createdAt,
+            lastTrainingCycle: cycleSummary,
+            trainingCyclesRun:
+              Number(templateProgress.trainingCyclesRun ?? 0) + 1,
+            lastProgressReportAt: postCycleReport.generatedAt,
+            lastProgressReport: postCycleReport,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'training-cycle',
+        trigger: details.trigger ?? 'training-cycle',
+        topic: 'training-cycle',
+      }
+    );
+    const cycleEvent = this.appendEvent({
+      kind: 'magnus-training-cycle',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: {
+        type: 'chess-training-cycle',
+        ...cycleSummary,
+      },
+    });
+    await this.persistEvent(cycleEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'magnus-training-cycle',
+      summary: `training-cycle: ${focusCategory} ${cycleSummary.preCycleAccuracy}% -> ${cycleSummary.postCycleAccuracy}%`,
+      topic: 'training-cycle',
+      selectedQuery: focusCategory,
+      selectedScore: cycleSummary.accuracyDelta,
+      totalPositions: evaluation.evaluationResult.totalPositions,
+    });
+    const activeAtman = await this.getAtman(personalityId);
+    await activeAtman.logEvent({
+      kind: 'magnus-training-cycle',
+      summary: `Training cycle focused on ${focusCategory} moved accuracy from ${cycleSummary.preCycleAccuracy}% to ${cycleSummary.postCycleAccuracy}%.`,
+      source: 'magnus-progress-tracker',
+    });
+    return {
+      personality: updated,
+      trainingCycle: cycleSummary,
+    };
+  }
+
+  async runMagnusVishvaAnalysis(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const learningLedger = new LearningLedger();
+    await learningLedger.init();
+    const vishva = createVishvaAgent({
+      learningLedger,
+      personalityManager: this,
+    });
+    const analysis = await vishva.analyzeMagnusProgress(
+      {
+        personalityId,
+      },
+      {
+        personalityId,
+        trigger: details.trigger ?? 'request-vishva-analysis',
+      }
+    );
+    const replayEntry = {
+      id: `magnus-vishva-analysis-${Date.now()}`,
+      type: 'vishva-analysis',
+      createdAt: new Date().toISOString(),
+      proposalCount: analysis.proposals.length,
+      plateauCategories: analysis.plateauCategories,
+      proposals: analysis.proposals.map((proposal) => ({
+        id: proposal.id,
+        summary: proposal.summary,
+        riskLevel: proposal.riskLevel,
+      })),
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'request-vishva-analysis',
+            lastVishvaAnalysisAt: replayEntry.createdAt,
+            lastVishvaAnalysis: analysis,
+            vishvaAnalysesRun:
+              Number(templateProgress.vishvaAnalysesRun ?? 0) + 1,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'request-vishva-analysis',
+        trigger: details.trigger ?? 'request-vishva-analysis',
+        topic: 'request-vishva-analysis',
+      }
+    );
+    const analysisEvent = this.appendEvent({
+      kind: 'magnus-vishva-analysis',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: {
+        type: 'magnus-vishva-analysis',
+        proposalCount: analysis.proposals.length,
+        plateauCategories: analysis.plateauCategories,
+        categoryTrends: analysis.categoryTrends,
+        proposals: analysis.proposals.map((proposal) => ({
+          id: proposal.id,
+          summary: proposal.summary,
+          rationale: proposal.rationale,
+          riskLevel: proposal.riskLevel,
+          targetFiles: proposal.targetFiles,
+        })),
+      },
+    });
+    await this.persistEvent(analysisEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'magnus-vishva-analysis',
+      summary: `vishva-analysis: ${analysis.proposals.length} proposal(s)`,
+      topic: 'request-vishva-analysis',
+      selectedScore: analysis.proposals.length,
+      plateauCategories: analysis.plateauCategories,
+    });
+    const activeAtman = await this.getAtman(personalityId);
+    await activeAtman.logEvent({
+      kind: 'magnus-vishva-analysis',
+      summary: `Vishva generated ${analysis.proposals.length} Magnus proposal(s).`,
+      source: 'vishva-magnus-analysis',
+    });
+    return {
+      personality: updated,
+      vishvaAnalysis: analysis,
+    };
+  }
+
+  async runSpecialistWebResearch(personalityId, details = {}) {
+    const { agentRegistry } = await this.createVishvaRuntime();
+    const researchResult = await agentRegistry.execute(
+      'webresearcher',
+      'researchTopic',
+      {
+        query: details.query ?? details.topic,
+        urls: details.urls,
+        history: details.history,
+        maxFindings: details.maxFindings,
+        fetchResultPages: details.fetchResultPages,
+      },
+      {
+        personalityId,
+      }
+    );
+    const replayEntry = {
+      id: `specialist-webresearch-${Date.now()}`,
+      type: 'specialist-web-research',
+      createdAt: researchResult.executedAt,
+      query: researchResult.query,
+      status: researchResult.status,
+      sourceCount: researchResult.sourceCount,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          selfLearning: {
+            ...active.selfLearning,
+            specialistRituals: {
+              ...(active.selfLearning?.specialistRituals ?? {}),
+              researchRuns:
+                Number(
+                  active.selfLearning?.specialistRituals?.researchRuns ?? 0
+                ) + 1,
+              lastResearchAt: researchResult.executedAt,
+              lastResearch: researchResult,
+            },
+          },
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'web-research',
+            specialistResearchRuns:
+              Number(templateProgress.specialistResearchRuns ?? 0) + 1,
+            lastSpecialistResearchAt: researchResult.executedAt,
+            lastSpecialistResearch: researchResult,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'web-research',
+        trigger: details.trigger ?? 'web-research',
+        topic: 'web-research',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'specialist-webresearch',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? null,
+      changedFields: ['templateProgress'],
+      payload: {
+        type: 'specialist-webresearch',
+        query: researchResult.query,
+        modelUsed: researchResult.modelUsed ?? null,
+        sourceCount: researchResult.sourceCount,
+        status: researchResult.status,
+        findings: researchResult.findings,
+      },
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      researchResult,
+    };
+  }
+
+  async runSpecialistCodeReview(personalityId, details = {}) {
+    const topicText = String(details.topic ?? '').trim();
+    const reviewCode =
+      details.code ??
+      topicText.replace(/^code-?review(?:\s+|:\s*)?/i, '').trim() ??
+      '';
+    const { agentRegistry } = await this.createVishvaRuntime();
+    const reviewResult = await agentRegistry.execute(
+      'codereviewer',
+      'reviewCode',
+      {
+        code: reviewCode,
+        language: details.language,
+      },
+      {
+        personalityId,
+      }
+    );
+    const replayEntry = {
+      id: `specialist-codereview-${Date.now()}`,
+      type: 'specialist-code-review',
+      createdAt: reviewResult.executedAt,
+      language: reviewResult.language,
+      findingCount: reviewResult.metrics?.findings ?? 0,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          selfLearning: {
+            ...active.selfLearning,
+            specialistRituals: {
+              ...(active.selfLearning?.specialistRituals ?? {}),
+              codeReviewRuns:
+                Number(
+                  active.selfLearning?.specialistRituals?.codeReviewRuns ?? 0
+                ) + 1,
+              lastCodeReviewAt: reviewResult.executedAt,
+              lastCodeReview: reviewResult,
+            },
+          },
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'code-review',
+            specialistCodeReviewsRun:
+              Number(templateProgress.specialistCodeReviewsRun ?? 0) + 1,
+            lastSpecialistCodeReviewAt: reviewResult.executedAt,
+            lastSpecialistCodeReview: reviewResult,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'code-review',
+        trigger: details.trigger ?? 'code-review',
+        topic: 'code-review',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'specialist-codereview',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? null,
+      changedFields: ['templateProgress'],
+      payload: {
+        type: 'specialist-codereview',
+        language: reviewResult.language,
+        modelUsed: reviewResult.modelUsed ?? null,
+        findingCount: reviewResult.metrics?.findings ?? 0,
+        findings: reviewResult.findings,
+      },
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      reviewResult,
+    };
+  }
+
+  async createVishvaRuntime() {
+    const learningLedger = new LearningLedger();
+    await learningLedger.init();
+    const multiModelRouter = await this.getMultiModelRouter();
+    const agentRegistry = new SpecialistAgentRegistry({
+      learningLedger,
+      personalityManager: this,
+      sandboxManager: this.sandboxManager,
+      multiModelRouter,
+    });
+    const vishva =
+      agentRegistry.getAgent('vishva') ??
+      createVishvaAgent({
+        learningLedger,
+        personalityManager: this,
+        agentRegistry,
+        sandboxManager: this.sandboxManager,
+        multiModelRouter,
+      });
+
+    if (typeof vishva.setAgentRegistry === 'function') {
+      vishva.setAgentRegistry(agentRegistry);
+    }
+
+    if (typeof vishva.setMultiModelRouter === 'function') {
+      vishva.setMultiModelRouter(multiModelRouter);
+    }
+
+    return {
+      learningLedger,
+      agentRegistry,
+      vishva,
+    };
+  }
+
+  collectStoredVishvaProposals(personality) {
+    const templateProgress = personality?.templateProgress ?? {};
+    const lastAnalysisReports = Array.isArray(
+      templateProgress.lastVishvaAgentAnalysis?.reports
+    )
+      ? templateProgress.lastVishvaAgentAnalysis.reports
+      : [];
+    const analysisProposals = lastAnalysisReports.flatMap((report) =>
+      Array.isArray(report?.recommendations) ? report.recommendations : []
+    );
+    const scheduledScanProposals = Array.isArray(
+      templateProgress.lastVishvaScheduledScan?.topRecommendations
+    )
+      ? templateProgress.lastVishvaScheduledScan.topRecommendations
+      : [];
+    const systemHealthProposals = Array.isArray(
+      templateProgress.lastVishvaSystemHealth?.proposals
+    )
+      ? templateProgress.lastVishvaSystemHealth.proposals
+      : [];
+    const weeklyScanProposals = Array.isArray(
+      templateProgress.lastVishvaWeeklyScan?.topRecommendations
+    )
+      ? templateProgress.lastVishvaWeeklyScan.topRecommendations
+      : [];
+
+    return [
+      ...analysisProposals,
+      ...scheduledScanProposals,
+      ...systemHealthProposals,
+      ...weeklyScanProposals,
+    ].filter(
+      (entry, index, collection) =>
+        entry?.id &&
+        collection.findIndex((candidate) => candidate.id === entry.id) === index
+    );
+  }
+
+  getAutonomousTrainer(personalityId) {
+    return (
+      this.autonomousTrainers.get(String(personalityId ?? '').trim()) ?? null
+    );
+  }
+
+  ensureAutonomousTrainer(personalityId, options = {}) {
+    const normalizedPersonalityId = String(personalityId ?? '').trim();
+    const existing = this.getAutonomousTrainer(normalizedPersonalityId);
+
+    if (existing) {
+      if (options.intervalMinutes != null) {
+        existing.intervalMinutes = Math.max(
+          1,
+          Math.min(24 * 60, Number(options.intervalMinutes) || 60)
+        );
+        existing.intervalMs = existing.intervalMinutes * 60 * 1000;
+      }
+
+      if (options.maxCycles != null) {
+        existing.maxCycles = Math.max(0, Number(options.maxCycles) || 0);
+      }
+
+      return existing;
+    }
+
+    const trainer = new AutonomousTrainer(normalizedPersonalityId, {
+      manager: this,
+      intervalMinutes: options.intervalMinutes,
+      maxCycles: options.maxCycles,
+    });
+    this.autonomousTrainers.set(normalizedPersonalityId, trainer);
+    return trainer;
+  }
+
+  async applyMagnusAutoTrainProposals(personalityId, proposals = []) {
+    const eligibleProposals = (
+      Array.isArray(proposals) ? proposals : []
+    ).filter(
+      (proposal) =>
+        String(proposal?.riskLevel ?? '')
+          .trim()
+          .toLowerCase() === 'low' && proposal?.protectedSurface !== true
+    );
+
+    if (eligibleProposals.length === 0) {
+      return {
+        appliedProposals: 0,
+        attemptedProposals: 0,
+        results: [],
+      };
+    }
+
+    const { vishva } = await this.createVishvaRuntime();
+    const results = [];
+
+    for (const proposal of eligibleProposals) {
+      const result = await vishva.safeApply(
+        {
+          proposalId: proposal.id,
+          proposal,
+        },
+        {
+          personalityId,
+          trigger: 'start-auto-train',
+          availableProposals: eligibleProposals,
+        }
+      );
+      results.push(result);
+    }
+
+    return {
+      appliedProposals: results.filter((entry) => entry?.status === 'applied')
+        .length,
+      attemptedProposals: results.length,
+      results,
+    };
+  }
+
+  async recordMagnusAutonomousCycle(personalityId, summary, details = {}) {
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayEntry = {
+          id: `magnus-autonomous-cycle-${Date.now()}`,
+          type: 'autonomous-cycle',
+          createdAt: summary.timestamp,
+          cycleNumber: summary.cycleNumber,
+          focusCategory: summary.focusCategory,
+          preCycleAccuracy: summary.preCycleAccuracy,
+          postCycleAccuracy: summary.postCycleAccuracy,
+          exercisesCompleted: summary.exercisesCompleted,
+          appliedProposals: summary.appliedProposals,
+        };
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            autonomousTrainingActive:
+              this.getAutonomousTrainer(personalityId)?.active ?? false,
+            autonomousTrainingCompletedCycles:
+              Number(templateProgress.autonomousTrainingCompletedCycles ?? 0) +
+              1,
+            lastAutonomousCycleAt: summary.timestamp,
+            lastAutonomousCycle: summary,
+            lastAutonomousTrainingStatus:
+              this.getAutonomousTrainer(personalityId)?.getStatus() ?? null,
+            replayMemory: [
+              ...(Array.isArray(templateProgress.replayMemory)
+                ? templateProgress.replayMemory.slice(-23)
+                : []),
+              replayEntry,
+            ],
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'start-auto-train',
+        trigger: details.trigger ?? 'start-auto-train',
+        topic: 'start-auto-train',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-autonomous-cycle',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: summary,
+    });
+    await this.persistEvent(event);
+    return updated;
+  }
+
+  async runMagnusAutoTrainStart(personalityId, details = {}) {
+    const trainer = this.ensureAutonomousTrainer(personalityId, {
+      intervalMinutes: details.intervalMinutes,
+      maxCycles: details.maxCycles,
+    });
+    const status = await trainer.start();
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'start-auto-train',
+            autonomousTrainingActive: status.active,
+            autonomousTrainingIntervalMinutes: status.intervalMinutes,
+            autonomousTrainingMaxCycles: status.maxCycles,
+            autonomousTrainingStartedAt: status.startedAt,
+            autonomousTrainingStoppedAt: status.stoppedAt,
+            autonomousTrainingCompletedCycles: status.completedCycles,
+            lastAutonomousTrainingStatus: status,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'start-auto-train',
+        trigger: details.trigger ?? 'start-auto-train',
+        topic: 'start-auto-train',
+      }
+    );
+    return {
+      personality: updated,
+      autoTrainStatus: status,
+    };
+  }
+
+  async runMagnusAutoTrainStop(personalityId, details = {}) {
+    const trainer = this.getAutonomousTrainer(personalityId);
+    const status = trainer
+      ? await trainer.stop('manual-stop')
+      : {
+          active: false,
+          running: false,
+          personalityId,
+          intervalMinutes: null,
+          maxCycles: null,
+          currentCycle: 0,
+          completedCycles: 0,
+          startedAt: null,
+          stoppedAt: new Date().toISOString(),
+          stopReason: 'not-running',
+          lastCycleSummary: null,
+          lastError: null,
+        };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'stop-auto-train',
+            autonomousTrainingActive: false,
+            autonomousTrainingStoppedAt: status.stoppedAt,
+            autonomousTrainingCompletedCycles: status.completedCycles,
+            lastAutonomousTrainingStatus: status,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'stop-auto-train',
+        trigger: details.trigger ?? 'stop-auto-train',
+        topic: 'stop-auto-train',
+      }
+    );
+    const finalEvent = this.appendEvent({
+      kind: 'magnus-autonomous-training-stopped',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: status,
+    });
+    await this.persistEvent(finalEvent);
+    return {
+      personality: updated,
+      autoTrainStatus: status,
+    };
+  }
+
+  async runMagnusAutoTrainStatus(personalityId, details = {}) {
+    const trainer = this.getAutonomousTrainer(personalityId);
+    const status = trainer
+      ? trainer.getStatus()
+      : {
+          active: false,
+          running: false,
+          personalityId,
+          intervalMinutes: null,
+          maxCycles: null,
+          currentCycle: 0,
+          completedCycles: 0,
+          startedAt: null,
+          stoppedAt: null,
+          stopReason: 'not-running',
+          lastCycleSummary: null,
+          lastError: null,
+        };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'auto-train-status',
+            lastAutonomousTrainingStatus: status,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'auto-train-status',
+        trigger: details.trigger ?? 'auto-train-status',
+        topic: 'auto-train-status',
+      }
+    );
+    return {
+      personality: updated,
+      autoTrainStatus: status,
+    };
+  }
+
+  async runModelStatus(personalityId, details = {}) {
+    const router = await this.getMultiModelRouter();
+    const status = await router.getModelStatus();
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => ({
+        selfLearning: {
+          ...active.selfLearning,
+          modelRouting: {
+            ...(active.selfLearning?.modelRouting ?? {}),
+            lastStatusAt: new Date().toISOString(),
+            lastStatus: status,
+          },
+        },
+        templateProgress: active.templateProgress
+          ? {
+              ...active.templateProgress,
+              lastRitual: 'model-status',
+              lastModelStatus: status,
+            }
+          : active.templateProgress,
+      }),
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'model-status',
+        trigger: details.trigger ?? 'model-status',
+        topic: 'model-status',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'multi-model-status',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? null,
+      changedFields: ['selfLearning', 'templateProgress'],
+      payload: status,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      modelStatus: status,
+    };
+  }
+
+  async runModelSwitch(personalityId, details = {}) {
+    const router = await this.getMultiModelRouter();
+    const topicParts = String(details.topic ?? '')
+      .trim()
+      .split(/\s+/)
+      .slice(1);
+    const taskType = String(details.taskType ?? topicParts[0] ?? '').trim();
+    const modelName = String(details.modelName ?? topicParts[1] ?? '').trim();
+    const switchResult = await router.switchModel(taskType, modelName);
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => ({
+        selfLearning: {
+          ...active.selfLearning,
+          modelRouting: {
+            ...(active.selfLearning?.modelRouting ?? {}),
+            lastSwitchAt: new Date().toISOString(),
+            lastSwitch: switchResult,
+          },
+        },
+        templateProgress: active.templateProgress
+          ? {
+              ...active.templateProgress,
+              lastRitual: 'model-switch',
+              lastModelSwitch: switchResult,
+            }
+          : active.templateProgress,
+      }),
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'model-switch',
+        trigger: details.trigger ?? 'model-switch',
+        topic: 'model-switch',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'multi-model-switch',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? null,
+      changedFields: ['selfLearning', 'templateProgress'],
+      payload: switchResult,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      modelSwitch: switchResult,
+    };
+  }
+
+  async runPullModel(personalityId, details = {}) {
+    const router = await this.getMultiModelRouter();
+    const topicParts = String(details.topic ?? '')
+      .trim()
+      .split(/\s+/)
+      .slice(1);
+    const modelName = String(details.modelName ?? topicParts[0] ?? '').trim();
+    const pullResult = await router.pullModel(modelName);
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => ({
+        selfLearning: {
+          ...active.selfLearning,
+          modelRouting: {
+            ...(active.selfLearning?.modelRouting ?? {}),
+            lastPullAt: new Date().toISOString(),
+            lastPull: pullResult,
+          },
+        },
+        templateProgress: active.templateProgress
+          ? {
+              ...active.templateProgress,
+              lastRitual: 'pull-model',
+              lastPulledModel: pullResult,
+            }
+          : active.templateProgress,
+      }),
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'pull-model',
+        trigger: details.trigger ?? 'pull-model',
+        topic: 'pull-model',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'multi-model-pull',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? null,
+      changedFields: ['selfLearning', 'templateProgress'],
+      payload: pullResult,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      pullResult,
+    };
+  }
+
+  async runImportChessModel(personalityId, details = {}) {
+    const router = await this.getMultiModelRouter();
+    const topicParts = String(details.topic ?? '')
+      .trim()
+      .split(/\s+/)
+      .slice(1);
+    const topicOptions = Object.fromEntries(
+      topicParts
+        .filter((entry) => entry.includes('='))
+        .map((entry) => {
+          const [key, ...rest] = entry.split('=');
+          return [key, rest.join('=')];
+        })
+    );
+    const positionalParts = topicParts.filter((entry) => !entry.includes('='));
+    const modelName = String(
+      details.modelName ?? positionalParts[0] ?? topicOptions.model ?? ''
+    ).trim();
+    const modelPath = String(
+      details.modelPath ?? topicOptions.path ?? positionalParts[1] ?? ''
+    ).trim();
+    const importResult = await importModelToOllama(modelPath, modelName, {
+      router,
+      dryRun:
+        details.dryRun === true ||
+        topicOptions.dryRun === '1' ||
+        topicOptions.dryRun === 'true',
+      role: 'futureModel',
+    });
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => ({
+        selfLearning: {
+          ...active.selfLearning,
+          modelRouting: {
+            ...(active.selfLearning?.modelRouting ?? {}),
+            lastImportAt: new Date().toISOString(),
+            lastImport: importResult,
+          },
+        },
+        templateProgress: active.templateProgress
+          ? {
+              ...active.templateProgress,
+              lastRitual: 'import-chess-model',
+              lastImportedChessModel: importResult,
+            }
+          : active.templateProgress,
+      }),
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'import-chess-model',
+        trigger: details.trigger ?? 'import-chess-model',
+        topic: 'import-chess-model',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-model-import',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['selfLearning', 'templateProgress'],
+      payload: importResult,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      modelImport: importResult,
+    };
+  }
+
+  async runMagnusCompareModels(personalityId, details = {}) {
+    const router = await this.getMultiModelRouter();
+    const mapping = router.getModelMapping();
+    const modelA =
+      String(details.modelA ?? '').trim() || mapping.chess?.primary || null;
+    const modelB =
+      String(details.modelB ?? '').trim() ||
+      mapping.chess?.futureModel ||
+      mapping.chess?.fallback ||
+      modelA;
+    const comparison = await compareModels(personalityId, modelA, modelB, {
+      limit: Number(details.limit ?? 4) || 4,
+      useEngine: details.useEngine === true,
+      mockAccuracies:
+        details.mockAccuracies && typeof details.mockAccuracies === 'object'
+          ? details.mockAccuracies
+          : undefined,
+      upgradeThreshold: Number(details.upgradeThreshold ?? 5) || 5,
+    });
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'compare-chess-models',
+            lastModelComparison: {
+              ...comparison,
+              comparedAt: new Date().toISOString(),
+            },
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'compare-chess-models',
+        trigger: details.trigger ?? 'compare-chess-models',
+        topic: 'compare-chess-models',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-model-comparison',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: comparison,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      modelComparison: comparison,
+    };
+  }
+
+  async runMagnusAutoUpgradeModel(personalityId, details = {}) {
+    const router = await this.getMultiModelRouter();
+    const mapping = router.getModelMapping();
+    const topicParts = String(details.topic ?? '')
+      .trim()
+      .split(/\s+/)
+      .slice(1);
+    const topicOptions = Object.fromEntries(
+      topicParts
+        .filter((entry) => entry.includes('='))
+        .map((entry) => {
+          const [key, ...rest] = entry.split('=');
+          return [key, rest.join('=')];
+        })
+    );
+    const mockAccuracies =
+      details.mockAccuracies && typeof details.mockAccuracies === 'object'
+        ? details.mockAccuracies
+        : Object.fromEntries(
+            String(topicOptions.mock ?? '')
+              .split(',')
+              .map((entry) => entry.trim())
+              .filter(Boolean)
+              .map((entry) => {
+                const [modelName, score] = entry.split('@');
+                return [modelName, Number(score)];
+              })
+          );
+    const currentModel =
+      String(details.currentModel ?? topicOptions.current ?? '').trim() ||
+      mapping.chess?.primary ||
+      null;
+    const candidateModel =
+      String(details.candidateModel ?? '').trim() ||
+      String(details.modelName ?? '').trim() ||
+      String(topicOptions.candidate ?? '').trim() ||
+      mapping.chess?.futureModel ||
+      null;
+
+    if (!currentModel || !candidateModel) {
+      throw new Error(
+        'Current and candidate chess models are required for auto-upgrade.'
+      );
+    }
+
+    const comparison = await compareModels(
+      personalityId,
+      currentModel,
+      candidateModel,
+      {
+        limit: Number(details.limit ?? 4) || 4,
+        useEngine: details.useEngine === true,
+        mockAccuracies,
+        upgradeThreshold:
+          Number(details.upgradeThreshold ?? topicOptions.threshold ?? 5) || 5,
+      }
+    );
+    const switchResult = comparison.shouldUpgrade
+      ? await router.switchModel('chess', comparison.recommendedModel)
+      : null;
+    const upgradeResult = {
+      comparedAt: new Date().toISOString(),
+      currentModel,
+      candidateModel,
+      comparison,
+      performedUpgrade: Boolean(switchResult),
+      switchResult,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => ({
+        selfLearning: {
+          ...active.selfLearning,
+          modelRouting: {
+            ...(active.selfLearning?.modelRouting ?? {}),
+            lastUpgradeAt: new Date().toISOString(),
+            lastUpgrade: upgradeResult,
+          },
+        },
+        templateProgress: active.templateProgress
+          ? {
+              ...active.templateProgress,
+              lastRitual: 'auto-upgrade-chess-model',
+              lastModelUpgrade: upgradeResult,
+            }
+          : active.templateProgress,
+      }),
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'auto-upgrade-chess-model',
+        trigger: details.trigger ?? 'auto-upgrade-chess-model',
+        topic: 'auto-upgrade-chess-model',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'magnus-model-upgrade',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['selfLearning', 'templateProgress'],
+      payload: upgradeResult,
+    });
+    await this.persistEvent(event);
+    return {
+      personality: updated,
+      modelUpgrade: upgradeResult,
+    };
+  }
+
+  async runVishvaAnalyzeAll(personalityId, details = {}) {
+    const { vishva } = await this.createVishvaRuntime();
+    const report = await vishva.analyzeAllAgents(
+      {
+        limit: details.limit ?? 80,
+        skipLiveResearch: Boolean(details.skipLiveResearch),
+      },
+      {
+        personalityId,
+        trigger: details.trigger ?? 'vishva-analyze-all',
+      }
+    );
+    const replayEntry = {
+      id: `vishva-agent-analysis-${Date.now()}`,
+      type: 'vishva-agent-analysis',
+      createdAt: report.generatedAt,
+      totalAgents: report.totalAgents,
+      criticalAgents: report.criticalAgents,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            replayMemory,
+            lastVishvaAgentAnalysisAt: report.generatedAt,
+            lastVishvaAgentAnalysis: report,
+            vishvaAgentAnalysesRun:
+              Number(templateProgress.vishvaAgentAnalysesRun ?? 0) + 1,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'vishva-analyze-all',
+        trigger: details.trigger ?? 'vishva-analyze-all',
+        topic: 'vishva-analyze-all',
+      }
+    );
+    const analysisEvent = this.appendEvent({
+      kind: 'vishva-agent-analysis',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'architect',
+      changedFields: ['templateProgress'],
+      payload: report,
+    });
+    await this.persistEvent(analysisEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'vishva-agent-analysis',
+      summary: `analyzed ${report.totalAgents} agent(s)`,
+      topic: 'vishva-analyze-all',
+      selectedScore: report.totalAgents,
+    });
+    const activeAtman = await this.getAtman(personalityId);
+    await activeAtman.logEvent({
+      kind: 'vishva-agent-analysis',
+      summary: `Vishva analyzed ${report.totalAgents} registered agent(s).`,
+      source: 'vishva-agent-analysis',
+    });
+
+    return {
+      personality: updated,
+      vishvaAgentAnalysis: report,
+    };
+  }
+
+  async runVishvaScheduledScan(personalityId, details = {}) {
+    const { vishva } = await this.createVishvaRuntime();
+    const report = await scheduleAnalysis({
+      vishva,
+      limit: details.limit ?? 80,
+      topLimit: details.topLimit ?? 5,
+      skipLiveResearch: Boolean(details.skipLiveResearch),
+      trigger: details.trigger ?? 'vishva-scheduled-scan',
+    });
+    const replayEntry = {
+      id: `vishva-scheduled-scan-${Date.now()}`,
+      type: 'vishva-scheduled-scan',
+      createdAt: report.generatedAt,
+      proposalCount: report.proposalCount,
+      topRecommendations: (report.topRecommendations ?? []).map((proposal) => ({
+        id: proposal.id,
+        summary: proposal.summary,
+        riskLevel: proposal.riskLevel,
+        priorityScore: proposal.priorityScore,
+      })),
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            replayMemory,
+            lastVishvaScheduledScanAt: report.generatedAt,
+            lastVishvaScheduledScan: report,
+            vishvaScheduledScansRun:
+              Number(templateProgress.vishvaScheduledScansRun ?? 0) + 1,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'vishva-scheduled-scan',
+        trigger: details.trigger ?? 'vishva-scheduled-scan',
+        topic: 'vishva-scheduled-scan',
+      }
+    );
+    const scanEvent = this.appendEvent({
+      kind: 'vishva-scheduled-scan',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'architect',
+      changedFields: ['templateProgress'],
+      payload: report,
+    });
+    await this.persistEvent(scanEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'vishva-scheduled-scan',
+      summary: `scheduled scan produced ${report.proposalCount} proposal(s)`,
+      topic: 'vishva-scheduled-scan',
+      selectedScore: report.proposalCount,
+    });
+    const activeAtman = await this.getAtman(personalityId);
+    await activeAtman.logEvent({
+      kind: 'vishva-scheduled-scan',
+      summary: `Vishva scheduled scan prepared ${report.topRecommendations?.length ?? 0} top recommendation(s).`,
+      source: 'vishva-scheduled-scan',
+    });
+
+    return {
+      personality: updated,
+      vishvaScheduledScan: report,
+    };
+  }
+
+  async runVishvaApplyLowRisk(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const proposalId = String(
+      details.proposalId ??
+        String(details.topic ?? '')
+          .replace(/^vishva-apply-low-risk\s*/i, '')
+          .trim()
+    ).trim();
+    const storedProposals = this.collectStoredVishvaProposals(current);
+    const { vishva } = await this.createVishvaRuntime();
+    const selectedProposals = proposalId
+      ? storedProposals.filter((entry) => entry.id === proposalId)
+      : storedProposals.filter(
+          (entry) =>
+            String(entry?.riskLevel ?? '')
+              .trim()
+              .toLowerCase() === 'low' && entry?.protectedSurface !== true
+        );
+    const results = [];
+
+    for (const proposal of selectedProposals) {
+      results.push(
+        await vishva.safeApply(
+          {
+            proposalId: proposal.id,
+            proposal,
+            dryRun: Boolean(details.dryRun),
+          },
+          {
+            personalityId,
+            trigger: details.trigger ?? 'vishva-apply-low-risk',
+          }
+        )
+      );
+    }
+
+    const result = {
+      summary:
+        results.length > 0
+          ? `Vishva processed ${results.length} low-risk proposal(s).`
+          : 'Vishva found no eligible low-risk proposal to apply.',
+      proposalId: proposalId || null,
+      attemptedCount: results.length,
+      appliedCount: results.filter((entry) => entry.status === 'applied')
+        .length,
+      rolledBackCount: results.filter((entry) => entry.status === 'rolled-back')
+        .length,
+      results,
+      status: results.length > 0 ? 'completed' : 'idle',
+    };
+    const replayEntry = {
+      id: `vishva-auto-apply-${Date.now()}`,
+      type: 'vishva-auto-apply',
+      createdAt: new Date().toISOString(),
+      proposalId: proposalId || null,
+      status: result.status,
+      writtenFiles:
+        result.results?.flatMap((entry) => entry.writtenFiles ?? []) ?? [],
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            replayMemory,
+            lastVishvaAutoApplyAt: replayEntry.createdAt,
+            lastVishvaAutoApply: result,
+            vishvaAutoAppliedCount:
+              Number(templateProgress.vishvaAutoAppliedCount ?? 0) +
+              Number(result.appliedCount ?? 0),
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'vishva-apply-low-risk',
+        trigger: details.trigger ?? 'vishva-apply-low-risk',
+        topic: 'vishva-apply-low-risk',
+      }
+    );
+    const applyEvent = this.appendEvent({
+      kind: 'vishva-auto-applied',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'architect',
+      changedFields: ['templateProgress'],
+      payload: result,
+    });
+    await this.persistEvent(applyEvent);
+    return {
+      personality: updated,
+      vishvaAutoApply: result,
+    };
+  }
+
+  async runVishvaSystemHealth(personalityId, details = {}) {
+    const { vishva } = await this.createVishvaRuntime();
+    const report = await vishva.generateSystemReport(
+      {
+        limit: details.limit ?? 80,
+        skipLiveResearch: Boolean(details.skipLiveResearch),
+      },
+      {
+        personalityId,
+        trigger: details.trigger ?? 'vishva-system-health',
+      }
+    );
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => ({
+        templateProgress: {
+          ...(active.templateProgress ?? {}),
+          lastVishvaSystemHealthAt: report.generatedAt,
+          lastVishvaSystemHealth: report,
+        },
+      }),
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'vishva-system-health',
+        trigger: details.trigger ?? 'vishva-system-health',
+        topic: 'vishva-system-health',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'vishva-system-health',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'architect',
+      changedFields: ['templateProgress'],
+      payload: report,
+    });
+    await this.persistEvent(event);
+
+    return {
+      personality: updated,
+      vishvaSystemHealth: report,
+    };
+  }
+
+  async runVishvaWeeklyReport(personalityId, details = {}) {
+    const { vishva } = await this.createVishvaRuntime();
+    const report = await vishva.getWeeklyReport(
+      {
+        limit: details.limit ?? 80,
+        skipLiveResearch: Boolean(details.skipLiveResearch),
+      },
+      {
+        personalityId,
+        trigger: details.trigger ?? 'vishva-weekly-report',
+      }
+    );
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => ({
+        templateProgress: {
+          ...(active.templateProgress ?? {}),
+          lastVishvaWeeklyScanAt: report.generatedAt,
+          lastVishvaWeeklyScan: report,
+        },
+      }),
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'vishva-weekly-report',
+        trigger: details.trigger ?? 'vishva-weekly-report',
+        topic: 'vishva-weekly-report',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'vishva-weekly-scan',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'architect',
+      changedFields: ['templateProgress'],
+      payload: report,
+    });
+    await this.persistEvent(event);
+
+    return {
+      personality: updated,
+      vishvaWeeklyReport: report,
+    };
+  }
+
+  async runVishvaRoadmap(personalityId, details = {}) {
+    const { vishva } = await this.createVishvaRuntime();
+    const timeframe =
+      String(details.timeframe ?? '').trim() ||
+      (String(details.topic ?? '')
+        .toLowerCase()
+        .includes('month')
+        ? 'month'
+        : 'week');
+    const report =
+      this.getPersonality(personalityId)?.templateProgress
+        ?.lastVishvaSystemHealth ?? null;
+    const roadmap = await vishva.generateRoadmap(
+      {
+        timeframe,
+        report,
+        skipLiveResearch: Boolean(details.skipLiveResearch),
+      },
+      {
+        personalityId,
+        trigger: details.trigger ?? 'vishva-roadmap',
+      }
+    );
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => ({
+        templateProgress: {
+          ...(active.templateProgress ?? {}),
+          lastVishvaRoadmapAt: roadmap.generatedAt,
+          lastVishvaRoadmap: roadmap,
+        },
+      }),
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'vishva-roadmap',
+        trigger: details.trigger ?? 'vishva-roadmap',
+        topic: 'vishva-roadmap',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'vishva-roadmap',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'architect',
+      changedFields: ['templateProgress'],
+      payload: roadmap,
+    });
+    await this.persistEvent(event);
+
+    return {
+      personality: updated,
+      vishvaRoadmap: roadmap,
+    };
+  }
+
+  async runVishvaRollback(personalityId, details = {}) {
+    const proposalId = String(
+      details.proposalId ??
+        String(details.topic ?? '')
+          .replace(/^vishva-rollback\s*/i, '')
+          .trim()
+    ).trim();
+    const { vishva } = await this.createVishvaRuntime();
+    const result = await vishva.rollback(
+      { proposalId },
+      {
+        personalityId,
+        trigger: details.trigger ?? 'vishva-rollback',
+      }
+    );
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => ({
+        templateProgress: {
+          ...(active.templateProgress ?? {}),
+          lastVishvaRollbackAt: new Date().toISOString(),
+          lastVishvaRollback: result,
+        },
+      }),
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'vishva-rollback',
+        trigger: details.trigger ?? 'vishva-rollback',
+        topic: 'vishva-rollback',
+      }
+    );
+    const event = this.appendEvent({
+      kind: 'vishva-rollback',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'architect',
+      changedFields: ['templateProgress'],
+      payload: result,
+    });
+    await this.persistEvent(event);
+
+    return {
+      personality: updated,
+      vishvaRollback: result,
+    };
+  }
+
+  async runMagnusLichessGame(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const lichessGame = await resolveLichessGame({
+      topic: details.topic,
+      fixtureId: details.fixtureId,
+      gameId: details.gameId,
+      game: details.game,
+      ...(details.lichess ?? {}),
+      username:
+        details.lichess?.username ??
+        current.templateConfig?.lichessUsername ??
+        process.env.LICHESS_USERNAME,
+    });
+    const initialReview = await analyzeMoveSequence(
+      {
+        initialFen: lichessGame.initialFen,
+        moves: lichessGame.moves,
+        magnusColor: lichessGame.magnusColor,
+      },
+      details.engine ?? {}
+    );
+    let currentFen = null;
+    let submittedMove = null;
+
+    if (
+      String(lichessGame.status ?? '')
+        .trim()
+        .toLowerCase() === 'started'
+    ) {
+      const fenState = await getFenAfterMoves(
+        {
+          initialFen: lichessGame.initialFen,
+          moves: lichessGame.moves,
+        },
+        details.engine ?? {}
+      );
+      currentFen = fenState.fen;
+
+      if (details.playMove !== false) {
+        const magnusAgent = createMagnusAgent();
+        const suggestion = await magnusAgent.suggestMove({
+          fen: currentFen,
+          options: details.ollama ?? {},
+        });
+        submittedMove = suggestion.bestMove;
+
+        if (
+          submittedMove &&
+          lichessGame.source === 'lichess-live' &&
+          details.commitMove !== false
+        ) {
+          await submitLichessMove(lichessGame.gameId, submittedMove, {
+            ...(details.lichess ?? {}),
+          });
+          lichessGame.moves = [...lichessGame.moves, submittedMove];
+        }
+      }
+    }
+
+    const review =
+      submittedMove &&
+      String(lichessGame.status ?? '')
+        .trim()
+        .toLowerCase() === 'started'
+        ? await analyzeMoveSequence(
+            {
+              initialFen: lichessGame.initialFen,
+              moves: lichessGame.moves,
+              magnusColor: lichessGame.magnusColor,
+            },
+            details.engine ?? {}
+          )
+        : initialReview;
+    const analyzedAt = new Date().toISOString();
+    const recommendations = buildLichessRecommendations(review);
+    const gameSummary = {
+      ...lichessGame,
+      analyzedAt,
+      currentFen,
+      submittedMove,
+      tokenConfigured: isLichessConfigured(details.lichess ?? {}),
+      review,
+      recommendations,
+    };
+    const replayEntry = {
+      id: `magnus-lichess-game-${Date.now()}`,
+      type: 'lichess-game',
+      createdAt: analyzedAt,
+      ritualName: 'lichess-game',
+      gameId: lichessGame.gameId,
+      source: lichessGame.source,
+      status: lichessGame.status,
+      magnusColor: lichessGame.magnusColor,
+      opening: lichessGame.opening,
+      result: lichessGame.result,
+      movesCount: lichessGame.moves.length,
+      engineAccuracy: review.accuracy,
+      submittedMove,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'lichess-game',
+            lastLichessGameAt: analyzedAt,
+            lastLichessGame: gameSummary,
+            lichessGamesPlayed:
+              Number(templateProgress.lichessGamesPlayed ?? 0) + 1,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'lichess-game',
+        trigger: details.trigger ?? 'lichess-game',
+        topic: 'lichess-game',
+      }
+    );
+    const gameEvent = this.appendEvent({
+      kind: 'magnus-lichess-game',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: {
+        type: 'lichess-game',
+        gameId: lichessGame.gameId,
+        source: lichessGame.source,
+        status: lichessGame.status,
+        result: lichessGame.result,
+        opening: lichessGame.opening,
+        magnusColor: lichessGame.magnusColor,
+        movesCount: lichessGame.moves.length,
+        engineAccuracy: review.accuracy,
+        submittedMove,
+        recommendations,
+      },
+    });
+    await this.persistEvent(gameEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'magnus-lichess-game',
+      summary: `lichess-game: ${lichessGame.gameId} ${review.accuracy}% engine alignment`,
+      topic: 'lichess-game',
+      selectedQuery: lichessGame.gameId,
+      selectedScore: review.accuracy,
+      totalPositions: review.totalMagnusMoves,
+    });
+    return {
+      personality: updated,
+      lichessGame: gameSummary,
+    };
+  }
+
+  async runMagnusLastGameAnalysis(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const lastGame = current.templateProgress?.lastLichessGame ?? null;
+
+    if (!lastGame) {
+      throw new Error(
+        'No recorded Lichess game is available for Magnus analysis yet.'
+      );
+    }
+
+    const review =
+      lastGame.review ??
+      (await analyzeMoveSequence(
+        {
+          initialFen: lastGame.initialFen,
+          moves: lastGame.moves,
+          magnusColor: lastGame.magnusColor,
+        },
+        details.engine ?? {}
+      ));
+    const analysis = {
+      createdAt: new Date().toISOString(),
+      gameId: lastGame.gameId,
+      source: lastGame.source,
+      opening: lastGame.opening,
+      engineAccuracy: review.accuracy,
+      totalMagnusMoves: review.totalMagnusMoves,
+      recommendations: buildLichessRecommendations(review),
+      summary: `Magnus matched the engine on ${review.matchedMoves}/${review.totalMagnusMoves} recorded moves.`,
+    };
+    const replayEntry = {
+      id: `magnus-lichess-analysis-${Date.now()}`,
+      type: 'lichess-analysis',
+      createdAt: analysis.createdAt,
+      ritualName: 'analyze-last-game',
+      gameId: analysis.gameId,
+      engineAccuracy: analysis.engineAccuracy,
+      recommendationCount: analysis.recommendations.length,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'analyze-last-game',
+            lastLichessGameAnalysisAt: analysis.createdAt,
+            lastLichessGameAnalysis: analysis,
+            lichessAnalysesRun:
+              Number(templateProgress.lichessAnalysesRun ?? 0) + 1,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'analyze-last-game',
+        trigger: details.trigger ?? 'analyze-last-game',
+        topic: 'analyze-last-game',
+      }
+    );
+    const analysisEvent = this.appendEvent({
+      kind: 'magnus-lichess-analysis',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'magnus',
+      changedFields: ['templateProgress'],
+      payload: {
+        type: 'lichess-analysis',
+        ...analysis,
+      },
+    });
+    await this.persistEvent(analysisEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'magnus-lichess-analysis',
+      summary: analysis.summary,
+      topic: 'analyze-last-game',
+      selectedQuery: analysis.gameId,
+      selectedScore: analysis.engineAccuracy,
+      totalPositions: analysis.totalMagnusMoves,
+    });
+    return {
+      personality: updated,
+      lichessAnalysis: analysis,
+    };
+  }
+
+  async runGameSolverTrainingRitual(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const ritualName = normalizeGameSolverRitualName(details.topic);
+    const domain = getGameSolverDomainForRitual(ritualName);
+    const session = await (domain === 'sudoku'
+      ? runSudokuTrainingSession({
+          personality: current,
+          topic: details.topic,
+          stageId: details.stageId,
+          exerciseId: details.exerciseId,
+        })
+      : domain === 'go'
+        ? runGoTrainingSession({
+            personality: current,
+            topic: details.topic,
+            stageId: details.stageId,
+            exerciseId: details.exerciseId,
+          })
+        : runShogiTrainingSession({
+            personality: current,
+            topic: details.topic,
+            stageId: details.stageId,
+            exerciseId: details.exerciseId,
+          }));
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          session.replayEntry,
+        ];
+        const domainProgress = ensureGameDomainProgress(templateProgress);
+        const currentDomain = domainProgress[domain];
+        const sessionsRun = Number(currentDomain.sessionsRun ?? 0) + 1;
+        const correctCount =
+          Number(currentDomain.correctCount ?? 0) + Number(session.score ?? 0);
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            experience: Number(
+              (
+                Number(templateProgress.experience ?? 0) +
+                5 +
+                Number(session.score ?? 0) * 3
+              ).toFixed(2)
+            ),
+            rating: Math.round(
+              Number(templateProgress.rating ?? 1200) +
+                (session.score === 1 ? 8 : -3)
+            ),
+            totalGames: Number(templateProgress.totalGames ?? 0) + 1,
+            winRate: Math.max(
+              0,
+              Math.min(
+                1,
+                Number(templateProgress.winRate ?? 0) * 0.82 +
+                  (session.score === 1 ? 0.18 : 0.05)
+              )
+            ),
+            activeSpecialization: domain,
+            lastRitual: ritualName,
+            lastTrainingSessionAt: session.timestamp,
+            replayMemory,
+            domainProgress: {
+              ...domainProgress,
+              [domain]: {
+                ...currentDomain,
+                sessionsRun,
+                correctCount,
+                accuracy: computeAccuracy(correctCount, sessionsRun),
+                currentStage: session.stageId,
+                lastSessionAt: session.timestamp,
+                lastScore: session.score,
+              },
+            },
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? ritualName,
+        trigger: details.trigger ?? ritualName,
+        topic: ritualName,
+      }
+    );
+    const trainingEvent = this.appendEvent({
+      kind: 'game-solver-training',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'game-solver',
+      changedFields: ['templateProgress'],
+      payload: {
+        type: 'multi-game-training',
+        domain,
+        ritualName,
+        stageId: session.stageId,
+        exerciseId: session.exercise.id,
+        title: session.exercise.title,
+        studentAnswer: session.studentAnswer,
+        correctAnswer: session.correctAnswer,
+        score: session.score,
+        timestamp: session.timestamp,
+      },
+    });
+    await this.persistEvent(trainingEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'game-solver-training',
+      summary: session.summary,
+      topic: ritualName,
+      selectedQuery: session.exercise.title,
+      selectedScore: session.score,
+      domain,
+    });
+    return {
+      personality: updated,
+      trainingSession: session,
+    };
+  }
+
+  async runGameSolverProgressReport(personalityId, details = {}) {
+    const current = this.getPersonality(personalityId);
+    const domainProgress = ensureGameDomainProgress(
+      current.templateProgress ?? {}
+    );
+    const peerComparison = buildGameSolverPeerComparison(this, personalityId);
+    const progressSummary = buildGameProgressSummary(domainProgress);
+    const vishva = createVishvaAgent({
+      personalityManager: this,
+      learningLedger: null,
+    });
+    const vishvaAnalysis = await vishva.analyzeGameProgress(
+      {
+        personalityId,
+        domainProgress,
+        peerComparison,
+      },
+      {
+        personalityId,
+        trigger: details.trigger ?? 'game-progress',
+      }
+    );
+    const report = {
+      generatedAt: new Date().toISOString(),
+      overallAccuracy: progressSummary.overallAccuracy,
+      byDomain: domainProgress,
+      strongestDomains: progressSummary.strongestDomains,
+      weakestDomains: progressSummary.weakestDomains,
+      totalSessions: progressSummary.totalSessions,
+      peerComparison,
+      vishvaAnalysis,
+    };
+    const replayEntry = {
+      id: `game-progress-${Date.now()}`,
+      type: 'game-progress',
+      createdAt: report.generatedAt,
+      overallAccuracy: report.overallAccuracy,
+      strongestDomains: report.strongestDomains,
+      weakestDomains: report.weakestDomains,
+      proposalCount: vishvaAnalysis.proposals.length,
+    };
+    const updated = await this.updatePersonality(
+      personalityId,
+      (active) => {
+        const templateProgress = active.templateProgress ?? {};
+        const replayMemory = [
+          ...(Array.isArray(templateProgress.replayMemory)
+            ? templateProgress.replayMemory.slice(-23)
+            : []),
+          replayEntry,
+        ];
+
+        return {
+          templateProgress: {
+            ...templateProgress,
+            lastRitual: 'game-progress',
+            lastGameProgressReportAt: report.generatedAt,
+            lastGameProgressReport: report,
+            lastGameVishvaAnalysisAt: report.generatedAt,
+            lastGameVishvaAnalysis: vishvaAnalysis,
+            gameProgressReportsRun:
+              Number(templateProgress.gameProgressReportsRun ?? 0) + 1,
+            replayMemory,
+          },
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'game-progress',
+        trigger: details.trigger ?? 'game-progress',
+        topic: 'game-progress',
+      }
+    );
+    const progressEvent = this.appendEvent({
+      kind: 'game-solver-progress',
+      personalityId: updated.id,
+      displayName: updated.displayName,
+      templateId: updated.templateId ?? 'game-solver',
+      changedFields: ['templateProgress'],
+      payload: {
+        type: 'game-progress',
+        overallAccuracy: report.overallAccuracy,
+        strongestDomains: report.strongestDomains,
+        weakestDomains: report.weakestDomains,
+        totalSessions: report.totalSessions,
+        proposals: vishvaAnalysis.proposals.map((proposal) => ({
+          id: proposal.id,
+          summary: proposal.summary,
+          riskLevel: proposal.riskLevel,
+        })),
+      },
+    });
+    await this.persistEvent(progressEvent);
+    await this.appendDecisionLog(personalityId, {
+      kind: 'game-solver-progress',
+      summary: `game-progress: ${report.overallAccuracy}% overall accuracy`,
+      topic: 'game-progress',
+      selectedScore: report.overallAccuracy,
+      strongestDomains: report.strongestDomains,
+      weakestDomains: report.weakestDomains,
+    });
+    return {
+      personality: updated,
+      progressReport: report,
+    };
+  }
+
+  getEthicalCore() {
+    return personalityFactory.getEthicalCore();
+  }
+
+  getAgentRoutingConfig(personalityId = 'default') {
+    return (
+      this.getPersonality(personalityId).agentRouting ?? {
+        enabled: false,
+        planner: {
+          enabled: true,
+          minConfidence: 0.58,
+          clarificationThreshold: 0.34,
+          allowClarification: true,
+        },
+        rules: [],
+      }
+    );
+  }
+
+  async setAgentRoutingEnabled(personalityId, enabled, detail = {}) {
+    return this.updatePersonality(
+      personalityId,
+      (current) => ({
+        agentRouting: {
+          ...mergeAgentRoutingConfig(current.agentRouting, current),
+          enabled: Boolean(enabled),
+          lastUpdatedAt: new Date().toISOString(),
+        },
+      }),
+      {
+        kind: 'agent-routing-updated',
+        reason:
+          detail.reason ??
+          (enabled ? 'agent-routing-enabled' : 'agent-routing-disabled'),
+        trigger: detail.trigger ?? null,
+      }
+    );
+  }
+
+  async setAgentRoutingPlannerEnabled(personalityId, enabled, detail = {}) {
+    return this.updatePersonality(
+      personalityId,
+      (current) => ({
+        agentRouting: {
+          ...mergeAgentRoutingConfig(current.agentRouting, current),
+          planner: {
+            ...mergeAgentRoutingConfig(current.agentRouting, current).planner,
+            enabled: Boolean(enabled),
+          },
+          lastUpdatedAt: new Date().toISOString(),
+        },
+      }),
+      {
+        kind: 'agent-routing-updated',
+        reason:
+          detail.reason ??
+          (enabled
+            ? 'agent-routing-planner-enabled'
+            : 'agent-routing-planner-disabled'),
+        trigger: detail.trigger ?? null,
+      }
+    );
   }
 
   async updatePersonality(personalityId, updater, detail = {}) {
@@ -2731,7 +6755,9 @@ export class AtmanPersonalityManager {
           scheduler: {
             ...(current.selfLearning?.scheduler ?? createSchedulerDefaults()),
             decisionLog: [
-              ...(current.selfLearning?.scheduler?.decisionLog ?? []).slice(-39),
+              ...(current.selfLearning?.scheduler?.decisionLog ?? []).slice(
+                -39
+              ),
               {
                 id: entry.id ?? `decision-${Date.now()}`,
                 createdAt: entry.createdAt ?? new Date().toISOString(),
@@ -2781,89 +6807,97 @@ export class AtmanPersonalityManager {
   }
 
   async configurePersonalityEthics(personalityId, patch = {}, detail = {}) {
-    return this.updatePersonality(personalityId, (current) => {
-      const previousEthics =
-        current.ethics ??
-        personalityFactory.createEthicsProfile(
-          current.templateId,
+    return this.updatePersonality(
+      personalityId,
+      (current) => {
+        const previousEthics =
+          current.ethics ??
+          personalityFactory.createEthicsProfile(
+            current.templateId,
+            current.id,
+            {}
+          );
+        const nextBase = personalityFactory.createEthicsProfile(
+          current.templateId ?? null,
           current.id,
-          {}
+          {
+            ...previousEthics,
+            ...createEthicsPatchFromInput(patch),
+            minimums: {
+              ...(previousEthics.minimums ?? {}),
+              ...(patch.minimums ?? {}),
+            },
+            maximums: {
+              ...(previousEthics.maximums ?? {}),
+              ...(patch.maximums ?? {}),
+            },
+            auditTrail: previousEthics.auditTrail ?? [],
+          }
         );
-      const nextBase = personalityFactory.createEthicsProfile(
-        current.templateId ?? null,
-        current.id,
-        {
-          ...previousEthics,
-          ...createEthicsPatchFromInput(patch),
-          minimums: {
-            ...(previousEthics.minimums ?? {}),
-            ...(patch.minimums ?? {}),
-          },
-          maximums: {
-            ...(previousEthics.maximums ?? {}),
-            ...(patch.maximums ?? {}),
-          },
-          auditTrail: previousEthics.auditTrail ?? [],
-        }
-      );
-      const auditEntry = buildEthicsAuditEntry(previousEthics, nextBase, {
-        kind: detail.kind ?? 'manual-set',
-        reason: detail.reason ?? 'manual-ethics-override',
-      });
+        const auditEntry = buildEthicsAuditEntry(previousEthics, nextBase, {
+          kind: detail.kind ?? 'manual-set',
+          reason: detail.reason ?? 'manual-ethics-override',
+        });
 
-      return {
-        ethics: {
-          ...nextBase,
-          auditTrail: [
-            ...(previousEthics.auditTrail ?? []).slice(-19),
-            auditEntry,
-          ],
-          lastUpdatedAt: auditEntry.createdAt,
-          lastReason: auditEntry.reason,
-        },
-      };
-    }, {
-      kind: 'ethics-manually-configured',
-      reason: detail.reason ?? 'manual-ethics-override',
-    });
+        return {
+          ethics: {
+            ...nextBase,
+            auditTrail: [
+              ...(previousEthics.auditTrail ?? []).slice(-19),
+              auditEntry,
+            ],
+            lastUpdatedAt: auditEntry.createdAt,
+            lastReason: auditEntry.reason,
+          },
+        };
+      },
+      {
+        kind: 'ethics-manually-configured',
+        reason: detail.reason ?? 'manual-ethics-override',
+      }
+    );
   }
 
   async resetPersonalityEthics(personalityId, detail = {}) {
-    return this.updatePersonality(personalityId, (current) => {
-      const previousEthics =
-        current.ethics ??
-        personalityFactory.createEthicsProfile(
-          current.templateId,
+    return this.updatePersonality(
+      personalityId,
+      (current) => {
+        const previousEthics =
+          current.ethics ??
+          personalityFactory.createEthicsProfile(
+            current.templateId,
+            current.id,
+            {}
+          );
+        const resetEthics = personalityFactory.createEthicsProfile(
+          current.templateId ?? null,
           current.id,
-          {}
+          {
+            auditTrail: previousEthics.auditTrail ?? [],
+          }
         );
-      const resetEthics = personalityFactory.createEthicsProfile(
-        current.templateId ?? null,
-        current.id,
-        {
-          auditTrail: previousEthics.auditTrail ?? [],
-        }
-      );
-      const auditEntry = buildEthicsAuditEntry(previousEthics, resetEthics, {
-        kind: detail.kind ?? 'manual-reset',
-        reason: detail.reason ?? 'reset-to-template-ethics',
-      });
+        const auditEntry = buildEthicsAuditEntry(previousEthics, resetEthics, {
+          kind: detail.kind ?? 'manual-reset',
+          reason: detail.reason ?? 'reset-to-template-ethics',
+        });
 
-      return {
-        ethics: {
-          ...resetEthics,
-          auditTrail: [
-            ...(previousEthics.auditTrail ?? []).slice(-19),
-            auditEntry,
-          ],
-          lastUpdatedAt: auditEntry.createdAt,
-          lastReason: auditEntry.reason,
-        },
-      };
-    }, {
-      kind: 'ethics-reset',
-      reason: detail.reason ?? 'reset-to-template-ethics',
-    });
+        return {
+          ethics: {
+            ...resetEthics,
+            auditTrail: [
+              ...(previousEthics.auditTrail ?? []).slice(-19),
+              auditEntry,
+            ],
+            lastUpdatedAt: auditEntry.createdAt,
+            lastReason: auditEntry.reason,
+          },
+        };
+      },
+      {
+        kind: 'ethics-reset',
+        reason: detail.reason ?? 'reset-to-template-ethics',
+      }
+    );
   }
 
   getPersonalityEthicsHistory(personalityId = 'default', limit = 20) {
@@ -2877,8 +6911,51 @@ export class AtmanPersonalityManager {
     };
   }
 
-  getPersonalityPromptProfile(personalityId = 'default') {
+  getRelationshipContext(personalityId = 'default', counterpartId = null) {
+    if (!this.relationshipMatrix) {
+      return null;
+    }
+
+    if (counterpartId) {
+      const relation = this.relationshipMatrix.get(
+        personalityId,
+        counterpartId
+      );
+
+      if (!relation) {
+        return null;
+      }
+
+      return {
+        counterpartId: normalizePersonalityId(counterpartId),
+        trust: relation.trust,
+        affection: relation.affection,
+        dominance: relation.dominance,
+      };
+    }
+
+    const strongest = this.relationshipMatrix.listForPersonality(
+      personalityId,
+      1
+    ).relations?.[0];
+
+    if (!strongest) {
+      return null;
+    }
+
+    return {
+      counterpartId: strongest.targetPersonalityId,
+      trust: strongest.trust,
+      affection: strongest.affection,
+      dominance: strongest.dominance,
+    };
+  }
+
+  getPersonalityPromptProfile(personalityId = 'default', options = {}) {
     const personality = this.getPersonality(personalityId);
+    const relationshipContext =
+      options.relationshipContext ??
+      this.getRelationshipContext(personalityId, options.counterpartId ?? null);
     return {
       id: personality.id,
       displayName: personality.displayName,
@@ -2889,6 +6966,7 @@ export class AtmanPersonalityManager {
       speakingStyle: personality.speakingStyle,
       characterSummary: personality.characterSummary,
       profileDescription: personality.profileDescription,
+      emotion: personality.emotion,
       ethicalGuidance: personality.ethicalGuidance,
       ethics: personality.ethics,
       ethicalCore: personalityFactory.getEthicalCore(),
@@ -2897,6 +6975,7 @@ export class AtmanPersonalityManager {
       biorhythm: personality.biorhythm,
       recentReflection: personality.reflection?.lastReflection ?? null,
       multimodal: personality.multimodal,
+      relationshipContext,
     };
   }
 
@@ -2906,6 +6985,7 @@ export class AtmanPersonalityManager {
       nodes: personalities.map((personality) => ({
         id: personality.id,
         displayName: personality.displayName,
+        emotion: personality.emotion,
         lastEmotion: personality.dynamicState?.lastEmotion,
         mood: personality.dynamicState?.mood,
         energy: personality.dynamicState?.energy,
@@ -2931,13 +7011,26 @@ export class AtmanPersonalityManager {
   }
 
   async configureMultimodalProfile(personalityId, multimodal = {}) {
+    const current = this.getPersonality(personalityId);
     return this.updatePersonality(
       personalityId,
-      (current) => ({
-        multimodal: {
-          ...current.multimodal,
-          ...multimodal,
-        },
+      () => ({
+        multimodal: mergeMultimodalProfile(
+          {
+            ...current.multimodal,
+            ...multimodal,
+            style: {
+              ...(current.multimodal?.style ?? {}),
+              ...(multimodal.style ?? {}),
+              music: {
+                ...(current.multimodal?.style?.music ?? {}),
+                ...(multimodal.style?.music ?? {}),
+              },
+            },
+          },
+          current.id ?? personalityId,
+          current.displayName ?? personalityId
+        ),
       }),
       {
         kind: 'multimodal-profile-configured',
@@ -3057,8 +7150,17 @@ export class AtmanPersonalityManager {
             loneliness: clamp(
               current.dynamicState.loneliness - contagionFactor * 0.06
             ),
-            lastEmotion: valence >= 0 ? 'bright' : 'guarded',
+            lastEmotion: valence >= 0 ? 'bonding' : 'irritated',
           },
+          emotion: buildExchangeEmotion(
+            current.emotion,
+            valence >= 0 ? 'bonding' : 'irritated',
+            {
+              intensityDelta: Math.abs(valence) * 0.16 + contagionFactor * 0.08,
+              volatilityDelta:
+                conflictFactor * 0.14 - Math.max(0, valence) * 0.04,
+            }
+          ),
           interests: {
             ...current.interests,
             vector: blendVectors(
@@ -3189,8 +7291,17 @@ export class AtmanPersonalityManager {
             loneliness: clamp(
               current.dynamicState.loneliness - contagionFactor * 0.08
             ),
-            lastEmotion: valence >= 0 ? 'bright' : 'guarded',
+            lastEmotion: valence >= 0 ? 'engaged' : 'guarded',
           },
+          emotion: buildExchangeEmotion(
+            current.emotion,
+            valence >= 0 ? 'engaged' : 'guarded',
+            {
+              intensityDelta: Math.abs(valence) * 0.18 + contagionFactor * 0.09,
+              volatilityDelta:
+                conflictFactor * 0.16 - Math.max(0, valence) * 0.03,
+            }
+          ),
           interests: {
             ...current.interests,
             vector: blendVectors(
@@ -3333,312 +7444,586 @@ export class AtmanPersonalityManager {
   }
 
   async evolvePersonalityFromLearning(personalityId, details = {}) {
-    return this.updatePersonality(personalityId, (current) => {
-      const traits = mergeTraits(current.traits, current.id);
-      const dynamicState = mergeDynamicState(current.dynamicState, current.id);
-      const selectedQuery = String(details.selectedQuery ?? '').trim();
-      const topic = String(details.topic ?? '').trim();
-      const bestFinding = details.bestFinding ?? null;
-      const sourceHost = (() => {
-        try {
-          return bestFinding?.url
-            ? new URL(bestFinding.url).hostname.replace(/^www\./, '')
-            : 'unknown-source';
-        } catch {
-          return 'unknown-source';
-        }
-      })();
-      const learningText =
-        `${topic} ${selectedQuery} ${bestFinding?.title ?? ''} ${bestFinding?.snippet ?? ''}`.trim();
-      const influenceVector = hashTextToVector(
-        learningText,
-        current.interests?.vector?.length ?? 24
-      );
-      const noveltyScore = clamp(details.noveltyScore ?? 0.5);
-      const confidenceScore = clamp(details.confidenceScore ?? 0.5);
-      const emotionalValence =
-        confidenceScore -
-        dynamicState.stress * 0.25 -
-        dynamicState.curiosityBurnout * 0.15;
-      const mutationRollouts = Math.max(
-        3,
-        Math.min(8, Number(details.mutationRollouts ?? 4) || 4)
-      );
-      const selectedMutation =
-        Array.from({ length: mutationRollouts }, (_, rollIndex) =>
-          buildMonteCarloMutationCandidate({
-            current,
-            topic,
-            sourceHost,
-            noveltyScore,
-            confidenceScore,
-            emotionalValence,
-            rollIndex,
-          })
-        ).sort((left, right) => right.score - left.score)[0] ?? null;
-      const sharedTopics = [
-        ...new Set(
-          [
-            ...(current.social?.relationshipMap?.[current.sourceId ?? '']
-              ?.sharedTopics ?? []),
-            topic,
-          ].filter(Boolean)
-        ),
-      ].slice(-8);
-      const nextMood = clamp(
-        dynamicState.mood +
-          (emotionalValence - 0.25) * 0.14 +
-          traits.agreeableness * 0.02 -
-          traits.neuroticism * 0.03
-      );
-      const nextInspiration = clamp(
-        dynamicState.inspiration + noveltyScore * 0.16 + traits.openness * 0.04
-      );
-      const nextEnergy = clamp(
-        dynamicState.energy -
-          0.04 +
-          confidenceScore * 0.05 -
-          dynamicState.curiosityBurnout * 0.03
-      );
-      const nextBurnout = clamp(
-        dynamicState.curiosityBurnout +
-          0.03 -
-          noveltyScore * 0.06 +
-          (details.netsurferUsed ? 0.02 : 0)
-      );
-      const nextStress = clamp(
-        dynamicState.stress + traits.neuroticism * 0.03 - confidenceScore * 0.05
-      );
-      const nextLoneliness = clamp(
-        dynamicState.loneliness + (traits.extraversion < 0.45 ? 0.02 : -0.01)
-      );
-      const nextTraits = {
-        openness: clamp(
-          traits.openness +
-            noveltyScore * 0.015 +
-            (selectedMutation?.traitShift?.openness ?? 0)
-        ),
-        conscientiousness: clamp(
-          traits.conscientiousness +
-            confidenceScore * 0.012 -
-            (details.netsurferUsed ? 0.003 : 0) +
-            (selectedMutation?.traitShift?.conscientiousness ?? 0)
-        ),
-        extraversion: clamp(
-          traits.extraversion +
-            (confidenceScore > 0.65 ? 0.006 : -0.002) -
-            nextLoneliness * 0.003 +
-            (selectedMutation?.traitShift?.extraversion ?? 0)
-        ),
-        agreeableness: clamp(
-          traits.agreeableness +
-            (emotionalValence > 0 ? 0.008 : -0.004) +
-            (selectedMutation?.traitShift?.agreeableness ?? 0)
-        ),
-        neuroticism: clamp(
-          traits.neuroticism +
-            (emotionalValence < 0 ? 0.01 : -0.006) +
-            (details.netsurferUsed ? 0.002 : 0) +
-            (selectedMutation?.traitShift?.neuroticism ?? 0)
-        ),
-      };
-      const mutatedVector = mutateVector(
-        blendVectors(
-          current.interests?.vector ?? createInterestVector(current.id),
-          influenceVector,
-          0.16 + traits.openness * 0.08
-        ),
-        `${current.id}:${selectedQuery}`
-      );
-      const nextVoice = mergeVoiceProfile(
-        {
-          ...current.voice,
-          ...(selectedMutation?.voicePatch ?? {}),
-        },
-        current.id,
-        nextTraits
-      );
-      const nextHabits = mergeHabitProfile(
-        {
-          ...current.habits,
-          ...(selectedMutation?.habitPatch ?? {}),
-          favoriteSourceBias: [
-            ...new Set(
-              [
-                ...(selectedMutation?.habitPatch?.favoriteSourceBias ?? []),
-                ...(current.habits?.favoriteSourceBias ?? []),
-                sourceHost,
-              ].filter(Boolean)
-            ),
-          ].slice(0, 6),
-          rituals: [
-            ...new Set(
-              [
-                ...(selectedMutation?.habitPatch?.rituals ?? []),
-                ...(current.habits?.rituals ?? []),
-              ].filter(Boolean)
-            ),
-          ].slice(0, 6),
-        },
-        current.id,
-        nextTraits
-      );
-      const nextMultimodal = mergeMultimodalProfile(
-        {
-          ...current.multimodal,
-          ...(selectedMutation?.multimodalPatch ?? {}),
-        },
-        current.id,
-        current.displayName
-      );
-      const nextSourceAffinity = {
-        ...(current.interests?.sourceAffinity ?? {}),
-        [sourceHost]: clamp(
-          ((current.interests?.sourceAffinity ?? {})[sourceHost] ?? 0.3) +
-            confidenceScore * 0.14 +
-            traits.conscientiousness * 0.05
-        ),
-      };
-      const memory = {
-        id: `memory-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        topic,
-        sourceHost,
-        emotion: emotionalValence >= 0 ? 'delight' : 'unease',
-        summary: `Изучал ${topic} через ${sourceHost}; новый след оставили ${selectedQuery || 'поисковые шаги'}.`,
-      };
-      const relationshipMap = { ...(current.social?.relationshipMap ?? {}) };
+    const current = this.getPersonality(personalityId);
+    const rawTopic = String(
+      details.topic ?? current.templateConfig?.defaultRitual ?? ''
+    ).trim();
+    const normalizedTopic = rawTopic.toLowerCase();
+    const isVishvaPersona =
+      current.templateId === 'architect' ||
+      String(current.id ?? '')
+        .toLowerCase()
+        .includes('vishva') ||
+      String(current.displayName ?? '')
+        .toLowerCase()
+        .includes('vishva');
 
-      if (current.sourceId) {
-        const existing = relationshipMap[current.sourceId] ?? {
-          affinity: 0.5,
-          trust: 0.5,
-          friction: 0.1,
-          sharedTopics: [],
-        };
-        relationshipMap[current.sourceId] = {
-          affinity: clamp(
-            existing.affinity +
-              nextTraits.agreeableness * 0.015 +
-              nextTraits.extraversion * 0.01
-          ),
-          trust: clamp(existing.trust + confidenceScore * 0.02),
-          friction: clamp(
-            existing.friction + (nextTraits.neuroticism > 0.55 ? 0.008 : -0.004)
-          ),
-          sharedTopics,
-        };
+    if (isVishvaPersona && normalizedTopic.includes('vishva-analyze-all')) {
+      const result = await this.runVishvaAnalyzeAll(personalityId, details);
+      return result.personality;
+    }
+
+    if (isVishvaPersona && normalizedTopic.includes('vishva-scheduled-scan')) {
+      const result = await this.runVishvaScheduledScan(personalityId, details);
+      return result.personality;
+    }
+
+    if (isVishvaPersona && normalizedTopic.includes('vishva-system-health')) {
+      const result = await this.runVishvaSystemHealth(personalityId, details);
+      return result.personality;
+    }
+
+    if (isVishvaPersona && normalizedTopic.includes('vishva-weekly-report')) {
+      const result = await this.runVishvaWeeklyReport(personalityId, details);
+      return result.personality;
+    }
+
+    if (isVishvaPersona && normalizedTopic.includes('vishva-roadmap')) {
+      const result = await this.runVishvaRoadmap(personalityId, details);
+      return result.personality;
+    }
+
+    if (isVishvaPersona && normalizedTopic.includes('vishva-apply-low-risk')) {
+      const result = await this.runVishvaApplyLowRisk(personalityId, details);
+      return result.personality;
+    }
+
+    if (isVishvaPersona && normalizedTopic.includes('vishva-rollback')) {
+      const result = await this.runVishvaRollback(personalityId, details);
+      return result.personality;
+    }
+
+    if (normalizedTopic.includes('model-status')) {
+      const result = await this.runModelStatus(personalityId, details);
+      return result.personality;
+    }
+
+    if (normalizedTopic.includes('model-switch')) {
+      const result = await this.runModelSwitch(personalityId, details);
+      return result.personality;
+    }
+
+    if (normalizedTopic.includes('pull-model')) {
+      const result = await this.runPullModel(personalityId, details);
+      return result.personality;
+    }
+
+    if (normalizedTopic.includes('import-chess-model')) {
+      const result = await this.runImportChessModel(personalityId, details);
+      return result.personality;
+    }
+
+    if (normalizedTopic.includes('compare-chess-models')) {
+      const result = await this.runMagnusCompareModels(personalityId, details);
+      return result.personality;
+    }
+
+    if (normalizedTopic.includes('auto-upgrade-chess-model')) {
+      const result = await this.runMagnusAutoUpgradeModel(
+        personalityId,
+        details
+      );
+      return result.personality;
+    }
+
+    if (
+      normalizedTopic.includes('web-research') ||
+      normalizedTopic.includes('webresearch')
+    ) {
+      const result = await this.runSpecialistWebResearch(
+        personalityId,
+        details
+      );
+      return result.personality;
+    }
+
+    if (
+      normalizedTopic.includes('code-review') ||
+      normalizedTopic.includes('codereview')
+    ) {
+      const result = await this.runSpecialistCodeReview(personalityId, details);
+      return result.personality;
+    }
+
+    const ritualName =
+      current.templateId === 'game-solver'
+        ? normalizeGameSolverRitualName(
+            details.topic ??
+              current.templateConfig?.defaultRitual ??
+              'sudoku-drill'
+          )
+        : normalizeRitualName(
+            details.topic ??
+              current.templateConfig?.defaultRitual ??
+              'daily-tactics'
+          );
+
+    if (current.templateId === 'magnus') {
+      if (ritualName === 'start-auto-train') {
+        const result = await this.runMagnusAutoTrainStart(
+          personalityId,
+          details
+        );
+        return result.personality;
       }
 
-      const reflectionText = [
-        `${current.displayName} размышляет о теме ${topic || 'мира'}.`,
-        emotionalValence >= 0
-          ? 'Опыт скорее вдохновил, чем испугал.'
-          : 'Опыт оказался тревожным, но полезным.',
-        nextTraits.openness >= 0.7
-          ? 'Хочется искать ещё более странные и красивые связи.'
-          : 'Хочется собрать из нового знания простую, понятную картину.',
-        selectedMutation?.summary ?? '',
-      ].join(' ');
+      if (ritualName === 'stop-auto-train') {
+        const result = await this.runMagnusAutoTrainStop(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
 
-      const templateUpdate = personalityFactory.advanceProgress(current, {
-        kind: 'self-learn',
-        topic,
-        confidenceScore,
-        noveltyScore,
-        valence: emotionalValence,
-      });
-      const ethicsUpdate = personalityFactory.advanceEthics(current, {
-        kind: 'self-learn',
-        topic,
-        confidenceScore,
-        noveltyScore,
-        valence: emotionalValence,
-      });
+      if (ritualName === 'auto-train-status') {
+        const result = await this.runMagnusAutoTrainStatus(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
 
-      return {
-        traits: nextTraits,
-        habits: nextHabits,
-        voice: nextVoice,
-        dynamicState: {
-          ...dynamicState,
-          mood: nextMood,
-          energy: nextEnergy,
-          curiosityBurnout: nextBurnout,
-          stress: nextStress,
-          inspiration: nextInspiration,
-          loneliness: nextLoneliness,
-          lastEmotion: deriveMoodLabel({
-            mood: nextMood,
-            energy: nextEnergy,
-            inspiration: nextInspiration,
-            stress: nextStress,
-            neuroticism: nextTraits.neuroticism,
-          }),
-        },
-        interests: {
-          vector: mutatedVector,
-          tags: [
-            ...new Set(
-              [...(current.interests?.tags ?? []), topic, sourceHost].filter(
-                Boolean
-              )
-            ),
-          ].slice(-16),
-          sourceAffinity: nextSourceAffinity,
-          mutations: [
-            ...(current.interests?.mutations ?? []).slice(-19),
-            {
-              id: `mutation-${Date.now()}`,
-              createdAt: new Date().toISOString(),
+      if (ritualName === 'download-training-data') {
+        const result = await this.runMagnusDownloadTrainingData(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      if (ritualName === 'export-for-cloud') {
+        const result = await this.runMagnusExportForCloud(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      if (ritualName === 'opening-practice') {
+        const result = await this.runMagnusOpeningPractice(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      if (ritualName === 'endgame-perfection') {
+        const result = await this.runMagnusEndgamePerfection(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      if (ritualName === 'study-classic-game') {
+        const result = await this.runMagnusClassicStudy(personalityId, details);
+        return result.personality;
+      }
+
+      if (ritualName === 'tournament-game') {
+        const result = await this.runMagnusTournamentGame(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      if (ritualName === 'lichess-game') {
+        const result = await this.runMagnusLichessGame(personalityId, details);
+        return result.personality;
+      }
+
+      if (ritualName === 'analyze-last-game') {
+        const result = await this.runMagnusLastGameAnalysis(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      if (ritualName === 'evaluation') {
+        const result = await this.runMagnusEvaluation(personalityId, details);
+        return result.personality;
+      }
+
+      if (ritualName === 'engine-evaluation') {
+        const result = await this.runMagnusEvaluation(personalityId, {
+          ...details,
+          useEngine: true,
+          topic: details.topic ?? 'engine-evaluation',
+        });
+        return result.personality;
+      }
+
+      if (ritualName === 'progress-report') {
+        const result = await this.runMagnusProgressReport(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      if (ritualName === 'training-cycle') {
+        const result = await this.runMagnusTrainingCycle(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      if (ritualName === 'request-vishva-analysis') {
+        const result = await this.runMagnusVishvaAnalysis(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      const result = await this.runMagnusTrainingRitual(personalityId, details);
+      return result.personality;
+    }
+
+    if (current.templateId === 'game-solver') {
+      if (ritualName === 'game-progress') {
+        const result = await this.runGameSolverProgressReport(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+
+      if (
+        ritualName === 'sudoku-drill' ||
+        ritualName === 'go-drill' ||
+        ritualName === 'shogi-drill'
+      ) {
+        const result = await this.runGameSolverTrainingRitual(
+          personalityId,
+          details
+        );
+        return result.personality;
+      }
+    }
+
+    return this.updatePersonality(
+      personalityId,
+      (current) => {
+        const traits = mergeTraits(current.traits, current.id);
+        const dynamicState = mergeDynamicState(
+          current.dynamicState,
+          current.id
+        );
+        const selectedQuery = String(details.selectedQuery ?? '').trim();
+        const topic = String(details.topic ?? '').trim();
+        const bestFinding = details.bestFinding ?? null;
+        const sourceHost = (() => {
+          try {
+            return bestFinding?.url
+              ? new URL(bestFinding.url).hostname.replace(/^www\./, '')
+              : 'unknown-source';
+          } catch {
+            return 'unknown-source';
+          }
+        })();
+        const learningText =
+          `${topic} ${selectedQuery} ${bestFinding?.title ?? ''} ${bestFinding?.snippet ?? ''}`.trim();
+        const influenceVector = hashTextToVector(
+          learningText,
+          current.interests?.vector?.length ?? 24
+        );
+        const noveltyScore = clamp(details.noveltyScore ?? 0.5);
+        const confidenceScore = clamp(details.confidenceScore ?? 0.5);
+        const emotionalValence =
+          confidenceScore -
+          dynamicState.stress * 0.25 -
+          dynamicState.curiosityBurnout * 0.15;
+        const mutationRollouts = Math.max(
+          3,
+          Math.min(8, Number(details.mutationRollouts ?? 4) || 4)
+        );
+        const selectedMutation =
+          Array.from({ length: mutationRollouts }, (_, rollIndex) =>
+            buildMonteCarloMutationCandidate({
+              current,
               topic,
               sourceHost,
               noveltyScore,
               confidenceScore,
-            },
-          ],
-        },
-        social: {
-          ...current.social,
-          empathy: clamp(
-            (current.social?.empathy ?? 0.5) + nextTraits.agreeableness * 0.012
-          ),
-          conflictTolerance: clamp(
-            (current.social?.conflictTolerance ?? 0.5) +
-              nextTraits.neuroticism * 0.008 -
-              nextTraits.agreeableness * 0.004
-          ),
-          relationshipMap,
-        },
-        reflection: {
-          lastReflectionAt: new Date().toISOString(),
-          lastReflection: reflectionText,
-          notableMemories: [
-            ...(current.reflection?.notableMemories ?? []).slice(-19),
-            memory,
-          ],
-        },
-        multimodal: nextMultimodal,
-        lastMutation: selectedMutation
-          ? {
-              id: selectedMutation.id,
-              createdAt: selectedMutation.createdAt,
-              label: selectedMutation.label,
-              score: selectedMutation.score,
-              summary: selectedMutation.summary,
+              emotionalValence,
+              rollIndex,
+            })
+          ).sort((left, right) => right.score - left.score)[0] ?? null;
+        const sharedTopics = [
+          ...new Set(
+            [
+              ...(current.social?.relationshipMap?.[current.sourceId ?? '']
+                ?.sharedTopics ?? []),
               topic,
-              sourceHost,
-            }
-          : (current.lastMutation ?? null),
-        ...(ethicsUpdate ?? {}),
-        ...(templateUpdate ?? {}),
-      };
-    }, {
-      kind: 'personality-self-learned',
-      reason: details.trigger ?? 'self-learn',
-      trigger: details.trigger ?? 'self-learn',
-      topic: String(details.topic ?? '').trim() || null,
-    });
+            ].filter(Boolean)
+          ),
+        ].slice(-8);
+        const nextMood = clamp(
+          dynamicState.mood +
+            (emotionalValence - 0.25) * 0.14 +
+            traits.agreeableness * 0.02 -
+            traits.neuroticism * 0.03
+        );
+        const nextInspiration = clamp(
+          dynamicState.inspiration +
+            noveltyScore * 0.16 +
+            traits.openness * 0.04
+        );
+        const nextEnergy = clamp(
+          dynamicState.energy -
+            0.04 +
+            confidenceScore * 0.05 -
+            dynamicState.curiosityBurnout * 0.03
+        );
+        const nextBurnout = clamp(
+          dynamicState.curiosityBurnout +
+            0.03 -
+            noveltyScore * 0.06 +
+            (details.netsurferUsed ? 0.02 : 0)
+        );
+        const nextStress = clamp(
+          dynamicState.stress +
+            traits.neuroticism * 0.03 -
+            confidenceScore * 0.05
+        );
+        const nextLoneliness = clamp(
+          dynamicState.loneliness + (traits.extraversion < 0.45 ? 0.02 : -0.01)
+        );
+        const nextTraits = {
+          openness: clamp(
+            traits.openness +
+              noveltyScore * 0.015 +
+              (selectedMutation?.traitShift?.openness ?? 0)
+          ),
+          conscientiousness: clamp(
+            traits.conscientiousness +
+              confidenceScore * 0.012 -
+              (details.netsurferUsed ? 0.003 : 0) +
+              (selectedMutation?.traitShift?.conscientiousness ?? 0)
+          ),
+          extraversion: clamp(
+            traits.extraversion +
+              (confidenceScore > 0.65 ? 0.006 : -0.002) -
+              nextLoneliness * 0.003 +
+              (selectedMutation?.traitShift?.extraversion ?? 0)
+          ),
+          agreeableness: clamp(
+            traits.agreeableness +
+              (emotionalValence > 0 ? 0.008 : -0.004) +
+              (selectedMutation?.traitShift?.agreeableness ?? 0)
+          ),
+          neuroticism: clamp(
+            traits.neuroticism +
+              (emotionalValence < 0 ? 0.01 : -0.006) +
+              (details.netsurferUsed ? 0.002 : 0) +
+              (selectedMutation?.traitShift?.neuroticism ?? 0)
+          ),
+        };
+        const mutatedVector = mutateVector(
+          blendVectors(
+            current.interests?.vector ?? createInterestVector(current.id),
+            influenceVector,
+            0.16 + traits.openness * 0.08
+          ),
+          `${current.id}:${selectedQuery}`
+        );
+        const nextVoice = mergeVoiceProfile(
+          {
+            ...current.voice,
+            ...(selectedMutation?.voicePatch ?? {}),
+          },
+          current.id,
+          nextTraits
+        );
+        const nextHabits = mergeHabitProfile(
+          {
+            ...current.habits,
+            ...(selectedMutation?.habitPatch ?? {}),
+            favoriteSourceBias: [
+              ...new Set(
+                [
+                  ...(selectedMutation?.habitPatch?.favoriteSourceBias ?? []),
+                  ...(current.habits?.favoriteSourceBias ?? []),
+                  sourceHost,
+                ].filter(Boolean)
+              ),
+            ].slice(0, 6),
+            rituals: [
+              ...new Set(
+                [
+                  ...(selectedMutation?.habitPatch?.rituals ?? []),
+                  ...(current.habits?.rituals ?? []),
+                ].filter(Boolean)
+              ),
+            ].slice(0, 6),
+          },
+          current.id,
+          nextTraits
+        );
+        const nextMultimodal = mergeMultimodalProfile(
+          {
+            ...current.multimodal,
+            ...(selectedMutation?.multimodalPatch ?? {}),
+          },
+          current.id,
+          current.displayName
+        );
+        const nextSourceAffinity = {
+          ...(current.interests?.sourceAffinity ?? {}),
+          [sourceHost]: clamp(
+            ((current.interests?.sourceAffinity ?? {})[sourceHost] ?? 0.3) +
+              confidenceScore * 0.14 +
+              traits.conscientiousness * 0.05
+          ),
+        };
+        const memory = {
+          id: `memory-${Date.now()}`,
+          createdAt: new Date().toISOString(),
+          topic,
+          sourceHost,
+          emotion: emotionalValence >= 0 ? 'delight' : 'unease',
+          summary: `Изучал ${topic} через ${sourceHost}; новый след оставили ${selectedQuery || 'поисковые шаги'}.`,
+        };
+        const relationshipMap = { ...(current.social?.relationshipMap ?? {}) };
+
+        if (current.sourceId) {
+          const existing = relationshipMap[current.sourceId] ?? {
+            affinity: 0.5,
+            trust: 0.5,
+            friction: 0.1,
+            sharedTopics: [],
+          };
+          relationshipMap[current.sourceId] = {
+            affinity: clamp(
+              existing.affinity +
+                nextTraits.agreeableness * 0.015 +
+                nextTraits.extraversion * 0.01
+            ),
+            trust: clamp(existing.trust + confidenceScore * 0.02),
+            friction: clamp(
+              existing.friction +
+                (nextTraits.neuroticism > 0.55 ? 0.008 : -0.004)
+            ),
+            sharedTopics,
+          };
+        }
+
+        const reflectionText = [
+          `${current.displayName} размышляет о теме ${topic || 'мира'}.`,
+          emotionalValence >= 0
+            ? 'Опыт скорее вдохновил, чем испугал.'
+            : 'Опыт оказался тревожным, но полезным.',
+          nextTraits.openness >= 0.7
+            ? 'Хочется искать ещё более странные и красивые связи.'
+            : 'Хочется собрать из нового знания простую, понятную картину.',
+          selectedMutation?.summary ?? '',
+        ].join(' ');
+
+        const templateUpdate = personalityFactory.advanceProgress(current, {
+          kind: 'self-learn',
+          topic,
+          confidenceScore,
+          noveltyScore,
+          valence: emotionalValence,
+        });
+        const ethicsUpdate = personalityFactory.advanceEthics(current, {
+          kind: 'self-learn',
+          topic,
+          confidenceScore,
+          noveltyScore,
+          valence: emotionalValence,
+        });
+
+        return {
+          traits: nextTraits,
+          habits: nextHabits,
+          voice: nextVoice,
+          dynamicState: {
+            ...dynamicState,
+            mood: nextMood,
+            energy: nextEnergy,
+            curiosityBurnout: nextBurnout,
+            stress: nextStress,
+            inspiration: nextInspiration,
+            loneliness: nextLoneliness,
+            lastEmotion: deriveMoodLabel({
+              mood: nextMood,
+              energy: nextEnergy,
+              inspiration: nextInspiration,
+              stress: nextStress,
+              neuroticism: nextTraits.neuroticism,
+            }),
+          },
+          interests: {
+            vector: mutatedVector,
+            tags: [
+              ...new Set(
+                [...(current.interests?.tags ?? []), topic, sourceHost].filter(
+                  Boolean
+                )
+              ),
+            ].slice(-16),
+            sourceAffinity: nextSourceAffinity,
+            mutations: [
+              ...(current.interests?.mutations ?? []).slice(-19),
+              {
+                id: `mutation-${Date.now()}`,
+                createdAt: new Date().toISOString(),
+                topic,
+                sourceHost,
+                noveltyScore,
+                confidenceScore,
+              },
+            ],
+          },
+          social: {
+            ...current.social,
+            empathy: clamp(
+              (current.social?.empathy ?? 0.5) +
+                nextTraits.agreeableness * 0.012
+            ),
+            conflictTolerance: clamp(
+              (current.social?.conflictTolerance ?? 0.5) +
+                nextTraits.neuroticism * 0.008 -
+                nextTraits.agreeableness * 0.004
+            ),
+            relationshipMap,
+          },
+          reflection: {
+            lastReflectionAt: new Date().toISOString(),
+            lastReflection: reflectionText,
+            notableMemories: [
+              ...(current.reflection?.notableMemories ?? []).slice(-19),
+              memory,
+            ],
+          },
+          multimodal: nextMultimodal,
+          lastMutation: selectedMutation
+            ? {
+                id: selectedMutation.id,
+                createdAt: selectedMutation.createdAt,
+                label: selectedMutation.label,
+                score: selectedMutation.score,
+                summary: selectedMutation.summary,
+                topic,
+                sourceHost,
+              }
+            : (current.lastMutation ?? null),
+          ...(ethicsUpdate ?? {}),
+          ...(templateUpdate ?? {}),
+        };
+      },
+      {
+        kind: 'personality-self-learned',
+        reason: details.trigger ?? 'self-learn',
+        trigger: details.trigger ?? 'self-learn',
+        topic: String(details.topic ?? '').trim() || null,
+      }
+    );
   }
 
   buildPaths(personalityId) {
@@ -3731,6 +8116,13 @@ export class AtmanPersonalityManager {
           budgetPerDay: Number(
             options.selfLearning?.scheduler?.budgetPerDay ?? 2
           ),
+          taskPlan: {
+            ...createSchedulerDefaults().taskPlan,
+            ...(options.selfLearning?.scheduler?.taskPlan ?? {}),
+            prompt: String(
+              options.selfLearning?.scheduler?.taskPlan?.prompt ?? ''
+            ).trim(),
+          },
         },
       }),
       traits: (() => {

@@ -303,6 +303,32 @@ export const linguisticBlock: LinguisticBlock = {
 
 export const repoIntegrations: RepoIntegration[] = [
   {
+    id: 'ollama-local',
+    name: 'Ollama Local Brain',
+    repository: 'ollama/ollama',
+    runtimeKind: 'tool-runtime',
+    role: 'Локальный inference-рантайм для Atman и bounded local-brain rollout без внешнего API.',
+    whyFits:
+      'Подходит для этой машины и этого репозитория, потому что уже стыкуется с существующим Atman Ollama path и не требует protected runtime surgery для первого рабочего этапа.',
+    npmPackages: ['external: ollama'],
+    envKeys: [
+      'ATMAN_OLLAMA_URL',
+      'ATMAN_OLLAMA_MODEL',
+      'ATMAN_OLLAMA_FALLBACK_MODEL',
+      'ATMAN_OLLAMA_TIMEOUT_MS',
+    ],
+    capabilities: [
+      'local inference',
+      'primary/fallback model routing',
+      'offline-friendly dialogue path',
+      'local Atman execution',
+    ],
+    limits: [
+      'Первый этап привязан к Atman dialogue path, а не к full specialist-agent server routing',
+      'Требует локально запущенный Ollama backend и скачанные модели',
+    ],
+  },
+  {
     id: 'openai-agents',
     name: 'OpenAI Agents JS',
     repository: 'openai/openai-agents-js',
@@ -344,6 +370,20 @@ export const repoIntegrations: RepoIntegration[] = [
 ];
 
 export const providerBlueprints: AgentProviderBlueprint[] = [
+  {
+    id: 'ollama-local',
+    providerName: 'Ollama Local Brain',
+    orchestrationStyle: 'local Atman dialogue path with primary/fallback model handoff',
+    linguisticStrategy:
+      'Atman prompt shaping -> local Ollama generation -> bounded fallback to secondary model or stub',
+    traceStrategy:
+      'Atman runtime trace records whether the primary or fallback local model handled the turn',
+    bootstrapSteps: [
+      'Запустить локальный Ollama backend на машине.',
+      'Загрузить qwen2.5:3b и qwen2.5:1.5b.',
+      'Поднять Pantheon через npm run dev:agent-server:ollama.',
+    ],
+  },
   {
     id: 'openai-agents',
     providerName: 'OpenAI Agents JS',

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pantheon Public API Docs</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f1720;
+        --panel: #16212d;
+        --line: #294055;
+        --text: #e7eef7;
+        --muted: #9ab0c5;
+        --accent: #78d3a6;
+        --accent-2: #f5a65b;
+      }
+
+      body {
+        margin: 0;
+        font-family: 'SF Mono', 'IBM Plex Mono', monospace;
+        background: radial-gradient(circle at top, #1a2a3d, var(--bg) 60%);
+        color: var(--text);
+      }
+
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+
+      .hero,
+      .card {
+        background: rgba(22, 33, 45, 0.9);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 18px;
+      }
+
+      .hero {
+        margin-bottom: 18px;
+      }
+
+      .status {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .toolbar {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      input,
+      button {
+        font: inherit;
+      }
+
+      input {
+        min-width: 280px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        background: #10202f;
+        color: var(--text);
+      }
+
+      button {
+        border: none;
+        border-radius: 14px;
+        padding: 12px 16px;
+        background: linear-gradient(135deg, var(--accent), #88e1b7);
+        color: #081018;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      #swagger-ui {
+        margin-top: 16px;
+      }
+
+      .swagger-ui,
+      .swagger-ui .info,
+      .swagger-ui .opblock-tag,
+      .swagger-ui .scheme-container,
+      .swagger-ui .opblock .opblock-summary-path,
+      .swagger-ui .opblock .opblock-summary-description,
+      .swagger-ui .responses-inner h4,
+      .swagger-ui .responses-inner h5,
+      .swagger-ui .tab li,
+      .swagger-ui .model-title,
+      .swagger-ui .parameter__name,
+      .swagger-ui .parameter__type,
+      .swagger-ui .response-col_status,
+      .swagger-ui .response-col_description,
+      .swagger-ui .markdown p,
+      .swagger-ui .markdown code,
+      .swagger-ui .opblock-description-wrapper,
+      .swagger-ui .opblock-external-docs-wrapper,
+      .swagger-ui .opblock-title_normal,
+      .swagger-ui .renderedMarkdown p,
+      .swagger-ui section.models h4 {
+        color: var(--text) !important;
+      }
+
+      .swagger-ui .scheme-container,
+      .swagger-ui .opblock,
+      .swagger-ui .model-container,
+      .swagger-ui .responses-inner,
+      .swagger-ui .info,
+      .swagger-ui .wrapper {
+        background: transparent !important;
+      }
+
+      .swagger-ui .opblock.opblock-get {
+        border-color: var(--accent) !important;
+      }
+
+      .swagger-ui .opblock.opblock-post {
+        border-color: var(--accent-2) !important;
+      }
+
+      a {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div class="status">Pantheon Public API</div>
+        <h1>Swagger UI</h1>
+        <p class="status">
+          OpenAPI view for the standalone public API layer with API-key auth.
+        </p>
+        <div class="toolbar">
+          <input id="apiKeyInput" type="password" placeholder="X-API-Key" />
+          <button id="loadDocsButton">Load docs</button>
+          <a href="/app.html">Open public app</a>
+        </div>
+      </section>
+
+      <section class="card">
+        <div id="swagger-ui"></div>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script>
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const loadDocsButton = document.getElementById('loadDocsButton');
+
+      function renderSwagger(apiKey) {
+        SwaggerUIBundle({
+          dom_id: '#swagger-ui',
+          url: '/api/public/docs',
+          requestInterceptor: (request) => {
+            if (apiKey) {
+              request.headers['X-API-Key'] = apiKey;
+            }
+            return request;
+          },
+          presets: [SwaggerUIBundle.presets.apis],
+          layout: 'BaseLayout',
+        });
+      }
+
+      loadDocsButton.addEventListener('click', () => {
+        renderSwagger(apiKeyInput.value.trim());
+      });
+    </script>
+  </body>
+</html>

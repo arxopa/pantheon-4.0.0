@@ -1,11 +1,16 @@
 import { getProviderAdapter } from '../agentProviders';
-import type { AgentExecutionRequest, AgentExecutionResponse } from '../types/agent';
+import type {
+  AgentExecutionRequest,
+  AgentExecutionResponse,
+} from '../types/agent';
+
 import { runLocalAgentRuntime } from './localAgentRuntime';
 
-const defaultApiUrl = import.meta.env.VITE_AGENT_API_URL ?? 'http://localhost:8787/api/agent/run';
+const defaultApiUrl =
+  import.meta.env.VITE_AGENT_API_URL ?? 'http://localhost:8787/api/agent/run';
 
 export async function executeAgentTurn(
-  request: AgentExecutionRequest,
+  request: AgentExecutionRequest
 ): Promise<AgentExecutionResponse> {
   if (request.mode === 'local') {
     return runLocalAgentRuntime(request);

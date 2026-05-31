@@ -6,7 +6,10 @@ type IntegrationPanelProps = {
   onSelectProvider: (providerId: string) => void;
 };
 
-function IntegrationPanel({ selectedProviderId, onSelectProvider }: IntegrationPanelProps) {
+function IntegrationPanel({
+  selectedProviderId,
+  onSelectProvider,
+}: IntegrationPanelProps) {
   const adapter = getProviderAdapter(selectedProviderId);
 
   return (
@@ -19,7 +22,11 @@ function IntegrationPanel({ selectedProviderId, onSelectProvider }: IntegrationP
         <span className="panel-meta">GitHub-backed provider registry</span>
       </div>
 
-      <div className="task-selector" role="tablist" aria-label="Agent runtime providers">
+      <div
+        className="task-selector"
+        role="tablist"
+        aria-label="Agent runtime providers"
+      >
         {repoIntegrations.map((integration) => (
           <button
             key={integration.id}
@@ -66,7 +73,9 @@ function IntegrationPanel({ selectedProviderId, onSelectProvider }: IntegrationP
 
         <article className="task-card">
           <h3>Bootstrap</h3>
-          <p className="task-supporting-copy">{adapter.blueprint.linguisticStrategy}</p>
+          <p className="task-supporting-copy">
+            {adapter.blueprint.linguisticStrategy}
+          </p>
           <div className="interface-row">
             {adapter.blueprint.bootstrapSteps.map((step) => (
               <span key={step} className="chip">
@@ -89,7 +98,9 @@ function IntegrationPanel({ selectedProviderId, onSelectProvider }: IntegrationP
 
         <article className="task-card">
           <h3>Limits</h3>
-          <p className="task-supporting-copy">{adapter.integration.limits.join('. ')}</p>
+          <p className="task-supporting-copy">
+            {adapter.integration.limits.join('. ')}
+          </p>
         </article>
       </div>
     </section>

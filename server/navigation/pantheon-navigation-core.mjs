@@ -69,12 +69,23 @@ function parseRobotsTxt(body) {
 
 export class PantheonNavigationCore {
   constructor(options = {}) {
-    this.userAgent = options.userAgent ?? 'PantheonNavigator/1.0 (+Pantheon Child of Gods)';
-    this.maxSteps = Number(options.maxSteps ?? process.env.PANTHEON_NAVIGATION_MAX_STEPS ?? 3);
-    this.minDelayMs = Number(options.minDelayMs ?? process.env.PANTHEON_NAVIGATION_MIN_DELAY_MS ?? 250);
-    this.maxDelayMs = Number(options.maxDelayMs ?? process.env.PANTHEON_NAVIGATION_MAX_DELAY_MS ?? 900);
-    this.timeoutMs = Number(options.timeoutMs ?? process.env.PANTHEON_NAVIGATION_TIMEOUT_MS ?? 8000);
-    this.allowlist = String(options.allowlist ?? process.env.PANTHEON_NAVIGATION_ALLOWLIST ?? '')
+    this.userAgent =
+      options.userAgent ?? 'PantheonNavigator/1.0 (+Pantheon Child of Gods)';
+    this.maxSteps = Number(
+      options.maxSteps ?? process.env.PANTHEON_NAVIGATION_MAX_STEPS ?? 3
+    );
+    this.minDelayMs = Number(
+      options.minDelayMs ?? process.env.PANTHEON_NAVIGATION_MIN_DELAY_MS ?? 250
+    );
+    this.maxDelayMs = Number(
+      options.maxDelayMs ?? process.env.PANTHEON_NAVIGATION_MAX_DELAY_MS ?? 900
+    );
+    this.timeoutMs = Number(
+      options.timeoutMs ?? process.env.PANTHEON_NAVIGATION_TIMEOUT_MS ?? 8000
+    );
+    this.allowlist = String(
+      options.allowlist ?? process.env.PANTHEON_NAVIGATION_ALLOWLIST ?? ''
+    )
       .split(',')
       .map((host) => host.trim())
       .filter(Boolean);
@@ -82,7 +93,10 @@ export class PantheonNavigationCore {
   }
 
   randomDelay() {
-    return Math.floor(this.minDelayMs + Math.random() * Math.max(1, this.maxDelayMs - this.minDelayMs));
+    return Math.floor(
+      this.minDelayMs +
+        Math.random() * Math.max(1, this.maxDelayMs - this.minDelayMs)
+    );
   }
 
   async fetchWithTimeout(url) {
@@ -146,7 +160,8 @@ export class PantheonNavigationCore {
         title: 'Blocked by allowlist',
         status: 'blocked',
         delayMs,
-        snippet: 'Хост не входит в разрешенный allowlist Pantheon Navigation Core.',
+        snippet:
+          'Хост не входит в разрешенный allowlist Pantheon Navigation Core.',
         discoveredLinks: [],
       };
     }
@@ -160,7 +175,8 @@ export class PantheonNavigationCore {
         title: 'Blocked by robots.txt',
         status: 'blocked',
         delayMs,
-        snippet: 'robots.txt запретил посещение этого URL для Pantheon Navigator.',
+        snippet:
+          'robots.txt запретил посещение этого URL для Pantheon Navigator.',
         discoveredLinks: [],
       };
     }
@@ -182,7 +198,9 @@ export class PantheonNavigationCore {
 
       const body = await response.text();
       const title = extractTitle(body);
-      const snippet = stripMarkup(body).slice(0, 280) || 'Страница не вернула читаемого текста.';
+      const snippet =
+        stripMarkup(body).slice(0, 280) ||
+        'Страница не вернула читаемого текста.';
       const discoveredLinks = extractLinks(body, url.toString()).slice(0, 5);
 
       return {
@@ -201,7 +219,8 @@ export class PantheonNavigationCore {
         title: 'Navigation error',
         status: 'error',
         delayMs,
-        snippet: error instanceof Error ? error.message : 'Unknown navigation error',
+        snippet:
+          error instanceof Error ? error.message : 'Unknown navigation error',
         discoveredLinks: [],
       };
     }
@@ -225,15 +244,22 @@ export class PantheonNavigationCore {
 
       if (step.status === 'visited') {
         for (const candidate of step.discoveredLinks) {
-          if (!visited.has(candidate) && queue.length + steps.length < this.maxSteps + 2) {
+          if (
+            !visited.has(candidate) &&
+            queue.length + steps.length < this.maxSteps + 2
+          ) {
             queue.push(candidate);
           }
         }
       }
     }
 
-    const visitedCount = steps.filter((step) => step.status === 'visited').length;
-    const blockedCount = steps.filter((step) => step.status === 'blocked').length;
+    const visitedCount = steps.filter(
+      (step) => step.status === 'visited'
+    ).length;
+    const blockedCount = steps.filter(
+      (step) => step.status === 'blocked'
+    ).length;
 
     return {
       id: `navigation-${Date.now()}`,
@@ -241,10 +267,12 @@ export class PantheonNavigationCore {
       taskId,
       goal,
       sessionId: `nav-session-${Date.now()}`,
-      status: visitedCount > 0 ? 'completed' : blockedCount > 0 ? 'blocked' : 'error',
-      summary: visitedCount > 0
-        ? `Pantheon Navigation Core посетил ${visitedCount} страницу(ы) в human-paced режиме.`
-        : 'Pantheon Navigation Core не смог безопасно завершить маршрут.',
+      status:
+        visitedCount > 0 ? 'completed' : blockedCount > 0 ? 'blocked' : 'error',
+      summary:
+        visitedCount > 0
+          ? `Pantheon Navigation Core посетил ${visitedCount} страницу(ы) в human-paced режиме.`
+          : 'Pantheon Navigation Core не смог безопасно завершить маршрут.',
       visitedCount,
       blockedCount,
       steps,

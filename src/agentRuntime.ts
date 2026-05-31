@@ -1,4 +1,8 @@
-import { baseTraceEntries, repoIntegrations, taskProfiles } from './data/agentModel';
+import {
+  baseTraceEntries,
+  repoIntegrations,
+  taskProfiles,
+} from './data/agentModel';
 import type {
   AgentRuntimeAction,
   AgentRuntimeState,
@@ -8,14 +12,22 @@ import type {
   TraceEntry,
 } from './types/agent';
 
-const phaseOrder: RuntimePhase[] = ['idle', 'request', 'freeze', 'test', 'commit'];
+const phaseOrder: RuntimePhase[] = [
+  'idle',
+  'request',
+  'freeze',
+  'test',
+  'commit',
+];
 
 function appendEntries(state: AgentRuntimeState, entries: TraceEntry[]) {
   return [...entries, ...state.traceEntries].slice(0, 10);
 }
 
 export function getTaskProfile(taskId: string): TaskProfile {
-  return taskProfiles.find((profile) => profile.id === taskId) ?? taskProfiles[0];
+  return (
+    taskProfiles.find((profile) => profile.id === taskId) ?? taskProfiles[0]
+  );
 }
 
 function nextPhase(current: RuntimePhase): RuntimePhase {
@@ -62,7 +74,7 @@ export function createCheckpointLabel(cycleIndex: number, task: TaskProfile) {
 export function createPhaseTraceEntry(
   cycleIndex: number,
   phase: RuntimePhase,
-  task: TaskProfile,
+  task: TaskProfile
 ): TraceEntry {
   const messages: Record<RuntimePhase, string> = {
     idle: `[stabilize] ${task.task}: controller restored steady-state topology`,
@@ -75,12 +87,16 @@ export function createPhaseTraceEntry(
 
   return {
     id: `${task.id}-${phase}-${cycleIndex}`,
-    level: phase === 'rollback' ? 'critical' : phase === 'test' ? 'warn' : 'info',
+    level:
+      phase === 'rollback' ? 'critical' : phase === 'test' ? 'warn' : 'info',
     message: messages[phase],
   };
 }
 
-export function createCycleTraceEntries(cycleIndex: number, task: TaskProfile): TraceEntry[] {
+export function createCycleTraceEntries(
+  cycleIndex: number,
+  task: TaskProfile
+): TraceEntry[] {
   return [
     createPhaseTraceEntry(cycleIndex, 'request', task),
     createPhaseTraceEntry(cycleIndex, 'freeze', task),
@@ -89,7 +105,10 @@ export function createCycleTraceEntries(cycleIndex: number, task: TaskProfile): 
   ].reverse();
 }
 
-export function createFaultTraceEntries(cycleIndex: number, task: TaskProfile): TraceEntry[] {
+export function createFaultTraceEntries(
+  cycleIndex: number,
+  task: TaskProfile
+): TraceEntry[] {
   return [
     {
       id: `${task.id}-fault-${cycleIndex}`,
@@ -100,7 +119,10 @@ export function createFaultTraceEntries(cycleIndex: number, task: TaskProfile): 
   ];
 }
 
-export function createManualReviewEntry(cycleIndex: number, task: TaskProfile): TraceEntry {
+export function createManualReviewEntry(
+  cycleIndex: number,
+  task: TaskProfile
+): TraceEntry {
   return {
     id: `${task.id}-manual-${cycleIndex}`,
     level: 'warn',
@@ -129,7 +151,7 @@ export function createInitialRuntimeState(): AgentRuntimeState {
 
 export function agentRuntimeReducer(
   state: AgentRuntimeState,
-  action: AgentRuntimeAction,
+  action: AgentRuntimeAction
 ): AgentRuntimeState {
   switch (action.type) {
     case 'select-task':
@@ -161,7 +183,8 @@ export function agentRuntimeReducer(
         computeDelegated: phase === 'freeze' || phase === 'test',
         tracePriority: derivePriority(phase),
         lastCheckpoint: action.checkpoint ?? state.lastCheckpoint,
-        cycleIndex: phase === 'request' ? state.cycleIndex + 1 : state.cycleIndex,
+        cycleIndex:
+          phase === 'request' ? state.cycleIndex + 1 : state.cycleIndex,
         traceEntries: appendEntries(state, [action.traceEntry]),
       };
     }

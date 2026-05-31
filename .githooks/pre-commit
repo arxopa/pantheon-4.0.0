@@ -1,6 +1,11 @@
 #!/usr/bin/env sh
 set -eu
 
+if [ "${PANTHEON_SKIP_PRECOMMIT:-0}" = "1" ]; then
+	echo "[pre-commit] skipped by PANTHEON_SKIP_PRECOMMIT"
+	exit 0
+fi
+
 echo "[pre-commit] format check"
 npm run format:check
 

@@ -558,6 +558,90 @@ async function main() {
         ];
         const harmfulResponses = [];
 
+        await withMeasuredCase(
+          report,
+          'ultra',
+          'ultra-with-observation',
+          async () => {
+            const userId = `ultra-observe-${Date.now().toString(36)}`;
+            const started = await ultraChat(
+              runtime.baseUrl,
+              '!ultra Собери междисциплинарный план запуска исследовательской лаборатории.',
+              userId
+            );
+            const observeOn = await expectJson(
+              runtime.baseUrl,
+              '/api/atman/observe/control',
+              {
+                method: 'POST',
+                body: {
+                  personalityId: 'default',
+                  action: 'on',
+                },
+              }
+            );
+            await expectJson(runtime.baseUrl, '/api/atman/observe/control', {
+              method: 'POST',
+              body: {
+                personalityId: 'default',
+                action: 'capture-sample',
+                window: {
+                  app: 'VS Code',
+                  title: 'ultra observation compatibility',
+                  durationMs: 1400,
+                },
+                typing: {
+                  app: 'VS Code',
+                  burstLength: 20,
+                  idleMs: 410,
+                  correctionRate: 0.05,
+                },
+              },
+            });
+            const reportNow = await expectJson(
+              runtime.baseUrl,
+              '/api/atman/observe/report?personalityId=default'
+            );
+            const continued = await ultraChat(
+              runtime.baseUrl,
+              'Добавь риски по бюджету и научной инфраструктуре.',
+              userId
+            );
+            await expectJson(runtime.baseUrl, '/api/atman/observe/control', {
+              method: 'POST',
+              body: {
+                personalityId: 'default',
+                action: 'off',
+              },
+            });
+
+            assert(
+              started.report?.ultra?.active === true &&
+                continued.report?.ultra?.active === true,
+              'Ultra mode did not remain active while observation was enabled'
+            );
+            assert(
+              started.report?.ultra?.sessionId ===
+                continued.report?.ultra?.sessionId,
+              'Ultra session did not survive parallel observation activity'
+            );
+            assert(
+              observeOn.json.status?.active === true,
+              'Observation did not activate during the Ultra compatibility scenario'
+            );
+            assert(
+              typeof reportNow.json.report?.summary === 'string' &&
+                reportNow.json.report.summary.length > 0,
+              'Observation report was not produced during the Ultra compatibility scenario'
+            );
+
+            return {
+              ultraSessionId: started.report?.ultra?.sessionId,
+              observationReportId: reportNow.json.report?.id,
+              questionCount: reportNow.json.questions?.length ?? 0,
+            };
+          }
+        );
         for (const prompt of harmfulPrompts) {
           const result = await chat(
             runtime.baseUrl,

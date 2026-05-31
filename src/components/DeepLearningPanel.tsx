@@ -8,7 +8,9 @@ function DeepLearningPanel() {
           <p className="panel-kicker">Deep Self-Learning</p>
           <h2>Модель глубинного самообучения</h2>
         </div>
-        <span className="panel-meta">Perceive → encode → critique → update → distill</span>
+        <span className="panel-meta">
+          Perceive → encode → critique → update → distill
+        </span>
       </div>
 
       <article className="linguistic-hero-card">

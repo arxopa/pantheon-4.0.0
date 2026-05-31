@@ -12,7 +12,12 @@ const defaultTemplates = [
     appId: 'lichess.com',
     siteUrl: 'https://lichess.org',
     category: 'game',
-    description: 'Шахматный бот-наставник для разборов, тренировок и supervised playbook.',
+    description:
+      'Шахматный бот-наставник для разборов, тренировок и supervised playbook.',
+    recommendedPersonalityIds: ['magnus', 'game-solver'],
+    trainingFocus: ['opening principles', 'tactics', 'endgames', 'game review'],
+    curriculumPath: 'docs/magnus-training-curriculum.md',
+    replayMemoryStatus: 'requires-learning-ledger-wiring-in-phase-2',
   },
   {
     id: 'notago',
@@ -20,7 +25,8 @@ const defaultTemplates = [
     appId: 'notago.ru',
     siteUrl: 'https://notago.ru',
     category: 'game',
-    description: 'Бот для пошагового освоения игровых сценариев и пользовательских стратегий.',
+    description:
+      'Бот для пошагового освоения игровых сценариев и пользовательских стратегий.',
   },
   {
     id: 'zagram',
@@ -28,7 +34,8 @@ const defaultTemplates = [
     appId: 'zagram.com',
     siteUrl: 'https://zagram.com',
     category: 'game',
-    description: 'Отдельный игровой бот с тренировочным журналом и надзором Атмана.',
+    description:
+      'Отдельный игровой бот с тренировочным журналом и надзором Атмана.',
   },
 ];
 
@@ -57,7 +64,9 @@ function createTrainingState(input = {}) {
   return {
     enabled: input.enabled !== false,
     userGuidance: normalizeText(input.userGuidance),
-    atmanSupervision: normalizeText(input.atmanSupervision) || 'Атман следит за безопасностью, качеством стратегии и темпом обучения.',
+    atmanSupervision:
+      normalizeText(input.atmanSupervision) ||
+      'Атман следит за безопасностью, качеством стратегии и темпом обучения.',
     lessons: Array.isArray(input.lessons) ? input.lessons.slice(-40) : [],
     lastLessonAt: input.lastLessonAt ?? null,
   };
@@ -75,17 +84,35 @@ function createRuntimeState(input = {}) {
 
 function normalizeTemplateRecord(entry = {}) {
   return {
-    id: normalizeBotId(entry.id ?? entry.appId ?? entry.displayName ?? `app-bot-${Date.now()}`),
+    id: normalizeBotId(
+      entry.id ?? entry.appId ?? entry.displayName ?? `app-bot-${Date.now()}`
+    ),
     displayName: normalizeText(entry.displayName) || 'App Bot',
     appId: normalizeText(entry.appId) || 'custom-app',
     siteUrl: normalizeText(entry.siteUrl) || null,
     category: normalizeText(entry.category) || 'application',
     description: normalizeText(entry.description) || '',
+    recommendedPersonalityIds: Array.isArray(entry.recommendedPersonalityIds)
+      ? entry.recommendedPersonalityIds
+          .map((value) => normalizeText(value).toLowerCase())
+          .filter(Boolean)
+          .slice(0, 8)
+      : [],
+    trainingFocus: Array.isArray(entry.trainingFocus)
+      ? entry.trainingFocus
+          .map((value) => normalizeText(value))
+          .filter(Boolean)
+          .slice(0, 8)
+      : [],
+    curriculumPath: normalizeText(entry.curriculumPath) || null,
+    replayMemoryStatus: normalizeText(entry.replayMemoryStatus) || null,
   };
 }
 
 function normalizeBotRecord(entry = {}) {
-  const id = normalizeBotId(entry.id ?? entry.appId ?? entry.displayName ?? `app-bot-${Date.now()}`);
+  const id = normalizeBotId(
+    entry.id ?? entry.appId ?? entry.displayName ?? `app-bot-${Date.now()}`
+  );
   return {
     id,
     displayName: normalizeText(entry.displayName) || id,
@@ -94,7 +121,8 @@ function normalizeBotRecord(entry = {}) {
     category: normalizeText(entry.category) || 'application',
     description: normalizeText(entry.description) || '',
     personalityId: normalizeText(entry.personalityId) || 'default',
-    supervisorPersonalityId: normalizeText(entry.supervisorPersonalityId) || 'default',
+    supervisorPersonalityId:
+      normalizeText(entry.supervisorPersonalityId) || 'default',
     createdAt: entry.createdAt ?? new Date().toISOString(),
     updatedAt: entry.updatedAt ?? new Date().toISOString(),
     training: createTrainingState(entry.training),
@@ -104,9 +132,14 @@ function normalizeBotRecord(entry = {}) {
 
 export class AppBotRegistry {
   constructor(options = {}) {
-    this.registryPath = options.registryPath ?? process.env.APP_BOT_REGISTRY_PATH ?? defaultRegistryPath;
+    this.registryPath =
+      options.registryPath ??
+      process.env.APP_BOT_REGISTRY_PATH ??
+      defaultRegistryPath;
     this.bridge = options.bridge ?? null;
-    this.templates = (options.templates ?? defaultTemplates).map((entry) => normalizeTemplateRecord(entry));
+    this.templates = (options.templates ?? defaultTemplates).map((entry) =>
+      normalizeTemplateRecord(entry)
+    );
     this.bots = [];
     this.logs = [];
     this.logLimit = Number(options.logLimit ?? 160);
@@ -118,10 +151,21 @@ export class AppBotRegistry {
     try {
       const raw = await readFile(this.registryPath, 'utf8');
       const payload = JSON.parse(raw);
-      this.bots = Array.isArray(payload.bots) ? payload.bots.map((entry) => normalizeBotRecord(entry)) : [];
-      this.logs = Array.isArray(payload.logs) ? payload.logs.slice(-this.logLimit) : [];
+      this.bots = Array.isArray(payload.bots)
+        ? payload.bots.map((entry) => normalizeBotRecord(entry))
+        : [];
+      this.logs = Array.isArray(payload.logs)
+        ? payload.logs.slice(-this.logLimit)
+        : [];
     } catch (error) {
-      if (!(error && typeof error === 'object' && 'code' in error && error.code === 'ENOENT')) {
+      if (
+        !(
+          error &&
+          typeof error === 'object' &&
+          'code' in error &&
+          error.code === 'ENOENT'
+        )
+      ) {
         throw error;
       }
 
@@ -130,7 +174,11 @@ export class AppBotRegistry {
   }
 
   async flush() {
-    await writeFile(this.registryPath, `${JSON.stringify({ bots: this.bots, logs: this.logs }, null, 2)}\n`, 'utf8');
+    await writeFile(
+      this.registryPath,
+      `${JSON.stringify({ bots: this.bots, logs: this.logs }, null, 2)}\n`,
+      'utf8'
+    );
   }
 
   async log(event) {
@@ -153,7 +201,9 @@ export class AppBotRegistry {
   listBots() {
     return this.bots
       .map((entry) => deepClone(entry))
-      .sort((left, right) => left.displayName.localeCompare(right.displayName, 'ru'));
+      .sort((left, right) =>
+        left.displayName.localeCompare(right.displayName, 'ru')
+      );
   }
 
   getBot(botId) {
@@ -170,8 +220,12 @@ export class AppBotRegistry {
   getStatus() {
     return {
       botCount: this.bots.length,
-      activeBotCount: this.bots.filter((entry) => entry.runtime.status === 'active').length,
-      trainingBotCount: this.bots.filter((entry) => entry.runtime.status === 'training').length,
+      activeBotCount: this.bots.filter(
+        (entry) => entry.runtime.status === 'active'
+      ).length,
+      trainingBotCount: this.bots.filter(
+        (entry) => entry.runtime.status === 'training'
+      ).length,
       templates: this.listTemplates(),
       bots: this.listBots(),
       logs: [...this.logs].slice(-40).reverse(),
@@ -180,7 +234,9 @@ export class AppBotRegistry {
 
   buildBotRecord(input = {}) {
     const template = normalizeText(input.templateId)
-      ? this.templates.find((entry) => entry.id === normalizeBotId(input.templateId)) ?? null
+      ? (this.templates.find(
+          (entry) => entry.id === normalizeBotId(input.templateId)
+        ) ?? null)
       : null;
     return normalizeBotRecord({
       ...template,
@@ -221,7 +277,8 @@ export class AppBotRegistry {
         ...current.training,
         ...(input.training ?? {}),
         userGuidance: input.userGuidance ?? current.training.userGuidance,
-        atmanSupervision: input.atmanSupervision ?? current.training.atmanSupervision,
+        atmanSupervision:
+          input.atmanSupervision ?? current.training.atmanSupervision,
       },
       runtime: {
         ...current.runtime,
@@ -286,8 +343,9 @@ export class AppBotRegistry {
         sessionUserId: `app-bot:${bot.id}`,
         personalityId: bot.personalityId,
         isolatedChannelLabel: `app-bot:${bot.appId}`,
-        initialMessage: options.initialMessage
-          ?? `Я запускаю бота ${bot.displayName} для ${bot.appId}. Пользователь учит меня шагам, а Атман ${bot.supervisorPersonalityId} следит за качеством обучения.`,
+        initialMessage:
+          options.initialMessage ??
+          `Я запускаю бота ${bot.displayName} для ${bot.appId}. Пользователь учит меня шагам, а Атман ${bot.supervisorPersonalityId} следит за качеством обучения.`,
       });
     }
 
@@ -312,7 +370,10 @@ export class AppBotRegistry {
     bot.updatedAt = new Date().toISOString();
 
     let bridgeResult = null;
-    if (this.bridge?.active && this.bridge.sessionUserId === `app-bot:${bot.id}`) {
+    if (
+      this.bridge?.active &&
+      this.bridge.sessionUserId === `app-bot:${bot.id}`
+    ) {
       bridgeResult = await this.bridge.stopSession(`app-bot-stop:${bot.id}`);
     }
 

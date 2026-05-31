@@ -18,8 +18,16 @@ function ProtocolPanel({ phase }: ProtocolPanelProps) {
 
       <div className="protocol-list">
         {protocolSteps.map((step, index) => {
-          const phaseIndex = ['idle', 'request', 'freeze', 'test', 'commit', 'rollback'].indexOf(phase);
-          const isActive = index > 0 ? index <= phaseIndex - 1 : phase === 'request';
+          const phaseIndex = [
+            'idle',
+            'request',
+            'freeze',
+            'test',
+            'commit',
+            'rollback',
+          ].indexOf(phase);
+          const isActive =
+            index > 0 ? index <= phaseIndex - 1 : phase === 'request';
 
           return (
             <article

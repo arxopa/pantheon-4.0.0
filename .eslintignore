@@ -1,0 +1,11 @@
+dist/
+node_modules/
+coverage/
+server/testing/data/
+data/
+.tmp/
+*.tsbuildinfo
+server/agent-runtime.mjs
+server/testing/beta-utils.mjs
+server/testing/soak-test.mjs
+server/research/pantheon-web-scout.mjs

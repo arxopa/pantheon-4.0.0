@@ -7,6 +7,7 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 150
 
     steps:
       - name: Checkout
@@ -21,11 +22,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Format check
-        run: npm run format:check
+      - name: Core check
+        run: npm run check
 
-      - name: Typecheck
+      - name: Strict typecheck
         run: npm run typecheck
 
-      - name: Build
-        run: npm run build
+      - name: Import order lint
+        run: npm run lint:imports
+
+      - name: Test suite
+        run: npm test
+
+      - name: Architecture boundaries
+        run: npm run check:deps
+
+      - name: Dependency audit
+        run: npm run audit:ci
+
+      - name: Toolchain verification
+        run: npm run quality:test
+
+      - name: Toolchain coverage gate
+        run: npm run quality:coverage
+
+      - name: Runtime coverage gate
+        run: npm run coverage:runtime

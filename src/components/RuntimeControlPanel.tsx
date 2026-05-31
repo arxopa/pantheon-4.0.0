@@ -59,7 +59,11 @@ function RuntimeControlPanel({
 
         <div className="runtime-card">
           <strong>Ограничения</strong>
-          <p>{runtime.controlLock ? 'Контрольный контур зафиксировал рискованные каналы.' : 'Система в устойчивом режиме.'}</p>
+          <p>
+            {runtime.controlLock
+              ? 'Контрольный контур зафиксировал рискованные каналы.'
+              : 'Система в устойчивом режиме.'}
+          </p>
           <small>
             {runtime.manualReviewQueued
               ? 'Ручной review Control Core уже поставлен в очередь.'
@@ -70,24 +74,47 @@ function RuntimeControlPanel({
         <div className="runtime-card">
           <strong>Провайдер</strong>
           <p>{runtime.selectedProviderId}</p>
-          <small>Лингвистический блок маршрутизирует задачу через выбранный агентный runtime.</small>
+          <small>
+            Лингвистический блок маршрутизирует задачу через выбранный агентный
+            runtime.
+          </small>
         </div>
       </div>
 
       <div className="action-bar">
-        <button type="button" className="action-button" onClick={onAdvancePhase}>
+        <button
+          type="button"
+          className="action-button"
+          onClick={onAdvancePhase}
+        >
           Шаг цикла
         </button>
-        <button type="button" className="action-button action-button-secondary" onClick={onRunCycle}>
+        <button
+          type="button"
+          className="action-button action-button-secondary"
+          onClick={onRunCycle}
+        >
           Полный прогон
         </button>
-        <button type="button" className="action-button action-button-warning" onClick={onTriggerFault}>
+        <button
+          type="button"
+          className="action-button action-button-warning"
+          onClick={onTriggerFault}
+        >
           Сымитировать сбой
         </button>
-        <button type="button" className="action-button action-button-ghost" onClick={onQueueManualReview}>
+        <button
+          type="button"
+          className="action-button action-button-ghost"
+          onClick={onQueueManualReview}
+        >
           Запросить ручной review
         </button>
-        <button type="button" className="action-button action-button-ghost" onClick={onReset}>
+        <button
+          type="button"
+          className="action-button action-button-ghost"
+          onClick={onReset}
+        >
           Сбросить
         </button>
       </div>
