@@ -3,6 +3,7 @@ dist/
 .DS_Store
 *.log
 *.tsbuildinfo
+.tmp/stockfish/
 server/testing/data/beta-reports/
 server/dialog/data/multimodal-cache/
 server/dialog/data/atman-log.json
