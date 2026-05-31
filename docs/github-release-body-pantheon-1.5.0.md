@@ -30,4 +30,4 @@ Pantheon 1.5.0 is the release-ready milestone that consolidates the full E-H imp
 - Magnus metrics: `docs/magnus-metrics-1.5.0.json`
 - Beta report HTML: `server/testing/data/beta-reports/beta-report.html`
 
-Pantheon 1.5.0 is ready for publication once the release commit is finalized and the `v1.5.0` tag is placed on that committed state.
+Pantheon 1.5.0 is now published on GitHub with tag `v1.5.0` and attached release assets for Magnus metrics and the beta report.
