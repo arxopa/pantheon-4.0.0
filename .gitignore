@@ -4,6 +4,7 @@ dist/
 *.log
 *.tsbuildinfo
 .tmp/stockfish/
+server/agents/magnus/bin/stockfish
 server/testing/data/beta-reports/
 server/dialog/data/multimodal-cache/
 server/dialog/data/atman-log.json
